@@ -1,1 +1,79 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"></head><body><main style="max-width:430px;margin:8vh auto"><div class="card" style="text-align:center"><img class="logo" src="/static/logo.png"><h1>VINAYAK PHOTOGRAPHY</h1><p class="muted">The Wedding Storyteller</p><form method="post"><label>Username</label><input name="username" value="admin" required><label>Password</label><input type="password" name="password" required><p><button>Login</button></p></form><small class="muted">Initial login: admin / vinayak123 — change before public launch.</small></div></main></body></html>
+<!doctype html>
+
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VINAYAK PHOTOGRAPHY</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+min-height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+background:linear-gradient(135deg,#f8f3e9,#eee2ce);
+font-family:Arial,sans-serif;
+color:#352719;
+padding:20px;
+}
+main{width:100%;max-width:400px}
+.card{
+background:#fffdf8;
+padding:35px 28px;
+border:1px solid #d6b66d;
+border-radius:16px;
+box-shadow:0 12px 35px rgba(65,45,20,.12);
+text-align:center;
+}
+.logo{
+width:80px;
+height:80px;
+object-fit:contain;
+display:block;
+margin:0 auto 15px;
+}
+h1{font-size:23px;letter-spacing:1px;margin:10px 0}
+.muted{color:#8b7655}
+label{display:block;text-align:left;margin:15px 0 7px}
+input{
+width:100%;
+padding:13px;
+border:1px solid #d7c8aa;
+border-radius:8px;
+font-size:16px;
+background:#fff;
+}
+button{
+width:100%;
+padding:14px;
+border:0;
+border-radius:8px;
+background:#a77b32;
+color:white;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+}
+button:hover{background:#805a20}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<img class="logo" src="/static/logo.png" alt="VP Logo">
+<h1>VINAYAK PHOTOGRAPHY</h1>
+<p class="muted">The Wedding Storyteller</p>
+<form method="post">
+<label>Username</label>
+<input name="username" value="admin" required>
+<label>Password</label>
+<input type="password" name="password" required>
+<p><button type="submit">Login</button></p>
+</form>
+<small class="muted">VINAYAK PHOTOGRAPHY · Studio Login</small>
+</div>
+</main>
+</body>
+</html>
