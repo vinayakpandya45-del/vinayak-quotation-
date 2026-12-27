@@ -3,17 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>Event Galleries - VINAYAK PHOTOGRAPHY</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
     margin:0;
     padding:20px;
     background:#f5f5f5;
     font-family:Arial,sans-serif;
 }
+
 .container{max-width:1000px;margin:auto}
+
 .header{
     display:flex;
     justify-content:space-between;
@@ -21,6 +25,7 @@ body{
     flex-wrap:wrap;
     gap:15px;
 }
+
 .btn{
     display:inline-block;
     padding:12px 18px;
@@ -28,20 +33,28 @@ body{
     color:white;
     text-decoration:none;
     border-radius:7px;
+    border:0;
+    cursor:pointer;
 }
+
+.red{background:#b83232}
+
 .grid{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
     gap:18px;
     margin-top:25px;
 }
+
 .card{
     background:white;
     padding:20px;
     border-radius:12px;
     box-shadow:0 2px 8px #00000010;
 }
+
 .card h3{margin-top:0}
+
 .status{
     display:inline-block;
     padding:6px 10px;
@@ -49,13 +62,22 @@ body{
     background:#eee;
     font-size:12px;
 }
+
 .muted{color:#777;font-size:14px}
+
 .empty{
     background:white;
     padding:35px;
     margin-top:25px;
     text-align:center;
     border-radius:12px;
+}
+
+.actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:15px;
 }
 </style>
 </head>
@@ -65,14 +87,18 @@ body{
 <div class="container">
 
 <div class="header">
-    <div>
-        <h2>Event Galleries</h2>
-        <p class="muted">VINAYAK PHOTOGRAPHY – The Wedding Storyteller</p>
-    </div>
 
-    <a class="btn" href="{{ url_for('gallery.gallery_new') }}">
-        + Create New Event
-    </a>
+<div>
+<h2>Event Galleries</h2>
+<p class="muted">
+VINAYAK PHOTOGRAPHY – The Wedding Storyteller
+</p>
+</div>
+
+<a class="btn" href="{{ url_for('gallery.gallery_new') }}">
++ Create New Event
+</a>
+
 </div>
 
 {% if galleries %}
@@ -83,28 +109,40 @@ body{
 
 <div class="card">
 
-    <h3>{{ gallery.name }}</h3>
+<h3>{{ gallery.name }}</h3>
 
-    <p class="muted">
-        {{ gallery.event_date or "Date not added" }}
-    </p>
+<p class="muted">
+{{ gallery.event_date or "Date not added" }}
+</p>
 
-    <p class="muted">
-        {{ gallery.location or "Location not added" }}
-    </p>
+<p class="muted">
+{{ gallery.location or "Location not added" }}
+</p>
 
-    <p>
-        <span class="status">
-            {{ gallery.status }}
-        </span>
-    </p>
+<p>
+<span class="status">{{ gallery.status }}</span>
+</p>
 
-    <p>{{ gallery.photos|length }} Photos</p>
+<p>{{ gallery.photos|length }} Photos</p>
 
-    <a class="btn"
-       href="{{ url_for('gallery.gallery_detail', gallery_id=gallery.id) }}">
-       Manage Gallery
-    </a>
+<div class="actions">
+
+<a class="btn"
+href="{{ url_for('gallery.gallery_detail', gallery_id=gallery.id) }}">
+Manage Gallery
+</a>
+
+<form method="POST"
+action="{{ url_for('gallery.gallery_delete', gallery_id=gallery.id) }}"
+onsubmit="return confirm('Are you sure? This will permanently delete this event and all its photos.');">
+
+<button class="btn red" type="submit">
+Delete Event
+</button>
+
+</form>
+
+</div>
 
 </div>
 
@@ -115,11 +153,15 @@ body{
 {% else %}
 
 <div class="empty">
-    <h3>No Event Galleries Yet</h3>
-    <p>Create your first event gallery.</p>
-    <a class="btn" href="{{ url_for('gallery.gallery_new') }}">
-        Create Gallery
-    </a>
+
+<h3>No Event Galleries Yet</h3>
+
+<p>Create your first event gallery.</p>
+
+<a class="btn" href="{{ url_for('gallery.gallery_new') }}">
+Create Gallery
+</a>
+
 </div>
 
 {% endif %}
