@@ -1,1 +1,253 @@
-{% extends 'base.html' %}{% block body %}<h1>Packages & Add-ons</h1><div class="grid"><form method="post" class="card"><h2>New Package</h2><input type="hidden" name="type" value="package"><label>Package Name</label><input name="name" required><label>Price (₹)</label><input name="price" type="number" step="0.01" value="0"><label>What's Included</label><textarea name="details"></textarea><p><button>Save Package</button></p></form><form method="post" class="card"><h2>New Add-on</h2><input type="hidden" name="type" value="addon"><label>Add-on Name</label><input name="name" required><label>Price (₹)</label><input name="price" type="number" step="0.01" value="0"><label>Short Note</label><textarea name="details"></textarea><p><button>Save Add-on</button></p></form></div><div class="grid"><div class="card"><h2>Saved Packages</h2>{% for x in db.packages %}<p><b>{{x.name}}</b> — ₹{{x.price}}<br><small>{{x.details}}</small></p>{% else %}<p class="muted">No packages yet.</p>{% endfor %}</div><div class="card"><h2>Saved Add-ons</h2>{% for x in db.addons %}<p><b>{{x.name}}</b> — ₹{{x.price}}<br><small>{{x.details}}</small></p>{% else %}<p class="muted">No add-ons yet.</p>{% endfor %}</div></div>{% endblock %}
+{% extends 'base.html' %}
+
+{% block body %}
+
+<h1>Packages & Add-ons</h1><style>
+.package-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.package-item {
+    border: 1px solid #e5e1da;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fff;
+}
+
+.package-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.package-actions button {
+    cursor: pointer;
+}
+
+.edit-form {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+}
+
+.edit-form.active {
+    display: block;
+}
+
+.edit-form input,
+.edit-form textarea {
+    width: 100%;
+    margin: 6px 0 12px;
+}
+
+.cancel-button {
+    background: #777;
+    color: white;
+    border: 0;
+    padding: 9px 14px;
+    border-radius: 6px;
+}
+</style><div class="grid"><form method="post" class="card">
+
+    <h2>New Package</h2>
+
+    <input type="hidden" name="type" value="package">
+
+    <label>Package Name</label>
+    <input name="name" required>
+
+    <label>Price (₹)</label>
+    <input name="price" type="number" step="0.01" min="0" value="0">
+
+    <label>What's Included</label>
+    <textarea name="details"></textarea>
+
+    <p>
+        <button type="submit">Save Package</button>
+    </p>
+
+</form>
+
+
+<form method="post" class="card">
+
+    <h2>New Add-on</h2>
+
+    <input type="hidden" name="type" value="addon">
+
+    <label>Add-on Name</label>
+    <input name="name" required>
+
+    <label>Price (₹)</label>
+    <input name="price" type="number" step="0.01" min="0" value="0">
+
+    <label>Short Note</label>
+    <textarea name="details"></textarea>
+
+    <p>
+        <button type="submit">Save Add-on</button>
+    </p>
+
+</form>
+
+</div><div class="package-edit-grid"><div class="card">
+
+    <h2>Saved Packages</h2>
+
+    {% for x in db.packages %}
+
+    <div class="package-item">
+
+        <h3>{{ x.name }}</h3>
+
+        <strong>₹{{ x.price }}</strong>
+
+        <p>{{ x.details }}</p>
+
+        <div class="package-actions">
+
+            <button
+                type="button"
+                onclick="toggleEdit('package-{{ x.id }}')">
+                Edit
+            </button>
+
+        </div>
+
+        <form
+            method="post"
+            class="edit-form"
+            id="package-{{ x.id }}">
+
+            <input type="hidden" name="type" value="package">
+
+            <input type="hidden" name="item_id" value="{{ x.id }}">
+
+            <label>Package Name</label>
+            <input
+                name="name"
+                value="{{ x.name }}"
+                required>
+
+            <label>Price (₹)</label>
+            <input
+                name="price"
+                type="number"
+                step="0.01"
+                min="0"
+                value="{{ x.price }}"
+                required>
+
+            <label>What's Included</label>
+            <textarea name="details">{{ x.details }}</textarea>
+
+            <button type="submit">Update Package</button>
+
+            <button
+                type="button"
+                class="cancel-button"
+                onclick="toggleEdit('package-{{ x.id }}')">
+                Cancel
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <p class="muted">No packages yet.</p>
+
+    {% endfor %}
+
+</div>
+
+
+<div class="card">
+
+    <h2>Saved Add-ons</h2>
+
+    {% for x in db.addons %}
+
+    <div class="package-item">
+
+        <h3>{{ x.name }}</h3>
+
+        <strong>₹{{ x.price }}</strong>
+
+        <p>{{ x.details }}</p>
+
+        <div class="package-actions">
+
+            <button
+                type="button"
+                onclick="toggleEdit('addon-{{ x.id }}')">
+                Edit
+            </button>
+
+        </div>
+
+        <form
+            method="post"
+            class="edit-form"
+            id="addon-{{ x.id }}">
+
+            <input type="hidden" name="type" value="addon">
+
+            <input type="hidden" name="item_id" value="{{ x.id }}">
+
+            <label>Add-on Name</label>
+            <input
+                name="name"
+                value="{{ x.name }}"
+                required>
+
+            <label>Price (₹)</label>
+            <input
+                name="price"
+                type="number"
+                step="0.01"
+                min="0"
+                value="{{ x.price }}"
+                required>
+
+            <label>Short Note</label>
+            <textarea name="details">{{ x.details }}</textarea>
+
+            <button type="submit">Update Add-on</button>
+
+            <button
+                type="button"
+                class="cancel-button"
+                onclick="toggleEdit('addon-{{ x.id }}')">
+                Cancel
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <p class="muted">No add-ons yet.</p>
+
+    {% endfor %}
+
+</div>
+
+</div><script>
+function toggleEdit(id) {
+
+    const form = document.getElementById(id);
+
+    if (!form) return;
+
+    form.classList.toggle("active");
+
+}
+</script>{% endblock %}
