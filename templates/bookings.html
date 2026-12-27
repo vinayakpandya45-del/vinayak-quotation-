@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block body %}
+
+<style>
+.booking-container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+.booking-card {
+    background: #fffdf8;
+    border: 1px solid #e5d6b8;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+}
+
+.booking-header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid #eadfc9;
+    padding-bottom: 12px;
+    margin-bottom: 15px;
+}
+
+.booking-header h3 {
+    margin: 0;
+    color: #76551e;
+}
+
+.booking-status {
+    background: #e5f6e9;
+    color: #187a35;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.booking-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.booking-field {
+    background: #fff;
+    border: 1px solid #eee5d6;
+    border-radius: 9px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.booking-field small {
+    display: block;
+    color: #888;
+    margin-bottom: 5px;
+}
+
+.booking-field strong {
+    color: #333;
+}
+
+.booking-total {
+    color: #98701f !important;
+    font-size: 20px;
+}
+
+.empty-bookings {
+    text-align: center;
+    padding: 45px 15px;
+    background: #fffdf8;
+    border: 1px solid #e5d6b8;
+    border-radius: 14px;
+}
+</style>
+
+<div class="booking-container">
+
+    <h1>Confirmed Bookings</h1>
+    <p class="muted">All accepted client quotations</p>
+
+    {% if bookings %}
+
+        {% for booking in bookings %}
+
+        <div class="booking-card">
+
+            <div class="booking-header">
+                <h3>{{ booking.get('client', 'Client') }}</h3>
+
+                <span class="booking-status">
+                    {{ booking.get('status', 'Confirmed') }}
+                </span>
+            </div>
+
+            <div class="booking-grid">
+
+                <div class="booking-field">
+                    <small>Mobile Number</small>
+                    <strong>{{ booking.get('mobile', '-') }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Email</small>
+                    <strong>{{ booking.get('email', '-') }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Event</small>
+                    <strong>{{ booking.get('event', '-') }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Venue</small>
+                    <strong>{{ booking.get('venue', '-') }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Event Dates</small>
+                    <strong>{{ booking.get('dates', '-') }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Selected Package</small>
+                    <strong>{{ booking.get('package', booking.get('selected_package', '-')) }}</strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Add-ons</small>
+                    <strong>
+                        {% set addons = booking.get('addons', []) %}
+                        {% if addons %}
+                            {% if addons is string %}
+                                {{ addons }}
+                            {% else %}
+                                {% for addon in addons %}
+                                    {{ addon.get('name', addon) if addon is mapping else addon }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        {% else %}
+                            None
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div class="booking-field">
+                    <small>Total Amount</small>
+                    <strong class="booking-total">
+                        ₹{{ booking.get('total', 0) }}
+                    </strong>
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-bookings">
+            <h2>No Bookings Yet</h2>
+            <p class="muted">
+                Accepted quotations will appear here automatically.
+            </p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
