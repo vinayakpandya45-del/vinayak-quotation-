@@ -178,6 +178,62 @@ def save(data):
 
 # ---------------- HELPERS ----------------
 
+def generate_quote_number(db):
+
+    existing_numbers = {
+        str(q.get("number", "")).strip()
+        for q in db.get("quotes", [])
+        if q.get("number")
+    }
+
+    while True:
+
+        new_number = (
+            "VP-" +
+            datetime.now().strftime("%Y%m%d%H%M%S") +
+            "-" +
+            uuid.uuid4().hex[:4].upper()
+        )
+
+        if new_number not in existing_numbers:
+            return new_number
+
+
+def repair_quote_numbers(db):
+
+    changed = False
+
+    for quote in db.get("quotes", []):
+
+        if not str(quote.get("number") or "").strip():
+
+            quote["number"] = generate_quote_number(db)
+
+            changed = True
+
+    # पुराने bookings में भी quotation number अपडेट करें
+    for booking in db.get("bookings", []):
+
+        if not booking.get("quote_number"):
+
+            quote = next(
+                (
+                    q for q in db.get("quotes", [])
+                    if q.get("id") == booking.get("quote_id")
+                ),
+                None
+            )
+
+            if quote:
+                booking["quote_number"] = quote.get("number", "")
+                changed = True
+
+    if changed:
+        save(db)
+
+    return changed
+
+
 def login_required(fn):
 
     @wraps(fn)
@@ -232,11 +288,12 @@ def create_booking(db, quote):
 
     if existing:
 
-        # पुराने booking में schedule न हो तो जोड़ें
         existing.setdefault(
             "event_schedule",
             quote.get("event_schedule", [])
         )
+
+        existing["quote_number"] = quote.get("number", "")
 
         return existing
 
@@ -329,6 +386,8 @@ def dashboard():
 
     db = load()
 
+    repair_quote_numbers(db)
+
     quotes = sorted(
         db["quotes"],
         key=lambda x: x.get("created", ""),
@@ -370,7 +429,6 @@ def quote_new():
 
     photo_data = ""
 
-    # नए और पुराने दोनों field names support
     photo = (
         request.files.get("photo")
         or request.files.get("quote_photo")
@@ -533,8 +591,7 @@ def quote_new():
 
         "token": token,
 
-        "number": request.form.get("number") or
-        "VP-" + datetime.now().strftime("%Y%m%d%H%M%S"),
+        "number": generate_quote_number(db),
 
         "client": request.form.get("client", ""),
 
@@ -609,6 +666,8 @@ def quote_view(quote_id):
     if not quote:
         abort(404)
 
+    repair_quote_numbers(db)
+
     return render_quote(db, quote, False)
 
 
@@ -623,6 +682,8 @@ def public_quote(token):
 
     if not quote:
         abort(404)
+
+    repair_quote_numbers(db)
 
     if quote.get("status") == "Draft":
 
@@ -644,6 +705,8 @@ def client_choose(token):
 
     if not quote:
         abort(404)
+
+    repair_quote_numbers(db)
 
     if quote.get("status") in ["Accepted", "Rejected"]:
 
@@ -768,6 +831,8 @@ def client_quote_response(token):
     if not quote:
         abort(404)
 
+    repair_quote_numbers(db)
+
     response = request.form.get("response")
 
     if response not in ["Accepted", "Rejected"]:
@@ -803,6 +868,8 @@ def quote_status(quote_id):
     if not quote:
         abort(404)
 
+    repair_quote_numbers(db)
+
     status = request.form.get("status")
 
     allowed = [
@@ -833,6 +900,8 @@ def quote_status(quote_id):
 def bookings():
 
     db = load()
+
+    repair_quote_numbers(db)
 
     for quote in db["quotes"]:
 
