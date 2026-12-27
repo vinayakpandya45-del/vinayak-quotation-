@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title>
-
-<style>
+<title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title><style>
 *{box-sizing:border-box}
 
 body{
@@ -37,16 +34,15 @@ header p{color:#bbb}
     flex-wrap:wrap;
 }
 
-.tabs button{
+.tabs a{
     padding:11px 20px;
-    border:0;
     border-radius:25px;
     background:#333;
     color:white;
-    cursor:pointer;
+    text-decoration:none;
 }
 
-.tabs button.active{background:#b38b55}
+.tabs a.active{background:#b38b55}
 
 .grid{
     display:grid;
@@ -92,6 +88,40 @@ header p{color:#bbb}
     text-align:center;
     padding:50px 15px;
     color:#aaa;
+    grid-column:1/-1;
+}
+
+.pagination{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:30px 0;
+}
+
+.pagination a,
+.pagination span{
+    padding:10px 14px;
+    border-radius:6px;
+    background:#292929;
+    color:white;
+    text-decoration:none;
+}
+
+.pagination a.active{
+    background:#b38b55;
+}
+
+.pagination .disabled{
+    opacity:.4;
+}
+
+.page-info{
+    text-align:center;
+    color:#aaa;
+    margin-top:15px;
+    font-size:14px;
 }
 
 footer{
@@ -99,55 +129,34 @@ footer{
     padding:30px;
     color:#888;
 }
-</style>
-</head>
+</style></head><body><header>
+    <h1>{{ gallery.name }}</h1><p>
+    {{ gallery.event_date }}
+    {% if gallery.location %}
+    · {{ gallery.location }}
+    {% endif %}
+</p>
 
-<body>
+<p>VINAYAK PHOTOGRAPHY</p>
+<p>The Wedding Storyteller</p>
 
-<header>
-    <h1>{{ gallery.name }}</h1>
+</header><div class="container"><div class="tabs"><a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all') }}"
+class="{{ 'active' if view == 'all' else '' }}">
+All Photos ({{ all_count }})
+</a>
 
-    <p>
-        {{ gallery.event_date }}
-        {% if gallery.location %}
-        · {{ gallery.location }}
-        {% endif %}
-    </p>
+<a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='highlights') }}"
+class="{{ 'active' if view == 'highlights' else '' }}">
+Highlights ({{ highlight_count }})
+</a>
 
-    <p>VINAYAK PHOTOGRAPHY</p>
-    <p>The Wedding Storyteller</p>
-</header>
+</div><div class="grid">{% for photo in gallery.photos %}
 
-<div class="container">
-
-<div class="tabs">
-
-<button class="active" onclick="showPhotos('all',this)">
-All Photos ({{ gallery.photos|length }})
-</button>
-
-<button onclick="showPhotos('highlights',this)">
-Highlights ({{ gallery.photos|selectattr('highlight')|list|length }})
-</button>
-
-</div>
-
-<div class="grid">
-
-{% for photo in gallery.photos %}
-
-<div class="photo"
-data-highlight="{{ 'yes' if photo.highlight else 'no' }}">
-
-<a href="{{ photo.display_url or photo.url }}" target="_blank">
+<div class="photo"><a href="{{ photo.display_url or photo.url }}" target="_blank" rel="noopener">
 <img src="{{ photo.display_url or photo.url }}"
 loading="lazy"
 alt="{{ photo.name }}">
-</a>
-
-<div class="actions">
-
-<a href="{{ photo.display_url or photo.url }}"
+</a><div class="actions"><a href="{{ photo.display_url or photo.url }}"
 target="_blank"
 rel="noopener">
 View
@@ -159,47 +168,51 @@ rel="noopener">
 Download JPG
 </a>
 
-</div>
-
-</div>
-
-{% else %}
+</div></div>{% else %}
 
 <div class="empty">
 <h3>No Photos Available</h3>
 <p>Photos will appear here when uploaded.</p>
-</div>
+</div>{% endfor %}
+
+</div>{% if total_pages > 1 %}
+
+<div class="pagination">{% if page > 1 %}
+<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page-1, view=view) }}">
+Previous
+</a>
+{% else %}
+<span class="disabled">Previous</span>
+{% endif %}
+
+{% for p in range(1, total_pages + 1) %}
+
+{% if p == page %}
+<a class="active"
+href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view) }}">
+{{ p }}
+</a>
+{% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view) }}">
+{{ p }}
+</a>
+{% endif %}
 
 {% endfor %}
 
-</div>
-</div>
+{% if page < total_pages %}
+<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page+1, view=view) }}">
+Next
+</a>
+{% else %}
+<span class="disabled">Next</span>
+{% endif %}
 
-<footer>
+</div><p class="page-info">
+Page {{ page }} of {{ total_pages }}
+</p>{% endif %}
+
+</div><footer>
 © VINAYAK PHOTOGRAPHY – The Wedding Storyteller
-</footer>
-
-<script>
-function showPhotos(type,button){
-
-    document.querySelectorAll('.tabs button').forEach(function(btn){
-        btn.classList.remove('active');
-    });
-
-    button.classList.add('active');
-
-    document.querySelectorAll('.photo').forEach(function(photo){
-
-        if(type === 'all'){
-            photo.style.display = '';
-        }else{
-            photo.style.display =
-                photo.dataset.highlight === 'yes' ? '' : 'none';
-        }
-
-    });
-}
-</script>
-
-</body>
+</footer></body>
 </html>
