@@ -3,6 +3,7 @@ import uuid
 import logging
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import cloudinary
 import cloudinary.uploader
@@ -26,7 +27,6 @@ ALLOWED_EXTENSIONS = {
 
 def setup_gallery(load, save, login_required):
 
-    # Cloudinary configuration
     cloudinary.config(secure=True)
 
     cloudinary_url = os.environ.get("CLOUDINARY_URL", "")
@@ -56,32 +56,19 @@ def setup_gallery(load, save, login_required):
 
     # ---------------- CREATE GALLERY ----------------
 
-    @gallery_bp.route(
-        "/galleries/new",
-        methods=["GET", "POST"]
-    )
+    @gallery_bp.route("/galleries/new", methods=["GET", "POST"])
     @login_required
     def gallery_new():
 
         if request.method == "POST":
 
-            name = request.form.get(
-                "name", ""
-            ).strip()
-
-            event_date = request.form.get(
-                "event_date", ""
-            ).strip()
-
-            location = request.form.get(
-                "location", ""
-            ).strip()
+            name = request.form.get("name", "").strip()
+            event_date = request.form.get("event_date", "").strip()
+            location = request.form.get("location", "").strip()
 
             if not name:
                 flash("Please enter event name.")
-                return redirect(
-                    url_for("gallery.gallery_new")
-                )
+                return redirect(url_for("gallery.gallery_new"))
 
             db = load()
             db.setdefault("galleries", [])
@@ -134,9 +121,27 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
+        public_url = ""
+        qr_image_url = ""
+
+        if gallery.get("status") == "Published":
+
+            public_url = request.url_root.rstrip("/") + url_for(
+                "gallery.public_gallery",
+                token=gallery["token"]
+            )
+
+            qr_image_url = (
+                "https://api.qrserver.com/v1/create-qr-code/"
+                "?size=600x600&data="
+                + quote(public_url, safe="")
+            )
+
         return render_template(
             "gallery_detail.html",
-            gallery=gallery
+            gallery=gallery,
+            public_url=public_url,
+            qr_image_url=qr_image_url
         )
 
     # ---------------- PHOTO UPLOAD ----------------
@@ -163,18 +168,12 @@ def setup_gallery(load, save, login_required):
 
         files = request.files.getlist("photos")
 
-        folder_name = request.form.get(
-            "folder", ""
-        ).strip()
+        folder_name = request.form.get("folder", "").strip()
 
         if not files:
             flash("Please select at least one photo.")
-
             return redirect(
-                url_for(
-                    "gallery.gallery_detail",
-                    gallery_id=gallery_id
-                )
+                url_for("gallery.gallery_detail", gallery_id=gallery_id)
             )
 
         uploaded = 0
@@ -186,14 +185,11 @@ def setup_gallery(load, save, login_required):
                 continue
 
             filename = Path(photo.filename).name
-
             extension = Path(filename).suffix.lower()
 
             if extension not in ALLOWED_EXTENSIONS:
                 failed += 1
-                flash(
-                    filename + ": Unsupported file format."
-                )
+                flash(filename + ": Unsupported file format.")
                 continue
 
             try:
@@ -232,9 +228,7 @@ def setup_gallery(load, save, login_required):
                     "uploaded": datetime.now().isoformat()
                 }
 
-                gallery.setdefault(
-                    "photos", []
-                ).append(photo_data)
+                gallery.setdefault("photos", []).append(photo_data)
 
                 uploaded += 1
 
@@ -252,15 +246,12 @@ def setup_gallery(load, save, login_required):
                     filename
                 )
 
-                flash(
-                    filename + " upload failed: " + str(e)
-                )
+                flash(filename + " upload failed: " + str(e))
 
         if uploaded:
 
             try:
                 save(db)
-
                 flash(
                     str(uploaded)
                     + " photo(s) uploaded successfully."
@@ -268,9 +259,7 @@ def setup_gallery(load, save, login_required):
 
             except Exception as e:
 
-                logging.exception(
-                    "DATABASE SAVE FAILED"
-                )
+                logging.exception("DATABASE SAVE FAILED")
 
                 flash(
                     "Photos uploaded but database save failed: "
@@ -329,6 +318,70 @@ def setup_gallery(load, save, login_required):
             )
         )
 
+    # ---------------- DELETE EVENT ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_delete(gallery_id):
+
+        db = load()
+
+        gallery = next(
+            (
+                x for x in db.get("galleries", [])
+                if x.get("id") == gallery_id
+            ),
+            None
+        )
+
+        if not gallery:
+            abort(404)
+
+        photos = gallery.get("photos", [])
+
+        try:
+
+            for photo in photos:
+
+                public_id = photo.get("public_id")
+
+                if public_id:
+
+                    result = cloudinary.uploader.destroy(
+                        public_id,
+                        resource_type="image"
+                    )
+
+                    if result.get("result") not in ("ok", "not found"):
+                        raise Exception(
+                            "Could not delete Cloudinary photo: "
+                            + public_id
+                        )
+
+            db["galleries"] = [
+                x for x in db.get("galleries", [])
+                if x.get("id") != gallery_id
+            ]
+
+            save(db)
+
+            flash(
+                "Event and its photos deleted successfully."
+            )
+
+        except Exception:
+
+            logging.exception("EVENT DELETE FAILED")
+
+            flash(
+                "Event deletion failed. Please check Cloudinary."
+            )
+
+        return redirect(url_for("gallery.gallery_list"))
+
     # ---------------- WATERMARK ----------------
 
     @gallery_bp.route(
@@ -351,9 +404,7 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        gallery["watermark"] = not gallery.get(
-            "watermark", False
-        )
+        gallery["watermark"] = not gallery.get("watermark", False)
 
         save(db)
 
@@ -399,9 +450,7 @@ def setup_gallery(load, save, login_required):
         if not photo:
             abort(404)
 
-        photo["highlight"] = not photo.get(
-            "highlight", False
-        )
+        photo["highlight"] = not photo.get("highlight", False)
 
         save(db)
 
@@ -449,15 +498,20 @@ def setup_gallery(load, save, login_required):
 
         if public_id:
             try:
+
                 cloudinary.uploader.destroy(
                     public_id,
                     resource_type="image"
                 )
+
             except Exception:
+
                 logging.exception(
                     "CLOUDINARY PHOTO DELETE FAILED"
                 )
+
                 flash("Cloudinary photo deletion failed.")
+
                 return redirect(
                     url_for(
                         "gallery.gallery_detail",
