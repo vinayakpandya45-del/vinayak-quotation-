@@ -91,7 +91,6 @@ def load():
             else:
                 data = default_db()
 
-                # Import existing JSON data if available
                 if DB.exists():
                     try:
                         with open(DB, "r", encoding="utf-8") as f:
@@ -608,6 +607,94 @@ def bookings():
         db=db,
         bookings=all_bookings
     )
+
+
+# ---------------- EDIT BOOKING ----------------
+
+@app.route("/bookings/<booking_id>/edit", methods=["GET", "POST"])
+@login_required
+def booking_edit(booking_id):
+    db = load()
+
+    booking = next(
+        (b for b in db["bookings"] if b.get("id") == booking_id),
+        None
+    )
+
+    if not booking:
+        abort(404)
+
+    if request.method == "POST":
+
+        fields = [
+            "client",
+            "mobile",
+            "email",
+            "event",
+            "venue",
+            "dates",
+            "package"
+        ]
+
+        for field in fields:
+            booking[field] = request.form.get(
+                field,
+                booking.get(field, "")
+            ).strip()
+
+        booking["total"] = round(
+            number(request.form.get("total")),
+            2
+        )
+
+        booking["addons"] = [
+            x.strip()
+            for x in request.form.get("addons", "").split(",")
+            if x.strip()
+        ]
+
+        save(db)
+
+        flash("Booking updated successfully.")
+
+        return redirect(url_for("bookings"))
+
+    return render_template(
+        "booking_edit.html",
+        booking=booking
+    )
+
+
+# ---------------- BOOKING STATUS ----------------
+
+@app.route("/bookings/<booking_id>/status", methods=["POST"])
+@login_required
+def booking_update_status(booking_id):
+    db = load()
+
+    booking = next(
+        (b for b in db["bookings"] if b.get("id") == booking_id),
+        None
+    )
+
+    if not booking:
+        abort(404)
+
+    status = request.form.get("status")
+
+    allowed_statuses = [
+        "Confirmed",
+        "Completed",
+        "Cancelled"
+    ]
+
+    if status in allowed_statuses:
+        booking["status"] = status
+        save(db)
+
+        flash("Booking status updated successfully.")
+
+    return redirect(url_for("bookings"))
 
 
 # ---------------- PACKAGES & ADDONS ----------------
