@@ -1,5 +1,6 @@
 import os
 import uuid
+import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -12,6 +13,10 @@ from flask import (
 )
 
 
+# ---------------- CONFIGURATION ----------------
+
+logging.basicConfig(level=logging.INFO)
+
 gallery_bp = Blueprint("gallery", __name__)
 
 ALLOWED_EXTENSIONS = {
@@ -21,9 +26,15 @@ ALLOWED_EXTENSIONS = {
 
 def setup_gallery(load, save, login_required):
 
-    cloudinary.config(
-        secure=True
-    )
+    # Cloudinary configuration
+    cloudinary.config(secure=True)
+
+    cloudinary_url = os.environ.get("CLOUDINARY_URL", "")
+
+    if not cloudinary_url.startswith("cloudinary://"):
+        logging.error("CLOUDINARY_URL is missing or invalid.")
+
+    # ---------------- GALLERY LIST ----------------
 
     @gallery_bp.route("/galleries")
     @login_required
@@ -42,6 +53,8 @@ def setup_gallery(load, save, login_required):
             "galleries.html",
             galleries=galleries
         )
+
+    # ---------------- CREATE GALLERY ----------------
 
     @gallery_bp.route(
         "/galleries/new",
@@ -66,7 +79,9 @@ def setup_gallery(load, save, login_required):
 
             if not name:
                 flash("Please enter event name.")
-                return redirect(url_for("gallery.gallery_new"))
+                return redirect(
+                    url_for("gallery.gallery_new")
+                )
 
             db = load()
             db.setdefault("galleries", [])
@@ -86,6 +101,7 @@ def setup_gallery(load, save, login_required):
             }
 
             db["galleries"].append(gallery)
+
             save(db)
 
             flash("Event Gallery created successfully.")
@@ -99,9 +115,9 @@ def setup_gallery(load, save, login_required):
 
         return render_template("gallery_new.html")
 
-    @gallery_bp.route(
-        "/galleries/<gallery_id>"
-    )
+    # ---------------- GALLERY DETAIL ----------------
+
+    @gallery_bp.route("/galleries/<gallery_id>")
     @login_required
     def gallery_detail(gallery_id):
 
@@ -122,6 +138,8 @@ def setup_gallery(load, save, login_required):
             "gallery_detail.html",
             gallery=gallery
         )
+
+    # ---------------- PHOTO UPLOAD ----------------
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/upload",
@@ -149,37 +167,66 @@ def setup_gallery(load, save, login_required):
             "folder", ""
         ).strip()
 
+        if not files:
+            flash("Please select at least one photo.")
+
+            return redirect(
+                url_for(
+                    "gallery.gallery_detail",
+                    gallery_id=gallery_id
+                )
+            )
+
         uploaded = 0
+        failed = 0
 
         for photo in files:
 
             if not photo or not photo.filename:
                 continue
 
-            extension = Path(
-                photo.filename
-            ).suffix.lower()
+            filename = Path(photo.filename).name
+
+            extension = Path(filename).suffix.lower()
 
             if extension not in ALLOWED_EXTENSIONS:
+                failed += 1
+                flash(
+                    filename + ": Unsupported file format."
+                )
                 continue
 
             try:
 
+                logging.info(
+                    "Starting Cloudinary upload: %s",
+                    filename
+                )
+
                 result = cloudinary.uploader.upload(
-                    photo,
+                    photo.stream,
                     folder=(
                         "vinayak-photography/"
                         + gallery["token"]
                     ),
                     resource_type="image",
-                    overwrite=False
+                    overwrite=False,
+                    unique_filename=True
                 )
+
+                image_url = result.get("secure_url")
+                public_id = result.get("public_id")
+
+                if not image_url or not public_id:
+                    raise Exception(
+                        "Cloudinary did not return image URL."
+                    )
 
                 photo_data = {
                     "id": uuid.uuid4().hex,
-                    "name": Path(photo.filename).name,
-                    "url": result.get("secure_url"),
-                    "public_id": result.get("public_id"),
+                    "name": filename,
+                    "url": image_url,
+                    "public_id": public_id,
                     "folder": folder_name,
                     "highlight": False,
                     "uploaded": datetime.now().isoformat()
@@ -191,20 +238,50 @@ def setup_gallery(load, save, login_required):
 
                 uploaded += 1
 
-            except Exception:
-                flash(
-                    "Some photos could not be uploaded."
+                logging.info(
+                    "Photo uploaded successfully: %s",
+                    public_id
                 )
 
-        save(db)
+            except Exception as e:
+
+                failed += 1
+
+                logging.exception(
+                    "CLOUDINARY UPLOAD FAILED: %s",
+                    filename
+                )
+
+                flash(
+                    filename + " upload failed: " + str(e)
+                )
 
         if uploaded:
-            flash(
-                str(uploaded)
-                + " photo(s) uploaded successfully."
-            )
-        else:
-            flash("No photos were uploaded.")
+
+            try:
+                save(db)
+
+                flash(
+                    str(uploaded)
+                    + " photo(s) uploaded successfully."
+                )
+
+            except Exception as e:
+
+                logging.exception(
+                    "DATABASE SAVE FAILED"
+                )
+
+                flash(
+                    "Photos uploaded but database save failed: "
+                    + str(e)
+                )
+
+        if not uploaded and not failed:
+            flash("No photos were selected.")
+
+        elif not uploaded:
+            flash("No photos were uploaded. Please check the error above.")
 
         return redirect(
             url_for(
@@ -212,6 +289,8 @@ def setup_gallery(load, save, login_required):
                 gallery_id=gallery_id
             )
         )
+
+    # ---------------- PUBLISH GALLERY ----------------
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/publish",
@@ -241,9 +320,7 @@ def setup_gallery(load, save, login_required):
 
         save(db)
 
-        flash(
-            "Gallery status updated."
-        )
+        flash("Gallery status updated.")
 
         return redirect(
             url_for(
@@ -251,6 +328,8 @@ def setup_gallery(load, save, login_required):
                 gallery_id=gallery_id
             )
         )
+
+    # ---------------- WATERMARK ----------------
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark",
@@ -286,6 +365,8 @@ def setup_gallery(load, save, login_required):
                 gallery_id=gallery_id
             )
         )
+
+    # ---------------- HIGHLIGHT PHOTO ----------------
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/highlight/<photo_id>",
@@ -331,6 +412,8 @@ def setup_gallery(load, save, login_required):
             )
         )
 
+    # ---------------- DELETE PHOTO ----------------
+
     @gallery_bp.route(
         "/galleries/<gallery_id>/delete/<photo_id>",
         methods=["POST"]
@@ -365,10 +448,22 @@ def setup_gallery(load, save, login_required):
         public_id = photo.get("public_id")
 
         if public_id:
-            cloudinary.uploader.destroy(
-                public_id,
-                resource_type="image"
-            )
+            try:
+                cloudinary.uploader.destroy(
+                    public_id,
+                    resource_type="image"
+                )
+            except Exception:
+                logging.exception(
+                    "CLOUDINARY PHOTO DELETE FAILED"
+                )
+                flash("Cloudinary photo deletion failed.")
+                return redirect(
+                    url_for(
+                        "gallery.gallery_detail",
+                        gallery_id=gallery_id
+                    )
+                )
 
         gallery["photos"] = [
             x for x in gallery.get("photos", [])
@@ -386,9 +481,9 @@ def setup_gallery(load, save, login_required):
             )
         )
 
-    @gallery_bp.route(
-        "/gallery/<token>"
-    )
+    # ---------------- PUBLIC CLIENT GALLERY ----------------
+
+    @gallery_bp.route("/gallery/<token>")
     def public_gallery(token):
 
         db = load()
@@ -413,5 +508,3 @@ def setup_gallery(load, save, login_required):
         )
 
     return gallery_bp
-
-
