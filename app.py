@@ -27,13 +27,13 @@ app.secret_key = os.environ.get(
     "SECRET_KEY", "change-this-secret-key"
 )
 
-# Maximum upload request size
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
 
 # ---------------- DATABASE ----------------
 
 def get_connection():
+
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured.")
 
@@ -45,6 +45,7 @@ def get_connection():
 
 
 def default_db():
+
     return {
         "quotes": [],
         "packages": [],
@@ -64,10 +65,12 @@ def default_db():
 
 
 def ensure_database():
+
     conn = get_connection()
 
     try:
         with conn.cursor() as cur:
+
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS app_data (
                     id INTEGER PRIMARY KEY,
@@ -82,6 +85,7 @@ def ensure_database():
 
 
 def load():
+
     ensure_database()
 
     conn = get_connection()
@@ -96,15 +100,19 @@ def load():
             row = cur.fetchone()
 
             if row:
+
                 data = row[0]
 
             else:
+
                 data = default_db()
 
                 if DB.exists():
+
                     try:
                         with open(DB, "r", encoding="utf-8") as f:
                             data = json.load(f)
+
                     except Exception:
                         data = default_db()
 
@@ -138,6 +146,7 @@ def load():
 
 
 def save(data):
+
     defaults = default_db()
 
     for key, value in defaults.items():
@@ -222,22 +231,45 @@ def create_booking(db, quote):
     )
 
     if existing:
+
+        # पुराने booking में schedule न हो तो जोड़ें
+        existing.setdefault(
+            "event_schedule",
+            quote.get("event_schedule", [])
+        )
+
         return existing
 
     booking = {
+
         "id": uuid.uuid4().hex,
+
         "quote_id": quote["id"],
+
         "quote_number": quote.get("number", ""),
+
         "client": quote.get("client", ""),
+
         "mobile": quote.get("mobile", ""),
+
         "email": quote.get("email", ""),
+
         "event": quote.get("event", ""),
+
         "venue": quote.get("venue", ""),
+
         "dates": quote.get("dates", ""),
+
+        "event_schedule": quote.get("event_schedule", []),
+
         "package": quote.get("selected_package", ""),
+
         "addons": quote.get("selected_addons", []),
+
         "total": quote.get("total", 0),
+
         "status": "Confirmed",
+
         "created": datetime.now().isoformat()
     }
 
@@ -338,7 +370,11 @@ def quote_new():
 
     photo_data = ""
 
-    photo = request.files.get("quote_photo")
+    # नए और पुराने दोनों field names support
+    photo = (
+        request.files.get("photo")
+        or request.files.get("quote_photo")
+    )
 
     if photo and photo.filename:
 
@@ -376,10 +412,69 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
+    # -------- EVENT SCHEDULE --------
+
+    event_dates = request.form.getlist("event_date[]")
+
+    event_functions = request.form.getlist("event_function[]")
+
+    event_times = request.form.getlist("event_time[]")
+
+    event_schedule = []
+
+    for index, event_date in enumerate(event_dates):
+
+        function_name = (
+            event_functions[index].strip()
+            if index < len(event_functions)
+            else ""
+        )
+
+        event_time = (
+            event_times[index].strip()
+            if index < len(event_times)
+            else ""
+        )
+
+        if not event_date and not function_name and not event_time:
+            continue
+
+        display_date = ""
+
+        if event_date:
+
+            try:
+
+                parsed_date = datetime.strptime(
+                    event_date, "%Y-%m-%d"
+                )
+
+                display_date = parsed_date.strftime(
+                    "%a, %d %b %Y"
+                ).replace(" 0", " ")
+
+            except ValueError:
+
+                display_date = event_date
+
+        event_schedule.append({
+
+            "date": event_date,
+
+            "display_date": display_date,
+
+            "function": function_name,
+
+            "time": event_time
+
+        })
+
     # -------- QUOTATION ITEMS --------
 
     names = request.form.getlist("item_name[]")
+
     quantities = request.form.getlist("item_qty[]")
+
     rates = request.form.getlist("item_rate[]")
 
     items = []
@@ -401,9 +496,13 @@ def quote_new():
         )
 
         items.append({
+
             "name": name,
+
             "qty": qty,
+
             "rate": rate
+
         })
 
     subtotal = sum(
@@ -411,7 +510,9 @@ def quote_new():
     )
 
     discount = number(request.form.get("discount"))
+
     gst_rate = number(request.form.get("gst_rate"))
+
     advance = number(request.form.get("advance"))
 
     taxable = max(0, subtotal - discount)
@@ -447,13 +548,14 @@ def quote_new():
 
         "dates": request.form.get("dates", ""),
 
+        "event_schedule": event_schedule,
+
         "valid": request.form.get("valid", ""),
 
         "notes": request.form.get("notes", ""),
 
         "design": request.form.get("design", "ivory"),
 
-        # Individual quotation photo
         "photo_data": photo_data,
 
         "items": items,
@@ -479,6 +581,7 @@ def quote_new():
         "status": "Draft",
 
         "created": datetime.now().isoformat()
+
     }
 
     db["quotes"].append(quote)
@@ -589,17 +692,25 @@ def client_choose(token):
     if selected_package:
 
         items.append({
+
             "name": selected_package["name"],
+
             "qty": 1,
+
             "rate": number(selected_package["price"])
+
         })
 
     for addon in selected_addons:
 
         items.append({
+
             "name": addon["name"],
+
             "qty": 1,
+
             "rate": number(addon["price"])
+
         })
 
     subtotal = sum(
@@ -850,10 +961,15 @@ def packages():
         item_type = request.form.get("type")
 
         item = {
+
             "id": uuid.uuid4().hex,
+
             "name": request.form.get("name", "").strip(),
+
             "price": number(request.form.get("price")),
+
             "details": request.form.get("details", "")
+
         }
 
         if not item["name"]:
