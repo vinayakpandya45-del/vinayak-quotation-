@@ -14,6 +14,8 @@ from flask import (
     url_for, session, flash, abort
 )
 
+from gallery_routes import setup_gallery
+
 
 # ---------------- BASIC CONFIGURATION ----------------
 
@@ -31,7 +33,9 @@ app.secret_key = os.environ.get(
     "SECRET_KEY", "change-this-secret-key"
 )
 
-app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+# Gallery photos are uploaded to Cloudinary.
+# Allow requests up to 110 MB (file plus multipart overhead).
+app.config["MAX_CONTENT_LENGTH"] = 110 * 1024 * 1024
 
 
 # ---------------- DATABASE ----------------
@@ -55,6 +59,7 @@ def default_db():
         "packages": [],
         "addons": [],
         "bookings": [],
+        "galleries": [],
         "settings": {
             "studio": "VINAYAK PHOTOGRAPHY",
             "tagline": "The Wedding Storyteller",
@@ -1206,6 +1211,15 @@ def settings():
         db=db,
         s=db["settings"]
     )
+
+
+# ---------------- EVENT GALLERY ----------------
+
+# Register Gallery routes with the existing database functions
+# and the same admin login protection used by the main app.
+app.register_blueprint(
+    setup_gallery(load, save, login_required)
+)
 
 
 # ---------------- RUN ----------------
