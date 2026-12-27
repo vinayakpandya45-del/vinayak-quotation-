@@ -16,7 +16,6 @@
     overflow:hidden
 }
 
-/* COVER PHOTO - FULL IMAGE */
 .cover-photo-box{
     width:100%;
     background:#f5efe3;
@@ -33,7 +32,6 @@
     display:block;
 }
 
-/* PREMIUM TRANSPARENT PHOTO CAPTION */
 .cover-caption{
     position:absolute;
     left:0;
@@ -68,7 +66,6 @@
     text-shadow:0 2px 6px rgba(0,0,0,.8);
 }
 
-/* HERO HEADING */
 .hero{
     text-align:center;
     background:#f5efe3;
@@ -126,6 +123,58 @@
     background:#f8f4eb;
     padding:18px;
     line-height:1.9
+}
+
+/* PREMIUM EVENT SCHEDULE */
+
+.event-schedule{
+    width:100%;
+    border:1px solid #e5d5b5;
+    border-radius:8px;
+    overflow:hidden;
+    background:#fffefa;
+    margin-top:10px;
+}
+
+.event-schedule-head,
+.event-schedule-row{
+    display:grid;
+    grid-template-columns:1.2fr 1fr .8fr;
+    align-items:center;
+    gap:12px;
+    padding:16px 18px;
+}
+
+.event-schedule-head{
+    background:#f0e6d4;
+    color:#98743c;
+    font-size:11px;
+    letter-spacing:2px;
+    font-weight:bold;
+}
+
+.event-schedule-row{
+    border-top:1px solid #eadfcb;
+    font-size:14px;
+    line-height:1.6;
+}
+
+.event-schedule-row:nth-child(odd){
+    background:#fcf9f2;
+}
+
+.schedule-date{
+    color:#806b4b;
+}
+
+.schedule-function{
+    color:#493b2b;
+    font-weight:bold;
+    text-transform:capitalize;
+}
+
+.schedule-time{
+    color:#9a7944;
 }
 
 .package-grid{
@@ -340,7 +389,6 @@
         max-width:100%
     }
 
-    /* MOBILE PHOTO - NO CROPPING */
     .cover-photo{
         width:100%;
         height:auto;
@@ -348,7 +396,6 @@
         object-fit:contain;
     }
 
-    /* MOBILE CAPTION */
     .cover-caption{
         padding:30px 10px 15px;
     }
@@ -366,6 +413,22 @@
     .service-table th,.service-table td{
         font-size:11px;
         padding:8px 4px
+    }
+
+    .event-schedule-head,
+    .event-schedule-row{
+        grid-template-columns:1.1fr 1fr .8fr;
+        gap:5px;
+        padding:13px 9px;
+    }
+
+    .event-schedule-head{
+        font-size:9px;
+        letter-spacing:1px;
+    }
+
+    .event-schedule-row{
+        font-size:12px;
     }
 }
 
@@ -391,416 +454,378 @@
         object-fit:contain;
     }
 }
-</style>
+</style><div class="proposal-page"><div class="action-buttons no-print"><button onclick="window.print()">
+    Print / Save PDF
+</button>
 
-<div class="proposal-page">
+{% if not public %}
 
-<div class="action-buttons no-print">
+<a href="/q/{{ q.token }}" target="_blank">
+    Open Client Link
+</a>
 
-    <button onclick="window.print()">
-        Print / Save PDF
-    </button>
-
-    {% if not public %}
-
-    <a href="/q/{{ q.token }}" target="_blank">
-        Open Client Link
-    </a>
-
-    <button onclick="navigator.clipboard.writeText(location.origin+'/q/{{ q.token }}')">
-        Copy Client Link
-    </button>
-
-    {% endif %}
-
-</div>
-
-<article class="proposal">
-
-<!-- COVER PHOTO WITH TRANSPARENT TEXT -->
-
-{% if q.photo_data %}
-
-<div class="cover-photo-box">
-
-    <img
-        src="{{ q.photo_data }}"
-        alt="VINAYAK PHOTOGRAPHY Wedding Cover"
-        class="cover-photo">
-
-    <div class="cover-caption">
-
-        <div class="client-name">
-            {{ q.client }}
-        </div>
-
-        <div class="event-date">
-            {{ q.dates }}
-        </div>
-
-    </div>
-
-</div>
+<button onclick="navigator.clipboard.writeText(location.origin+'/q/{{ q.token }}')">
+    Copy Client Link
+</button>
 
 {% endif %}
 
-<!-- BRANDING -->
+</div><article class="proposal">{% if q.photo_data %}
 
-<header class="hero">
+<div class="cover-photo-box"><img
+    src="{{ q.photo_data }}"
+    alt="VINAYAK PHOTOGRAPHY Wedding Cover"
+    class="cover-photo">
 
-    <small>THE ART OF PRESERVING MEMORIES</small>
+<div class="cover-caption">
 
-    <h1>{{ db.settings.studio }}</h1>
+    <div class="client-name">
+        {{ q.client }}
+    </div>
 
-    <h2>{{ db.settings.tagline }}</h2>
+    <div class="event-date">
+        {{ q.dates }}
+    </div>
 
-    <p>
-        {{ db.settings.phone }} · {{ db.settings.email }}
-    </p>
+</div>
 
-    <hr style="width:65px;border:1px solid #c5a46d;margin:25px auto">
+</div>{% endif %}
 
-    <h2>YOUR WEDDING PROPOSAL</h2>
+<header class="hero"><small>THE ART OF PRESERVING MEMORIES</small>
 
-</header>
+<h1>{{ db.settings.studio }}</h1>
 
-<section class="section">
+<h2>{{ db.settings.tagline }}</h2>
 
-    <div class="label">A SPECIAL BEGINNING</div>
+<p>
+    {{ db.settings.phone }} · {{ db.settings.email }}
+</p>
 
-    <h2>Hello, {{ q.client }}!</h2>
+<hr style="width:65px;border:1px solid #c5a46d;margin:25px auto">
 
-    <p class="welcome">
-        Thank you for considering VINAYAK PHOTOGRAPHY.
-        Every celebration has a beautiful story.
-        We would love to preserve yours through timeless
-        photographs and films.
-    </p>
+<h2>YOUR WEDDING PROPOSAL</h2>
 
-</section>
+</header><section class="section"><div class="label">A SPECIAL BEGINNING</div>
 
-<section class="section">
+<h2>Hello, {{ q.client }}!</h2>
 
-    <div class="label">THE CELEBRATION</div>
+<p class="welcome">
+    Thank you for considering VINAYAK PHOTOGRAPHY.
+    Every celebration has a beautiful story.
+    We would love to preserve yours through timeless
+    photographs and films.
+</p>
 
-    <h2>Your Event Details</h2>
+</section><section class="section"><div class="label">THE CELEBRATION</div>
 
-    <div class="details">
+<h2>Your Event Details</h2>
 
-        <div class="detail">
-            <b>Client Name</b><br>{{ q.client }}<br>
-            <b>Mobile</b><br>{{ q.mobile }}<br>
-            <b>Email</b><br>{{ q.email }}
-        </div>
+<div class="details">
 
-        <div class="detail">
-            <b>Event</b><br>{{ q.event }}<br>
-            <b>Venue</b><br>{{ q.venue }}<br>
-            <b>Dates</b><br>{{ q.dates }}
-        </div>
+    <div class="detail">
+        <b>Client Name</b><br>{{ q.client }}<br>
+        <b>Mobile</b><br>{{ q.mobile }}<br>
+        <b>Email</b><br>{{ q.email }}
+    </div>
+
+    <div class="detail">
+        <b>Event</b><br>{{ q.event }}<br>
+        <b>Venue</b><br>{{ q.venue }}<br>
+        <b>Dates</b><br>{{ q.dates }}
+    </div>
+
+</div>
+
+</section><!-- EVENT SCHEDULE -->{% if q.get('event_schedule') %}
+
+<section class="section"><div class="label">THE WEDDING CELEBRATION</div>
+
+<h2>Event Schedule</h2>
+
+<div class="event-schedule">
+
+    <div class="event-schedule-head">
+        <span>DATE</span>
+        <span>FUNCTION</span>
+        <span>TIME</span>
+    </div>
+
+    {% for e in q.get('event_schedule', []) %}
+
+    <div class="event-schedule-row">
+
+        <span class="schedule-date">
+            {{ e.get('display_date') or e.get('date') or '—' }}
+        </span>
+
+        <span class="schedule-function">
+            {{ e.get('function') or '—' }}
+        </span>
+
+        <span class="schedule-time">
+            {{ e.get('time') or '—' }}
+        </span>
 
     </div>
 
-</section>
+    {% endfor %}
+
+</div>
+
+</section>{% endif %}
 
 {% if public %}
 
-<form method="post" action="/q/{{ q.token }}/choose" id="selectionForm">
+<form method="post" action="/q/{{ q.token }}/choose" id="selectionForm"><section class="section"><div class="label">FIND YOUR PERFECT COLLECTION</div>
 
-<section class="section">
+<h2>Choose Your Package</h2>
 
-    <div class="label">FIND YOUR PERFECT COLLECTION</div>
+<div class="package-grid">
 
-    <h2>Choose Your Package</h2>
+    {% for p in packages %}
 
-    <div class="package-grid">
+    <label class="package-card" onclick="selectPackage(this)">
 
-        {% for p in packages %}
+        {% if loop.first %}
+        <span class="recommended">RECOMMENDED</span>
+        {% endif %}
 
-        <label class="package-card" onclick="selectPackage(this)">
+        <input
+            type="radio"
+            name="package_id"
+            value="{{ p.id }}"
+            data-price="{{ p.price }}"
+            data-name="{{ p.name }}"
+            {% if q.selected_package == p.name %}checked{% endif %}
+            onchange="calculateTotal()">
 
-            {% if loop.first %}
-            <span class="recommended">RECOMMENDED</span>
-            {% endif %}
+        <h3>{{ p.name }}</h3>
 
-            <input
-                type="radio"
-                name="package_id"
-                value="{{ p.id }}"
-                data-price="{{ p.price }}"
-                data-name="{{ p.name }}"
-                {% if q.selected_package == p.name %}checked{% endif %}
-                onchange="calculateTotal()">
-
-            <h3>{{ p.name }}</h3>
-
-            <div class="package-price">
-                ₹{{ '%.0f'|format(p.price) }}
-            </div>
-
-            <div class="package-details">{{ p.details }}</div>
-
-        </label>
-
-        {% endfor %}
-
-    </div>
-
-</section>
-
-<section class="section">
-
-    <div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
-
-    <h2>Make It Yours</h2>
-
-    <div class="addon-list">
-
-        {% for a in addons %}
-
-        <label class="addon-card">
-
-            <input
-                type="checkbox"
-                name="addon_ids"
-                value="{{ a.id }}"
-                data-price="{{ a.price }}"
-                data-name="{{ a.name }}"
-                {% if a.name in q.get('selected_addons', []) %}checked{% endif %}
-                onchange="calculateTotal()">
-
-            <div class="addon-info">
-                <strong>{{ a.name }}</strong>
-                <small>{{ a.details }}</small>
-            </div>
-
-            <div class="addon-price">
-                + ₹{{ '%.0f'|format(a.price) }}
-            </div>
-
-        </label>
-
-        {% endfor %}
-
-    </div>
-
-</section>
-
-<section class="section">
-
-    <div class="label">YOUR INVESTMENT</div>
-
-    <h2>Your Selection</h2>
-
-    <div class="total-box">
-
-        <div class="total-row">
-            <span>Package & Add-ons</span>
-            <strong id="subtotal">₹0</strong>
+        <div class="package-price">
+            ₹{{ '%.0f'|format(p.price) }}
         </div>
 
-        <div class="total-row">
-            <span>GST ({{ q.gst_rate }}%)</span>
-            <strong id="gstAmount">₹0</strong>
+        <div class="package-details">{{ p.details }}</div>
+
+    </label>
+
+    {% endfor %}
+
+</div>
+
+</section><section class="section"><div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
+
+<h2>Make It Yours</h2>
+
+<div class="addon-list">
+
+    {% for a in addons %}
+
+    <label class="addon-card">
+
+        <input
+            type="checkbox"
+            name="addon_ids"
+            value="{{ a.id }}"
+            data-price="{{ a.price }}"
+            data-name="{{ a.name }}"
+            {% if a.name in q.get('selected_addons', []) %}checked{% endif %}
+            onchange="calculateTotal()">
+
+        <div class="addon-info">
+            <strong>{{ a.name }}</strong>
+            <small>{{ a.details }}</small>
         </div>
 
-        <div class="total-row total-final">
-            <span>Total</span>
-            <span id="finalTotal">₹0</span>
+        <div class="addon-price">
+            + ₹{{ '%.0f'|format(a.price) }}
         </div>
 
+    </label>
+
+    {% endfor %}
+
+</div>
+
+</section><section class="section"><div class="label">YOUR INVESTMENT</div>
+
+<h2>Your Selection</h2>
+
+<div class="total-box">
+
+    <div class="total-row">
+        <span>Package & Add-ons</span>
+        <strong id="subtotal">₹0</strong>
     </div>
 
-    <p style="margin-top:20px">
-        <button class="save-btn" type="submit">
-            Save My Selection
-        </button>
-    </p>
+    <div class="total-row">
+        <span>GST ({{ q.gst_rate }}%)</span>
+        <strong id="gstAmount">₹0</strong>
+    </div>
 
-</section>
+    <div class="total-row total-final">
+        <span>Total</span>
+        <span id="finalTotal">₹0</span>
+    </div>
+
+</div>
+
+<p style="margin-top:20px">
+    <button class="save-btn" type="submit">
+        Save My Selection
+    </button>
+</p>
+
+</section></form>{% else %}
+
+<section class="section"><div class="label">YOUR COLLECTION</div>
+
+<h2>Selected Package & Services</h2>
+
+<table class="service-table">
+
+    <tr>
+        <th>Service / Package</th>
+        <th>Qty</th>
+        <th>Rate</th>
+        <th>Amount</th>
+    </tr>
+
+    {% for i in q['items'] %}
+
+    <tr>
+        <td>{{ i.name }}</td>
+        <td>{{ i.qty }}</td>
+        <td>₹{{ '%.2f'|format(i.rate) }}</td>
+        <td>₹{{ '%.2f'|format(i.qty*i.rate) }}</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+</section><section class="section"><div class="label">YOUR INVESTMENT</div>
+
+<h2>Proposal Summary</h2>
+
+<div class="total-box">
+
+    <div class="total-row">
+        <span>Subtotal</span>
+        <span>₹{{ '%.2f'|format(q.subtotal) }}</span>
+    </div>
+
+    <div class="total-row">
+        <span>Discount</span>
+        <span>₹{{ '%.2f'|format(q.discount) }}</span>
+    </div>
+
+    <div class="total-row">
+        <span>GST</span>
+        <span>₹{{ '%.2f'|format(q.gst) }}</span>
+    </div>
+
+    <div class="total-row total-final">
+        <span>Total</span>
+        <span>₹{{ '%.2f'|format(q.total) }}</span>
+    </div>
+
+    <div class="total-row">
+        <span>Advance</span>
+        <span>₹{{ '%.2f'|format(q.advance) }}</span>
+    </div>
+
+    <div class="total-row">
+        <span>Balance</span>
+        <strong>₹{{ '%.2f'|format(q.balance) }}</strong>
+    </div>
+
+</div>
+
+</section>{% endif %}
+
+<section class="section"><div class="label">A FEW IMPORTANT DETAILS</div>
+
+<h2>Notes & Terms</h2>
+
+<div class="terms">{{ q.notes or db.settings.terms }}</div>
+
+<p style="color:#9a7944;margin-top:20px">
+    Valid Until: {{ q.valid or 'As discussed' }}
+</p>
+
+</section>{% if public %}
+
+<section class="section"><div class="label">LET'S MAKE IT OFFICIAL</div>
+
+<h2>Accept This Proposal</h2>
+
+{% if q.status not in ['Accepted','Rejected'] %}
+
+<form method="post" action="/q/{{ q.token }}/respond">
+
+    <button class="accept-btn" name="response" value="Accepted">
+        Accept & Book
+    </button>
+
+    <button
+        class="save-btn"
+        name="response"
+        value="Rejected"
+        style="background:#8c5148">
+        Decline Proposal
+    </button>
 
 </form>
 
 {% else %}
 
-<section class="section">
+<h3>Proposal Status: {{ q.status }}</h3>
 
-    <div class="label">YOUR COLLECTION</div>
+{% endif %}
 
-    <h2>Selected Package & Services</h2>
+</section>{% endif %}
 
-    <table class="service-table">
+<div style="text-align:right;padding:30px">Warm Regards,<br>
 
-        <tr>
-            <th>Service / Package</th>
-            <th>Qty</th>
-            <th>Rate</th>
-            <th>Amount</th>
-        </tr>
+<strong>{{ db.settings.studio }}</strong><br>
 
-        {% for i in q['items'] %}
+The Wedding Storyteller
 
-        <tr>
-            <td>{{ i.name }}</td>
-            <td>{{ i.qty }}</td>
-            <td>₹{{ '%.2f'|format(i.rate) }}</td>
-            <td>₹{{ '%.2f'|format(i.qty*i.rate) }}</td>
-        </tr>
+</div><footer class="footer">EVERY FRAME TELLS A STORY
 
-        {% endfor %}
+<br><br>
 
-    </table>
+{{ db.settings.studio }}
 
-</section>
+</footer></article>
+</div>{% if not public %}
 
-<section class="section">
+<div class="card no-print" style="max-width:950px;margin:20px auto"><form method="post" action="/quotes/{{ q.id }}/status" class="row">
 
-    <div class="label">YOUR INVESTMENT</div>
+    <div>
+        <label>Quotation Status</label>
 
-    <h2>Proposal Summary</h2>
+        <select name="status">
 
-    <div class="total-box">
+            {% for s in ['Draft','Sent','Viewed','Accepted','Rejected'] %}
 
-        <div class="total-row">
-            <span>Subtotal</span>
-            <span>₹{{ '%.2f'|format(q.subtotal) }}</span>
-        </div>
+            <option {% if q.status == s %}selected{% endif %}>
+                {{ s }}
+            </option>
 
-        <div class="total-row">
-            <span>Discount</span>
-            <span>₹{{ '%.2f'|format(q.discount) }}</span>
-        </div>
+            {% endfor %}
 
-        <div class="total-row">
-            <span>GST</span>
-            <span>₹{{ '%.2f'|format(q.gst) }}</span>
-        </div>
-
-        <div class="total-row total-final">
-            <span>Total</span>
-            <span>₹{{ '%.2f'|format(q.total) }}</span>
-        </div>
-
-        <div class="total-row">
-            <span>Advance</span>
-            <span>₹{{ '%.2f'|format(q.advance) }}</span>
-        </div>
-
-        <div class="total-row">
-            <span>Balance</span>
-            <strong>₹{{ '%.2f'|format(q.balance) }}</strong>
-        </div>
-
+        </select>
     </div>
 
-</section>
+    <div>
+        <button type="submit">Update Status</button>
+    </div>
 
-{% endif %}
+</form>
 
-<section class="section">
-
-    <div class="label">A FEW IMPORTANT DETAILS</div>
-
-    <h2>Notes & Terms</h2>
-
-    <div class="terms">{{ q.notes or db.settings.terms }}</div>
-
-    <p style="color:#9a7944;margin-top:20px">
-        Valid Until: {{ q.valid or 'As discussed' }}
-    </p>
-
-</section>
-
-{% if public %}
-
-<section class="section">
-
-    <div class="label">LET'S MAKE IT OFFICIAL</div>
-
-    <h2>Accept This Proposal</h2>
-
-    {% if q.status not in ['Accepted','Rejected'] %}
-
-    <form method="post" action="/q/{{ q.token }}/respond">
-
-        <button class="accept-btn" name="response" value="Accepted">
-            Accept & Book
-        </button>
-
-        <button
-            class="save-btn"
-            name="response"
-            value="Rejected"
-            style="background:#8c5148">
-            Decline Proposal
-        </button>
-
-    </form>
-
-    {% else %}
-
-    <h3>Proposal Status: {{ q.status }}</h3>
-
-    {% endif %}
-
-</section>
-
-{% endif %}
-
-<div style="text-align:right;padding:30px">
-
-    Warm Regards,<br>
-
-    <strong>{{ db.settings.studio }}</strong><br>
-
-    The Wedding Storyteller
-
-</div>
-
-<footer class="footer">
-
-    EVERY FRAME TELLS A STORY
-
-    <br><br>
-
-    {{ db.settings.studio }}
-
-</footer>
-
-</article>
-</div>
-
-{% if not public %}
-
-<div class="card no-print" style="max-width:950px;margin:20px auto">
-
-    <form method="post" action="/quotes/{{ q.id }}/status" class="row">
-
-        <div>
-            <label>Quotation Status</label>
-
-            <select name="status">
-
-                {% for s in ['Draft','Sent','Viewed','Accepted','Rejected'] %}
-
-                <option {% if q.status == s %}selected{% endif %}>
-                    {{ s }}
-                </option>
-
-                {% endfor %}
-
-            </select>
-        </div>
-
-        <div>
-            <button type="submit">Update Status</button>
-        </div>
-
-    </form>
-
-</div>
-
-{% endif %}
+</div>{% endif %}
 
 <script>
 
@@ -863,6 +888,4 @@ if(document.getElementById('selectionForm')){
     calculateTotal();
 }
 
-</script>
-
-{% endblock %}
+</script>{% endblock %}
