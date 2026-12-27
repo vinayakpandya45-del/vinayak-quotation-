@@ -40,10 +40,11 @@ POSITIONS = [
     "bottom_right"
 ]
 
+# Logo width relative to the original photo
 SIZES = {
-    "small": "15p",
-    "medium": "25p",
-    "large": "35p"
+    "small": "0.15",
+    "medium": "0.25",
+    "large": "0.35"
 }
 
 OPACITIES = [25, 50, 75, 100]
@@ -64,16 +65,24 @@ def setup_gallery(load, save, login_required):
             None
         )
 
+    # ---------------- WATERMARK URL ----------------
+
     def watermark_url(photo, gallery, download=False):
 
         original_url = photo.get("url", "")
 
+        if not original_url:
+            return ""
+
         if not gallery.get("watermark"):
+
             if download:
                 return original_url.replace(
                     "/upload/",
-                    "/upload/f_jpg,fl_attachment/"
+                    "/upload/f_jpg,fl_attachment/",
+                    1
                 )
+
             return original_url
 
         logo_id = gallery.get("watermark_logo_id")
@@ -108,17 +117,27 @@ def setup_gallery(load, save, login_required):
             "bottom_right": "south_east"
         }.get(position, "south_east")
 
-        logo_width = SIZES.get(size, "25p")
+        logo_width = SIZES.get(size, "0.25")
 
+        try:
+            opacity = int(opacity)
+        except (TypeError, ValueError):
+            opacity = 75
+
+        if opacity not in OPACITIES:
+            opacity = 75
+
+        # Cloudinary overlay public ID:
+        # Folder slashes are converted to colons.
         safe_logo_id = logo_id.replace("/", ":")
 
+        # Correct relative sizing:
+        # fl_relative + decimal width
         transformation = (
-            f"l_{safe_logo_id},"
-            f"w_{logo_width},"
-            f"o_{opacity}"
-            f"/fl_layer_apply,"
-            f"g_{gravity},"
-            f"x_25,y_25"
+            f"l_{safe_logo_id}/"
+            f"c_scale,fl_relative,w_{logo_width}/"
+            f"o_{opacity}/"
+            f"fl_layer_apply,g_{gravity},x_20,y_20"
         )
 
         if download:
@@ -176,15 +195,18 @@ def setup_gallery(load, save, login_required):
                 "event_date": event_date,
                 "location": location,
                 "status": "Unpublished",
+
                 "watermark": False,
                 "watermark_logo_id": "",
                 "watermark_logo_url": "",
                 "watermark_position": "bottom_right",
                 "watermark_size": "medium",
                 "watermark_opacity": 75,
+
                 "photos": [],
                 "highlights": [],
                 "folders": [],
+
                 "created": datetime.now().isoformat()
             }
 
@@ -695,7 +717,7 @@ def setup_gallery(load, save, login_required):
         if not gallery or gallery.get("status") != "Published":
             abort(404)
 
-        # Add transformed URLs without changing stored originals.
+        # Create transformed URLs without changing original photos.
 
         for photo in gallery.get("photos", []):
 
