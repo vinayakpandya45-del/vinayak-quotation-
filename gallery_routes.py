@@ -14,7 +14,7 @@ Blueprint, render_template, request,
 redirect, url_for, flash, abort
 )
 
----------------- CONFIGURATION ----------------
+# ---------------- CONFIGURATION ----------------
 
 logging.basicConfig(level=logging.INFO)
 
