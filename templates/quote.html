@@ -91,6 +91,14 @@
     font-weight:normal
 }
 
+.quotation-number{
+    margin-top:18px;
+    color:#98743c;
+    font-size:13px;
+    letter-spacing:2px;
+    font-family:Arial,sans-serif;
+}
+
 .section{
     padding:32px 35px;
     border-bottom:1px solid #eadfcb
@@ -125,7 +133,7 @@
     line-height:1.9
 }
 
-/* PREMIUM EVENT SCHEDULE */
+/* EVENT SCHEDULE */
 
 .event-schedule{
     width:100%;
@@ -430,6 +438,11 @@
     .event-schedule-row{
         font-size:12px;
     }
+
+    .quotation-number{
+        font-size:11px;
+        letter-spacing:1px;
+    }
 }
 
 @media print{
@@ -454,7 +467,13 @@
         object-fit:contain;
     }
 }
-</style><div class="proposal-page"><div class="action-buttons no-print"><button onclick="window.print()">
+</style>
+
+<div class="proposal-page">
+
+<div class="action-buttons no-print">
+
+<button onclick="window.print()">
     Print / Save PDF
 </button>
 
@@ -470,9 +489,15 @@
 
 {% endif %}
 
-</div><article class="proposal">{% if q.photo_data %}
+</div>
 
-<div class="cover-photo-box"><img
+<article class="proposal">
+
+{% if q.photo_data %}
+
+<div class="cover-photo-box">
+
+<img
     src="{{ q.photo_data }}"
     alt="VINAYAK PHOTOGRAPHY Wedding Cover"
     class="cover-photo">
@@ -489,9 +514,13 @@
 
 </div>
 
-</div>{% endif %}
+</div>
 
-<header class="hero"><small>THE ART OF PRESERVING MEMORIES</small>
+{% endif %}
+
+<header class="hero">
+
+<small>THE ART OF PRESERVING MEMORIES</small>
 
 <h1>{{ db.settings.studio }}</h1>
 
@@ -505,7 +534,15 @@
 
 <h2>YOUR WEDDING PROPOSAL</h2>
 
-</header><section class="section"><div class="label">A SPECIAL BEGINNING</div>
+<div class="quotation-number">
+    QUOTATION NO. : {{ q.number or 'Not Available' }}
+</div>
+
+</header>
+
+<section class="section">
+
+<div class="label">A SPECIAL BEGINNING</div>
 
 <h2>Hello, {{ q.client }}!</h2>
 
@@ -516,7 +553,11 @@
     photographs and films.
 </p>
 
-</section><section class="section"><div class="label">THE CELEBRATION</div>
+</section>
+
+<section class="section">
+
+<div class="label">THE CELEBRATION</div>
 
 <h2>Your Event Details</h2>
 
@@ -536,9 +577,13 @@
 
 </div>
 
-</section><!-- EVENT SCHEDULE -->{% if q.get('event_schedule') %}
+</section>
 
-<section class="section"><div class="label">THE WEDDING CELEBRATION</div>
+{% if q.get('event_schedule') %}
+
+<section class="section">
+
+<div class="label">THE WEDDING CELEBRATION</div>
 
 <h2>Event Schedule</h2>
 
@@ -572,11 +617,17 @@
 
 </div>
 
-</section>{% endif %}
+</section>
+
+{% endif %}
 
 {% if public %}
 
-<form method="post" action="/q/{{ q.token }}/choose" id="selectionForm"><section class="section"><div class="label">FIND YOUR PERFECT COLLECTION</div>
+<form method="post" action="/q/{{ q.token }}/choose" id="selectionForm">
+
+<section class="section">
+
+<div class="label">FIND YOUR PERFECT COLLECTION</div>
 
 <h2>Choose Your Package</h2>
 
@@ -613,7 +664,11 @@
 
 </div>
 
-</section><section class="section"><div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
+</section>
+
+<section class="section">
+
+<div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
 
 <h2>Make It Yours</h2>
 
@@ -647,7 +702,11 @@
 
 </div>
 
-</section><section class="section"><div class="label">YOUR INVESTMENT</div>
+</section>
+
+<section class="section">
+
+<div class="label">YOUR INVESTMENT</div>
 
 <h2>Your Selection</h2>
 
@@ -671,14 +730,22 @@
 </div>
 
 <p style="margin-top:20px">
+
     <button class="save-btn" type="submit">
         Save My Selection
     </button>
+
 </p>
 
-</section></form>{% else %}
+</section>
 
-<section class="section"><div class="label">YOUR COLLECTION</div>
+</form>
+
+{% else %}
+
+<section class="section">
+
+<div class="label">YOUR COLLECTION</div>
 
 <h2>Selected Package & Services</h2>
 
@@ -704,7 +771,11 @@
 
 </table>
 
-</section><section class="section"><div class="label">YOUR INVESTMENT</div>
+</section>
+
+<section class="section">
+
+<div class="label">YOUR INVESTMENT</div>
 
 <h2>Proposal Summary</h2>
 
@@ -742,9 +813,13 @@
 
 </div>
 
-</section>{% endif %}
+</section>
 
-<section class="section"><div class="label">A FEW IMPORTANT DETAILS</div>
+{% endif %}
+
+<section class="section">
+
+<div class="label">A FEW IMPORTANT DETAILS</div>
 
 <h2>Notes & Terms</h2>
 
@@ -754,9 +829,13 @@
     Valid Until: {{ q.valid or 'As discussed' }}
 </p>
 
-</section>{% if public %}
+</section>
 
-<section class="section"><div class="label">LET'S MAKE IT OFFICIAL</div>
+{% if public %}
+
+<section class="section">
+
+<div class="label">LET'S MAKE IT OFFICIAL</div>
 
 <h2>Accept This Proposal</h2>
 
@@ -784,24 +863,39 @@
 
 {% endif %}
 
-</section>{% endif %}
+</section>
 
-<div style="text-align:right;padding:30px">Warm Regards,<br>
+{% endif %}
+
+<div style="text-align:right;padding:30px">
+
+Warm Regards,<br>
 
 <strong>{{ db.settings.studio }}</strong><br>
 
 The Wedding Storyteller
 
-</div><footer class="footer">EVERY FRAME TELLS A STORY
+</div>
+
+<footer class="footer">
+
+EVERY FRAME TELLS A STORY
 
 <br><br>
 
 {{ db.settings.studio }}
 
-</footer></article>
-</div>{% if not public %}
+</footer>
 
-<div class="card no-print" style="max-width:950px;margin:20px auto"><form method="post" action="/quotes/{{ q.id }}/status" class="row">
+</article>
+
+</div>
+
+{% if not public %}
+
+<div class="card no-print" style="max-width:950px;margin:20px auto">
+
+<form method="post" action="/quotes/{{ q.id }}/status" class="row">
 
     <div>
         <label>Quotation Status</label>
@@ -825,7 +919,9 @@ The Wedding Storyteller
 
 </form>
 
-</div>{% endif %}
+</div>
+
+{% endif %}
 
 <script>
 
@@ -864,14 +960,24 @@ function calculateTotal(){
 
     const final = total + gst;
 
-    document.getElementById('subtotal').textContent =
-        '₹' + total.toLocaleString('en-IN',{maximumFractionDigits:2});
+    const subtotalElement = document.getElementById('subtotal');
+    const gstElement = document.getElementById('gstAmount');
+    const finalElement = document.getElementById('finalTotal');
 
-    document.getElementById('gstAmount').textContent =
-        '₹' + gst.toLocaleString('en-IN',{maximumFractionDigits:2});
+    if(subtotalElement){
+        subtotalElement.textContent =
+            '₹' + total.toLocaleString('en-IN',{maximumFractionDigits:2});
+    }
 
-    document.getElementById('finalTotal').textContent =
-        '₹' + final.toLocaleString('en-IN',{maximumFractionDigits:2});
+    if(gstElement){
+        gstElement.textContent =
+            '₹' + gst.toLocaleString('en-IN',{maximumFractionDigits:2});
+    }
+
+    if(finalElement){
+        finalElement.textContent =
+            '₹' + final.toLocaleString('en-IN',{maximumFractionDigits:2});
+    }
 }
 
 document.querySelectorAll('.package-card').forEach(function(card){
@@ -888,4 +994,6 @@ if(document.getElementById('selectionForm')){
     calculateTotal();
 }
 
-</script>{% endblock %}
+</script>
+
+{% endblock %}
