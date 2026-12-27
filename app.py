@@ -33,9 +33,7 @@ app.secret_key = os.environ.get(
     "SECRET_KEY", "change-this-secret-key"
 )
 
-# Gallery photos are uploaded to Cloudinary.
-# Allow requests up to 110 MB (file plus multipart overhead).
-app.config["MAX_CONTENT_LENGTH"] = 110 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
 
 # ---------------- DATABASE ----------------
@@ -461,7 +459,7 @@ def quote_new():
 
         quotation_number = submitted_number
 
-    # -------- PHOTO UPLOAD --------
+    # PHOTO UPLOAD
 
     photo_data = ""
 
@@ -506,7 +504,7 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
-    # -------- EVENT SCHEDULE --------
+    # EVENT SCHEDULE
 
     event_dates = request.form.getlist("event_date[]")
 
@@ -563,7 +561,7 @@ def quote_new():
 
         })
 
-    # -------- QUOTATION ITEMS --------
+    # QUOTATION ITEMS
 
     names = request.form.getlist("item_name[]")
 
@@ -657,8 +655,6 @@ def quote_new():
 
         "selected_addons": [],
 
-        # Save package and addon rates for this quotation.
-        # Later catalog edits will not change this quotation.
         "package_catalog": [
             dict(p) for p in db.get("packages", [])
         ],
@@ -766,8 +762,6 @@ def client_choose(token):
 
     addon_ids = request.form.getlist("addon_ids")
 
-    # Use the catalog snapshot saved with this quotation.
-    # For older quotations without snapshots, use current catalog.
     package_catalog = quote.get(
         "package_catalog",
         db.get("packages", [])
@@ -1117,8 +1111,6 @@ def packages():
 
         collection = db[collection_name]
 
-        # -------- EDIT EXISTING ITEM --------
-
         if item_id:
 
             existing_item = next(
@@ -1143,8 +1135,6 @@ def packages():
                 if item_type == "package"
                 else "Add-on updated successfully."
             )
-
-        # -------- ADD NEW ITEM --------
 
         else:
 
@@ -1215,8 +1205,6 @@ def settings():
 
 # ---------------- EVENT GALLERY ----------------
 
-# Register Gallery routes with the existing database functions
-# and the same admin login protection used by the main app.
 app.register_blueprint(
     setup_gallery(load, save, login_required)
 )
