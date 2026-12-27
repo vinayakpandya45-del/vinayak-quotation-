@@ -4,6 +4,10 @@ import uuid
 from pathlib import Path
 from functools import wraps
 from datetime import datetime
+
+import psycopg2
+from psycopg2.extras import Json
+
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, abort
@@ -14,8 +18,25 @@ DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 DB = DATA / "store.json"
 
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
+app.secret_key = os.environ.get(
+    "SECRET_KEY", "change-this-secret-key"
+)
+
+
+# ---------------- DATABASE ----------------
+
+def get_connection():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured.")
+
+    database_url = DATABASE_URL.replace(
+        "postgres://", "postgresql://", 1
+    )
+
+    return psycopg2.connect(database_url)
 
 
 def default_db():
@@ -23,6 +44,7 @@ def default_db():
         "quotes": [],
         "packages": [],
         "addons": [],
+        "bookings": [],
         "settings": {
             "studio": "VINAYAK PHOTOGRAPHY",
             "tagline": "The Wedding Storyteller",
@@ -36,15 +58,61 @@ def default_db():
     }
 
 
-def load():
-    if not DB.exists():
-        data = default_db()
-        save(data)
-        return data
+def ensure_database():
+    conn = get_connection()
 
     try:
-        with open(DB, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS app_data (
+                    id INTEGER PRIMARY KEY,
+                    data JSONB NOT NULL
+                )
+            """)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def load():
+    ensure_database()
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT data FROM app_data WHERE id = 1"
+            )
+            row = cur.fetchone()
+
+            if row:
+                data = row[0]
+            else:
+                data = default_db()
+
+                # Import existing JSON data if available
+                if DB.exists():
+                    try:
+                        with open(DB, "r", encoding="utf-8") as f:
+                            data = json.load(f)
+                    except Exception:
+                        data = default_db()
+
+                defaults = default_db()
+
+                for key, value in defaults.items():
+                    data.setdefault(key, value)
+
+                for key, value in defaults["settings"].items():
+                    data["settings"].setdefault(key, value)
+
+                cur.execute("""
+                    INSERT INTO app_data (id, data)
+                    VALUES (1, %s)
+                """, (Json(data),))
+
+                conn.commit()
 
         defaults = default_db()
 
@@ -56,23 +124,48 @@ def load():
 
         return data
 
-    except Exception:
-        return default_db()
+    finally:
+        conn.close()
 
 
 def save(data):
-    temp = DB.with_suffix(".tmp")
-    with open(temp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=4, ensure_ascii=False)
-    temp.replace(DB)
+    defaults = default_db()
 
+    for key, value in defaults.items():
+        data.setdefault(key, value)
+
+    for key, value in defaults["settings"].items():
+        data["settings"].setdefault(key, value)
+
+    ensure_database()
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO app_data (id, data)
+                VALUES (1, %s)
+                ON CONFLICT (id)
+                DO UPDATE SET data = EXCLUDED.data
+            """, (Json(data),))
+
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+# ---------------- HELPERS ----------------
 
 def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not session.get("logged_in"):
             return redirect(url_for("login"))
+
         return fn(*args, **kwargs)
+
     return wrapper
 
 
@@ -101,16 +194,56 @@ def render_quote(db, quote, public):
     )
 
 
+def create_booking(db, quote):
+    existing = next(
+        (
+            b for b in db["bookings"]
+            if b.get("quote_id") == quote["id"]
+        ),
+        None
+    )
+
+    if existing:
+        return existing
+
+    booking = {
+        "id": uuid.uuid4().hex,
+        "quote_id": quote["id"],
+        "quote_number": quote.get("number", ""),
+        "client": quote.get("client", ""),
+        "mobile": quote.get("mobile", ""),
+        "email": quote.get("email", ""),
+        "event": quote.get("event", ""),
+        "venue": quote.get("venue", ""),
+        "dates": quote.get("dates", ""),
+        "package": quote.get("selected_package", ""),
+        "addons": quote.get("selected_addons", []),
+        "total": quote.get("total", 0),
+        "status": "Confirmed",
+        "created": datetime.now().isoformat()
+    }
+
+    db["bookings"].append(booking)
+
+    return booking
+
+
+# ---------------- HOME ----------------
+
 @app.route("/")
 def home():
     if session.get("logged_in"):
         return redirect(url_for("dashboard"))
+
     return redirect(url_for("login"))
 
+
+# ---------------- LOGIN ----------------
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+
         username = os.environ.get("ADMIN_USER", "admin")
         password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
 
@@ -132,17 +265,34 @@ def logout():
     return redirect(url_for("login"))
 
 
+# ---------------- DASHBOARD ----------------
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
     db = load()
+
     quotes = sorted(
         db["quotes"],
         key=lambda x: x.get("created", ""),
         reverse=True
     )
-    return render_template("dashboard.html", db=db, quotes=quotes)
 
+    bookings = sorted(
+        db["bookings"],
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
+    return render_template(
+        "dashboard.html",
+        db=db,
+        quotes=quotes,
+        bookings=bookings
+    )
+
+
+# ---------------- NEW QUOTATION ----------------
 
 @app.route("/quotes/new", methods=["GET", "POST"])
 @login_required
@@ -165,6 +315,7 @@ def quote_new():
 
     for index, name in enumerate(names):
         name = name.strip()
+
         if not name:
             continue
 
@@ -172,6 +323,7 @@ def quote_new():
             quantities[index] if index < len(quantities) else 1,
             1
         )
+
         rate = number(
             rates[index] if index < len(rates) else 0
         )
@@ -182,7 +334,9 @@ def quote_new():
             "rate": rate
         })
 
-    subtotal = sum(x["qty"] * x["rate"] for x in items)
+    subtotal = sum(
+        x["qty"] * x["rate"] for x in items
+    )
 
     discount = number(request.form.get("discount"))
     gst_rate = number(request.form.get("gst_rate"))
@@ -199,8 +353,10 @@ def quote_new():
     quote = {
         "id": quote_id,
         "token": token,
+
         "number": request.form.get("number") or
-                  "VP-" + datetime.now().strftime("%Y%m%d%H%M%S"),
+        "VP-" + datetime.now().strftime("%Y%m%d%H%M%S"),
+
         "client": request.form.get("client", ""),
         "mobile": request.form.get("mobile", ""),
         "email": request.form.get("email", ""),
@@ -210,9 +366,12 @@ def quote_new():
         "valid": request.form.get("valid", ""),
         "notes": request.form.get("notes", ""),
         "design": request.form.get("design", "ivory"),
+
         "items": items,
+
         "selected_package": "",
         "selected_addons": [],
+
         "subtotal": round(subtotal, 2),
         "discount": round(discount, 2),
         "gst_rate": gst_rate,
@@ -220,6 +379,7 @@ def quote_new():
         "total": round(total, 2),
         "advance": round(advance, 2),
         "balance": round(balance, 2),
+
         "status": "Draft",
         "created": datetime.now().isoformat()
     }
@@ -227,13 +387,18 @@ def quote_new():
     db["quotes"].append(quote)
     save(db)
 
-    return redirect(url_for("quote_view", quote_id=quote_id))
+    return redirect(
+        url_for("quote_view", quote_id=quote_id)
+    )
 
+
+# ---------------- VIEW QUOTATION ----------------
 
 @app.route("/quotes/<quote_id>")
 @login_required
 def quote_view(quote_id):
     db = load()
+
     quote = next(
         (x for x in db["quotes"] if x["id"] == quote_id),
         None
@@ -244,6 +409,8 @@ def quote_view(quote_id):
 
     return render_quote(db, quote, False)
 
+
+# ---------------- CLIENT QUOTATION ----------------
 
 @app.route("/q/<token>")
 def public_quote(token):
@@ -259,6 +426,8 @@ def public_quote(token):
 
     return render_quote(db, quote, True)
 
+
+# ---------------- CLIENT PACKAGE SELECTION ----------------
 
 @app.route("/q/<token>/choose", methods=["POST"])
 def client_choose(token):
@@ -279,7 +448,10 @@ def client_choose(token):
 
     if package_id:
         selected_package = next(
-            (p for p in db["packages"] if p.get("id") == package_id),
+            (
+                p for p in db["packages"]
+                if p.get("id") == package_id
+            ),
             None
         )
 
@@ -287,11 +459,16 @@ def client_choose(token):
             abort(400)
 
     selected_addons = []
+
     for addon_id in addon_ids:
         addon = next(
-            (a for a in db["addons"] if a.get("id") == addon_id),
+            (
+                a for a in db["addons"]
+                if a.get("id") == addon_id
+            ),
             None
         )
+
         if addon:
             selected_addons.append(addon)
 
@@ -311,7 +488,9 @@ def client_choose(token):
             "rate": number(addon["price"])
         })
 
-    subtotal = sum(x["qty"] * x["rate"] for x in items)
+    subtotal = sum(
+        x["qty"] * x["rate"] for x in items
+    )
 
     discount = number(quote.get("discount"))
     gst_rate = number(quote.get("gst_rate"))
@@ -322,12 +501,15 @@ def client_choose(token):
     total = taxable + gst
 
     quote["items"] = items
+
     quote["selected_package"] = (
         selected_package["name"] if selected_package else ""
     )
+
     quote["selected_addons"] = [
         x["name"] for x in selected_addons
     ]
+
     quote["subtotal"] = round(subtotal, 2)
     quote["gst"] = round(gst, 2)
     quote["total"] = round(total, 2)
@@ -336,8 +518,13 @@ def client_choose(token):
     save(db)
 
     flash("Your package selection has been saved.")
-    return redirect(url_for("public_quote", token=token))
 
+    return redirect(
+        url_for("public_quote", token=token)
+    )
+
+
+# ---------------- CLIENT ACCEPT / REJECT ----------------
 
 @app.route("/q/<token>/respond", methods=["POST"])
 def client_quote_response(token):
@@ -353,16 +540,26 @@ def client_quote_response(token):
         abort(400)
 
     if quote.get("status") not in ["Accepted", "Rejected"]:
+
         quote["status"] = response
+
+        if response == "Accepted":
+            create_booking(db, quote)
+
         save(db)
 
-    return redirect(url_for("public_quote", token=token))
+    return redirect(
+        url_for("public_quote", token=token)
+    )
 
+
+# ---------------- ADMIN QUOTATION STATUS ----------------
 
 @app.route("/quotes/<quote_id>/status", methods=["POST"])
 @login_required
 def quote_status(quote_id):
     db = load()
+
     quote = next(
         (x for x in db["quotes"] if x["id"] == quote_id),
         None
@@ -372,15 +569,48 @@ def quote_status(quote_id):
         abort(404)
 
     status = request.form.get("status")
-    allowed = ["Draft", "Sent", "Viewed", "Accepted", "Rejected"]
+
+    allowed = [
+        "Draft", "Sent", "Viewed",
+        "Accepted", "Rejected"
+    ]
 
     if status in allowed:
         quote["status"] = status
+
+        if status == "Accepted":
+            create_booking(db, quote)
+
         save(db)
+
         flash("Quotation status updated.")
 
-    return redirect(url_for("quote_view", quote_id=quote_id))
+    return redirect(
+        url_for("quote_view", quote_id=quote_id)
+    )
 
+
+# ---------------- BOOKINGS ----------------
+
+@app.route("/bookings")
+@login_required
+def bookings():
+    db = load()
+
+    all_bookings = sorted(
+        db["bookings"],
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
+    return render_template(
+        "bookings.html",
+        db=db,
+        bookings=all_bookings
+    )
+
+
+# ---------------- PACKAGES & ADDONS ----------------
 
 @app.route("/packages", methods=["GET", "POST"])
 @login_required
@@ -388,6 +618,7 @@ def packages():
     db = load()
 
     if request.method == "POST":
+
         item_type = request.form.get("type")
 
         item = {
@@ -413,10 +644,16 @@ def packages():
             abort(400)
 
         save(db)
+
         return redirect(url_for("packages"))
 
-    return render_template("packages.html", db=db)
+    return render_template(
+        "packages.html",
+        db=db
+    )
 
+
+# ---------------- SETTINGS ----------------
 
 @app.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -424,6 +661,7 @@ def settings():
     db = load()
 
     if request.method == "POST":
+
         fields = [
             "studio", "tagline", "phone",
             "email", "address", "gst", "terms"
@@ -436,7 +674,9 @@ def settings():
             )
 
         save(db)
+
         flash("Studio settings saved.")
+
         return redirect(url_for("settings"))
 
     return render_template(
@@ -445,6 +685,8 @@ def settings():
         s=db["settings"]
     )
 
+
+# ---------------- RUN ----------------
 
 if __name__ == "__main__":
     app.run(
