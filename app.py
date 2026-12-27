@@ -8,7 +8,6 @@ from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, abort
 )
-from werkzeug.security import check_password_hash
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
@@ -50,8 +49,7 @@ def load():
         defaults = default_db()
 
         for key, value in defaults.items():
-            if key not in data:
-                data[key] = value
+            data.setdefault(key, value)
 
         for key, value in defaults["settings"].items():
             data["settings"].setdefault(key, value)
@@ -85,6 +83,24 @@ def number(value, default=0):
         return float(default)
 
 
+def find_quote(db, token):
+    return next(
+        (x for x in db["quotes"] if x.get("token") == token),
+        None
+    )
+
+
+def render_quote(db, quote, public):
+    return render_template(
+        "quote.html",
+        db=db,
+        q=quote,
+        public=public,
+        packages=db["packages"],
+        addons=db["addons"]
+    )
+
+
 @app.route("/")
 def home():
     if session.get("logged_in"):
@@ -98,10 +114,10 @@ def login():
         username = os.environ.get("ADMIN_USER", "admin")
         password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
 
-        entered_user = request.form.get("username", "")
-        entered_password = request.form.get("password", "")
-
-        if entered_user == username and entered_password == password:
+        if (
+            request.form.get("username", "") == username
+            and request.form.get("password", "") == password
+        ):
             session["logged_in"] = True
             return redirect(url_for("dashboard"))
 
@@ -125,11 +141,7 @@ def dashboard():
         key=lambda x: x.get("created", ""),
         reverse=True
     )
-    return render_template(
-        "dashboard.html",
-        db=db,
-        quotes=quotes
-    )
+    return render_template("dashboard.html", db=db, quotes=quotes)
 
 
 @app.route("/quotes/new", methods=["GET", "POST"])
@@ -199,6 +211,8 @@ def quote_new():
         "notes": request.form.get("notes", ""),
         "design": request.form.get("design", "ivory"),
         "items": items,
+        "selected_package": "",
+        "selected_addons": [],
         "subtotal": round(subtotal, 2),
         "discount": round(discount, 2),
         "gst_rate": gst_rate,
@@ -220,7 +234,6 @@ def quote_new():
 @login_required
 def quote_view(quote_id):
     db = load()
-
     quote = next(
         (x for x in db["quotes"] if x["id"] == quote_id),
         None
@@ -229,46 +242,107 @@ def quote_view(quote_id):
     if not quote:
         abort(404)
 
-    return render_template(
-        "quote.html",
-        db=db,
-        q=quote,
-        public=False
-    )
+    return render_quote(db, quote, False)
 
 
 @app.route("/q/<token>")
 def public_quote(token):
     db = load()
-
-    quote = next(
-        (x for x in db["quotes"] if x["token"] == token),
-        None
-    )
+    quote = find_quote(db, token)
 
     if not quote:
         abort(404)
 
-    if quote["status"] == "Draft":
+    if quote.get("status") == "Draft":
         quote["status"] = "Sent"
         save(db)
 
-    return render_template(
-        "quote.html",
-        db=db,
-        q=quote,
-        public=True
+    return render_quote(db, quote, True)
+
+
+@app.route("/q/<token>/choose", methods=["POST"])
+def client_choose(token):
+    db = load()
+    quote = find_quote(db, token)
+
+    if not quote:
+        abort(404)
+
+    if quote.get("status") in ["Accepted", "Rejected"]:
+        flash("This proposal is already closed.")
+        return redirect(url_for("public_quote", token=token))
+
+    package_id = request.form.get("package_id", "")
+    addon_ids = request.form.getlist("addon_ids")
+
+    selected_package = None
+
+    if package_id:
+        selected_package = next(
+            (p for p in db["packages"] if p.get("id") == package_id),
+            None
+        )
+
+        if not selected_package:
+            abort(400)
+
+    selected_addons = []
+    for addon_id in addon_ids:
+        addon = next(
+            (a for a in db["addons"] if a.get("id") == addon_id),
+            None
+        )
+        if addon:
+            selected_addons.append(addon)
+
+    items = []
+
+    if selected_package:
+        items.append({
+            "name": selected_package["name"],
+            "qty": 1,
+            "rate": number(selected_package["price"])
+        })
+
+    for addon in selected_addons:
+        items.append({
+            "name": addon["name"],
+            "qty": 1,
+            "rate": number(addon["price"])
+        })
+
+    subtotal = sum(x["qty"] * x["rate"] for x in items)
+
+    discount = number(quote.get("discount"))
+    gst_rate = number(quote.get("gst_rate"))
+    advance = number(quote.get("advance"))
+
+    taxable = max(0, subtotal - discount)
+    gst = taxable * gst_rate / 100
+    total = taxable + gst
+
+    quote["items"] = items
+    quote["selected_package"] = (
+        selected_package["name"] if selected_package else ""
     )
+    quote["selected_addons"] = [
+        x["name"] for x in selected_addons
+    ]
+    quote["subtotal"] = round(subtotal, 2)
+    quote["gst"] = round(gst, 2)
+    quote["total"] = round(total, 2)
+    quote["balance"] = round(total - advance, 2)
+
+    save(db)
+
+    flash("Your package selection has been saved.")
+    return redirect(url_for("public_quote", token=token))
 
 
 @app.route("/q/<token>/respond", methods=["POST"])
 def client_quote_response(token):
     db = load()
-
-    quote = next(
-        (x for x in db["quotes"] if x["token"] == token),
-        None
-    )
+    quote = find_quote(db, token)
 
     if not quote:
         abort(404)
@@ -278,11 +352,9 @@ def client_quote_response(token):
     if response not in ["Accepted", "Rejected"]:
         abort(400)
 
-    if quote["status"] not in ["Accepted", "Rejected"]:
+    if quote.get("status") not in ["Accepted", "Rejected"]:
         quote["status"] = response
         save(db)
-
-        flash("Your quotation response has been recorded.")
 
     return redirect(url_for("public_quote", token=token))
 
@@ -291,7 +363,6 @@ def client_quote_response(token):
 @login_required
 def quote_status(quote_id):
     db = load()
-
     quote = next(
         (x for x in db["quotes"] if x["id"] == quote_id),
         None
@@ -301,10 +372,7 @@ def quote_status(quote_id):
         abort(404)
 
     status = request.form.get("status")
-
-    allowed = [
-        "Draft", "Sent", "Viewed", "Accepted", "Rejected"
-    ]
+    allowed = ["Draft", "Sent", "Viewed", "Accepted", "Rejected"]
 
     if status in allowed:
         quote["status"] = status
@@ -347,10 +415,7 @@ def packages():
         save(db)
         return redirect(url_for("packages"))
 
-    return render_template(
-        "packages.html",
-        db=db
-    )
+    return render_template("packages.html", db=db)
 
 
 @app.route("/settings", methods=["GET", "POST"])
@@ -372,7 +437,6 @@ def settings():
 
         save(db)
         flash("Studio settings saved.")
-
         return redirect(url_for("settings"))
 
     return render_template(
