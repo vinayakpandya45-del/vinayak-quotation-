@@ -24,6 +24,10 @@ ALLOWED_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".webp"
 }
 
+MAX_PHOTO_SIZE = 20 * 1024 * 1024
+MAX_BATCH_PHOTOS = 5
+MAX_GALLERY_PHOTOS = 5000
+
 
 def setup_gallery(load, save, login_required):
 
@@ -176,21 +180,79 @@ def setup_gallery(load, save, login_required):
                 url_for("gallery.gallery_detail", gallery_id=gallery_id)
             )
 
-        uploaded = 0
-        failed = 0
+        selected_files = [
+            photo for photo in files
+            if photo and photo.filename
+        ]
 
-        for photo in files:
+        if len(selected_files) > MAX_BATCH_PHOTOS:
+            flash("You can upload maximum 5 photos at a time.")
+            return redirect(
+                url_for("gallery.gallery_detail", gallery_id=gallery_id)
+            )
 
-            if not photo or not photo.filename:
-                continue
+        current_count = len(gallery.get("photos", []))
+
+        remaining = MAX_GALLERY_PHOTOS - current_count
+
+        if remaining <= 0:
+            flash("This gallery has reached its 5000 photo limit.")
+            return redirect(
+                url_for("gallery.gallery_detail", gallery_id=gallery_id)
+            )
+
+        if len(selected_files) > remaining:
+            flash(
+                "Only "
+                + str(remaining)
+                + " more photos can be uploaded to this gallery."
+            )
+            return redirect(
+                url_for("gallery.gallery_detail", gallery_id=gallery_id)
+            )
+
+        # Check all selected file sizes before uploading
+
+        valid_files = []
+
+        for photo in selected_files:
 
             filename = Path(photo.filename).name
             extension = Path(filename).suffix.lower()
 
             if extension not in ALLOWED_EXTENSIONS:
-                failed += 1
                 flash(filename + ": Unsupported file format.")
                 continue
+
+            try:
+                photo.stream.seek(0, 2)
+                file_size = photo.stream.tell()
+                photo.stream.seek(0)
+
+            except Exception:
+                flash(filename + ": Could not read file size.")
+                continue
+
+            if file_size <= 0:
+                flash(filename + ": Empty file is not allowed.")
+                continue
+
+            if file_size > MAX_PHOTO_SIZE:
+                flash(filename + ": Maximum photo size is 20 MB.")
+                continue
+
+            valid_files.append((photo, filename))
+
+        if not valid_files:
+            flash("No valid photos available for upload.")
+            return redirect(
+                url_for("gallery.gallery_detail", gallery_id=gallery_id)
+            )
+
+        uploaded = 0
+        failed = 0
+
+        for photo, filename in valid_files:
 
             try:
 
@@ -198,6 +260,8 @@ def setup_gallery(load, save, login_required):
                     "Starting Cloudinary upload: %s",
                     filename
                 )
+
+                photo.stream.seek(0)
 
                 result = cloudinary.uploader.upload(
                     photo.stream,
@@ -252,6 +316,7 @@ def setup_gallery(load, save, login_required):
 
             try:
                 save(db)
+
                 flash(
                     str(uploaded)
                     + " photo(s) uploaded successfully."
@@ -265,6 +330,9 @@ def setup_gallery(load, save, login_required):
                     "Photos uploaded but database save failed: "
                     + str(e)
                 )
+
+        if failed:
+            flash(str(failed) + " photo(s) could not be uploaded.")
 
         if not uploaded and not failed:
             flash("No photos were selected.")
@@ -499,10 +567,13 @@ def setup_gallery(load, save, login_required):
         if public_id:
             try:
 
-                cloudinary.uploader.destroy(
+                result = cloudinary.uploader.destroy(
                     public_id,
                     resource_type="image"
                 )
+
+                if result.get("result") not in ("ok", "not found"):
+                    raise Exception("Cloudinary could not delete photo.")
 
             except Exception:
 
