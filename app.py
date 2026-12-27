@@ -22,19 +22,17 @@ DB = DATA / "store.json"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 app = Flask(name)
-
 app.secret_key = os.environ.get(
 "SECRET_KEY", "change-this-secret-key"
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
-# ---------------- DATABASE ----------------
+---------------- DATABASE ----------------
 
 def get_connection():
-
 if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is not configured.")
+raise RuntimeError("DATABASE_URL is not configured.")
 
 database_url = DATABASE_URL.replace(
     "postgres://", "postgresql://", 1
