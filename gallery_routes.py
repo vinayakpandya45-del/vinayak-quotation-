@@ -414,12 +414,4 @@ def setup_gallery(load, save, login_required):
 
     return gallery_bp
 
-अभी क्या करना है?
 
-1. GitHub में "gallery_routes.py" खोलें।
-2. ऊपर का पूरा कोड डालें।
-3. Commit changes दबाएँ।
-
-अभी "app.py" में कोई बदलाव मत करना।
-
-हो जाने पर Ho Gaya लिखें। फिर अगला काम करेंगे।
