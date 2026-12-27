@@ -1,6 +1,38 @@
 {% extends 'base.html' %}
 {% block body %}
 
+<style>
+.form-section{
+    background:#fffdf8;
+    border:1px solid #e4d5b8;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+}
+.item-row{
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr auto;
+    gap:10px;
+    align-items:end;
+    margin-bottom:12px;
+}
+.item-row input{width:100%}
+.remove-btn{
+    background:#b83232;
+    color:white;
+    border:0;
+    padding:12px;
+    border-radius:7px;
+}
+.addon-line{
+    padding:10px;
+    border-bottom:1px solid #eee;
+}
+@media(max-width:600px){
+    .item-row{grid-template-columns:1fr 1fr}
+}
+</style>
+
 <h1>Create Quotation</h1>
 
 <form method="post" class="card">
@@ -55,7 +87,7 @@
 
 <h2>2. Select Package</h2>
 
-<div class="card">
+<div class="form-section">
 
 <label>Choose Package</label>
 
@@ -64,21 +96,19 @@
 <option value="">-- Select Package --</option>
 
 {% for p in packages %}
-
 <option
 value="{{ p.name }}"
 data-price="{{ p.price }}"
-data-details="{{ p.details }}">
+data-details="{{ p.details|default('') }}">
 {{ p.name }} - ₹{{ p.price }}
 </option>
-
 {% endfor %}
 
 </select>
 
 <p id="packageDetails" class="muted"></p>
 
-<button type="button" class="btn light" onclick="addSelectedPackage()">
+<button type="button" onclick="addSelectedPackage()">
 ＋ Add Selected Package
 </button>
 
@@ -86,26 +116,29 @@ data-details="{{ p.details }}">
 
 <h2>3. Add-ons</h2>
 
-<div class="card">
+<div class="form-section">
 
 {% for a in addons %}
 
-<div style="margin:10px 0">
+<div class="addon-line">
 
 <label>
-<input type="checkbox"
+<input
+type="checkbox"
 class="addon-check"
 data-name="{{ a.name }}"
 data-price="{{ a.price }}"
-onchange="updateAddons()">
+onchange="updateAddons(this)">
 
 {{ a.name }} — ₹{{ a.price }}
 
 </label>
 
-<p class="muted">{{ a.details }}</p>
-
 </div>
+
+{% else %}
+
+<p class="muted">No add-ons available. Add them from Packages & Add-ons.</p>
 
 {% endfor %}
 
@@ -113,34 +146,17 @@ onchange="updateAddons()">
 
 <h2>4. Package & Services</h2>
 
+<div class="form-section">
+
 <div id="items">
 
-<div class="row item">
-
-<div>
-<label>Service / Package</label>
-<input name="item_name[]" required placeholder="Wedding Photography">
 </div>
 
-<div>
-<label>Qty</label>
-<input name="item_qty[]" type="number" step="0.01" value="1">
-</div>
-
-<div>
-<label>Rate (₹)</label>
-<input name="item_rate[]" type="number" step="0.01" value="0">
-</div>
-
-</div>
-
-</div>
-
-<p>
 <button type="button" class="btn light" onclick="addItem()">
-＋ Add Service
+＋ Add Manual Service
 </button>
-</p>
+
+</div>
 
 <h2>5. Pricing & Payment</h2>
 
@@ -175,8 +191,6 @@ onchange="updateAddons()">
 
 <h2>6. Notes & Terms</h2>
 
-<label>Personal Note / Terms & Conditions</label>
-
 <textarea name="notes">{{ db.settings.terms }}</textarea>
 
 <p>
@@ -187,79 +201,137 @@ onchange="updateAddons()">
 
 <script>
 
-function addItem(name='', price=0) {
+function selectPackage(){
 
-let d = document.createElement('div');
+    let select = document.getElementById("packageSelect");
+    let option = select.options[select.selectedIndex];
 
-d.className = 'row item';
-
-d.innerHTML = `
-<div>
-<label>Service / Package</label>
-<input name="item_name[]" required>
-</div>
-
-<div>
-<label>Qty</label>
-<input name="item_qty[]" type="number" step="0.01" value="1">
-</div>
-
-<div>
-<label>Rate (₹)</label>
-<input name="item_rate[]" type="number" step="0.01" value="0">
-</div>
-`;
-
-document.getElementById('items').appendChild(d);
-
-d.querySelector('[name="item_name[]"]').value = name;
-d.querySelector('[name="item_rate[]"]').value = price;
+    document.getElementById("packageDetails").innerText =
+        option.dataset.details || "";
 
 }
 
-function selectPackage() {
+function addSelectedPackage(){
 
-let select = document.getElementById('packageSelect');
-let option = select.options[select.selectedIndex];
+    let select = document.getElementById("packageSelect");
+    let option = select.options[select.selectedIndex];
 
-document.getElementById('packageDetails').innerText =
-option.dataset.details || '';
+    if(!option.value){
+        alert("Please select a package first.");
+        return;
+    }
 
-}
+    let name = option.value;
 
-function addSelectedPackage() {
+    if(document.querySelector('[data-item-key="package-'+name+'"]')){
+        alert("This package is already added.");
+        return;
+    }
 
-let select = document.getElementById('packageSelect');
-let option = select.options[select.selectedIndex];
-
-if (!option.value) {
-alert('Please select a package');
-return;
-}
-
-addItem(option.value, option.dataset.price || 0);
-
-select.value = '';
-document.getElementById('packageDetails').innerText = '';
+    addItem(
+        name,
+        option.dataset.price || 0,
+        "package-"+name
+    );
 
 }
 
-function updateAddons() {
+function updateAddons(checkbox){
 
-document.querySelectorAll('.addon-check:checked').forEach(function(box) {
+    let name = checkbox.dataset.name;
+    let key = "addon-"+name;
 
-let name = box.dataset.name;
-let price = box.dataset.price;
+    if(checkbox.checked){
 
-let existing = Array.from(
-document.querySelectorAll('[name="item_name[]"]')
-).some(input => input.value === name);
+        if(!document.querySelector('[data-item-key="'+key+'"]')){
+            addItem(name, checkbox.dataset.price || 0, key);
+        }
 
-if (!existing) {
-addItem(name, price);
+    }else{
+
+        let row = document.querySelector('[data-item-key="'+key+'"]');
+
+        if(row){
+            row.remove();
+        }
+
+    }
+
 }
 
-});
+function addItem(name="", rate=0, key=""){
+
+    let div = document.createElement("div");
+
+    div.className = "item-row";
+    if(key){
+        div.dataset.itemKey = key;
+    }
+
+    div.innerHTML = `
+
+        <div>
+            <label>Service / Package</label>
+            <input name="item_name[]" required
+            placeholder="Photography / Cinematography"
+            value="${escapeHTML(name)}">
+        </div>
+
+        <div>
+            <label>Qty</label>
+            <input name="item_qty[]" type="number"
+            step="0.01" value="1" required>
+        </div>
+
+        <div>
+            <label>Rate (₹)</label>
+            <input name="item_rate[]" type="number"
+            step="0.01" value="${escapeHTML(rate)}" required>
+        </div>
+
+        <div>
+            <button type="button" class="remove-btn"
+            onclick="removeItem(this)">✕</button>
+        </div>
+
+    `;
+
+    document.getElementById("items").appendChild(div);
+
+}
+
+function removeItem(button){
+
+    let row = button.closest(".item-row");
+    let key = row.dataset.itemKey;
+
+    if(key && key.startsWith("addon-")){
+
+        let name = key.substring(6);
+
+        document.querySelectorAll(".addon-check").forEach(function(check){
+            if(check.dataset.name === name){
+                check.checked = false;
+            }
+        });
+
+    }
+
+    row.remove();
+
+}
+
+function escapeHTML(value){
+
+    return String(value).replace(/[&<>"']/g, function(char){
+        return {
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+        }[char];
+    });
 
 }
 
