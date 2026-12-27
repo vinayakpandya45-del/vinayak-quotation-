@@ -29,7 +29,7 @@ app.secret_key = os.environ.get(
 
 app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
----------------- DATABASE ----------------
+# ---------------- DATABASE ----------------
 
 def get_connection():
 
