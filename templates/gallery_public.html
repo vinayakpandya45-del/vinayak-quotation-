@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title>
-
-<style>
+<title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title><style>
 *{box-sizing:border-box}
 
 body{
@@ -99,87 +96,61 @@ footer{
     padding:30px;
     color:#888;
 }
-</style>
-</head>
+</style></head><body><header>
+    <h1>{{ gallery.name }}</h1><p>
+    {{ gallery.event_date }}
+    {% if gallery.location %}
+    · {{ gallery.location }}
+    {% endif %}
+</p>
 
-<body>
+<p>VINAYAK PHOTOGRAPHY</p>
+<p>The Wedding Storyteller</p>
 
-<header>
-    <h1>{{ gallery.name }}</h1>
+</header><div class="container"><div class="tabs"><button class="active" onclick="showPhotos('all',this)">
+    All Photos ({{ gallery.photos|length }})
+</button>
 
-    <p>
-        {{ gallery.event_date }}
-        {% if gallery.location %}
-        · {{ gallery.location }}
-        {% endif %}
-    </p>
+<button onclick="showPhotos('highlights',this)">
+    Highlights ({{ gallery.photos|selectattr('highlight')|list|length }})
+</button>
 
-    <p>VINAYAK PHOTOGRAPHY</p>
-    <p>The Wedding Storyteller</p>
-</header>
-
-<div class="container">
-
-<div class="tabs">
-
-    <button class="active" onclick="showPhotos('all',this)">
-        All Photos ({{ gallery.photos|length }})
-    </button>
-
-    <button onclick="showPhotos('highlights',this)">
-        Highlights ({{ gallery.photos|selectattr('highlight')|list|length }})
-    </button>
-
-</div>
-
-<div class="grid">
-
-{% for photo in gallery.photos %}
+</div><div class="grid">{% for photo in gallery.photos %}
 
 <div class="photo"
-     data-highlight="{{ 'yes' if photo.highlight else 'no' }}">
+     data-highlight="{{ 'yes' if photo.highlight else 'no' }}"><a href="{{ photo.url }}" target="_blank">
+    <img src="{{ photo.url }}"
+         loading="lazy"
+         alt="{{ photo.name }}">
+</a>
 
-    <a href="{{ photo.url }}" target="_blank">
-        <img src="{{ photo.url }}"
-             loading="lazy"
-             alt="{{ photo.name }}">
+<div class="actions">
+
+    <a href="{{ photo.url }}"
+       target="_blank"
+       rel="noopener">
+       View
     </a>
 
-    <div class="actions">
-
-        <a href="{{ photo.url }}"
-           target="_blank"
-           rel="noopener">
-           View
-        </a>
-
-        <a class="download"
-           href="{{ photo.url|replace('/upload/', '/upload/fl_attachment/') }}"
-           rel="noopener">
-           Download
-        </a>
-
-    </div>
+    <a class="download"
+       href="{{ photo.url|replace('/upload/', '/upload/f_jpg,fl_attachment/') }}"
+       rel="noopener">
+       Download JPG
+    </a>
 
 </div>
 
-{% else %}
+</div>{% else %}
 
 <div class="empty">
     <h3>No Photos Available</h3>
     <p>Photos will appear here when uploaded.</p>
-</div>
-
-{% endfor %}
+</div>{% endfor %}
 
 </div>
-</div>
-
-<footer>
+</div><footer>
     © VINAYAK PHOTOGRAPHY – The Wedding Storyteller
-</footer>
-
-<script>
+</footer><script>
 function showPhotos(type,button){
 
     document.querySelectorAll('.tabs button').forEach(function(btn){
@@ -200,7 +171,5 @@ function showPhotos(type,button){
 
     });
 }
-</script>
-
-</body>
+</script></body>
 </html>
