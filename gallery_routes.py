@@ -20,23 +20,115 @@ logging.basicConfig(level=logging.INFO)
 
 gallery_bp = Blueprint("gallery", __name__)
 
-ALLOWED_EXTENSIONS = {
-    ".jpg", ".jpeg", ".png", ".webp"
-}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 MAX_PHOTO_SIZE = 20 * 1024 * 1024
+MAX_LOGO_SIZE = 5 * 1024 * 1024
+
 MAX_BATCH_PHOTOS = 5
 MAX_GALLERY_PHOTOS = 5000
+
+POSITIONS = [
+    "top_left",
+    "top_center",
+    "top_right",
+    "center_left",
+    "center",
+    "center_right",
+    "bottom_left",
+    "bottom_center",
+    "bottom_right"
+]
+
+SIZES = {
+    "small": "15p",
+    "medium": "25p",
+    "large": "35p"
+}
+
+OPACITIES = [25, 50, 75, 100]
 
 
 def setup_gallery(load, save, login_required):
 
     cloudinary.config(secure=True)
 
-    cloudinary_url = os.environ.get("CLOUDINARY_URL", "")
+    # ---------------- HELPERS ----------------
 
-    if not cloudinary_url.startswith("cloudinary://"):
-        logging.error("CLOUDINARY_URL is missing or invalid.")
+    def find_gallery(db, gallery_id):
+        return next(
+            (
+                x for x in db.get("galleries", [])
+                if x.get("id") == gallery_id
+            ),
+            None
+        )
+
+    def watermark_url(photo, gallery, download=False):
+
+        original_url = photo.get("url", "")
+
+        if not gallery.get("watermark"):
+            if download:
+                return original_url.replace(
+                    "/upload/",
+                    "/upload/f_jpg,fl_attachment/"
+                )
+            return original_url
+
+        logo_id = gallery.get("watermark_logo_id")
+
+        if not logo_id:
+            return original_url
+
+        position = gallery.get(
+            "watermark_position",
+            "bottom_right"
+        )
+
+        size = gallery.get(
+            "watermark_size",
+            "medium"
+        )
+
+        opacity = gallery.get(
+            "watermark_opacity",
+            75
+        )
+
+        gravity = {
+            "top_left": "north_west",
+            "top_center": "north",
+            "top_right": "north_east",
+            "center_left": "west",
+            "center": "center",
+            "center_right": "east",
+            "bottom_left": "south_west",
+            "bottom_center": "south",
+            "bottom_right": "south_east"
+        }.get(position, "south_east")
+
+        logo_width = SIZES.get(size, "25p")
+
+        safe_logo_id = logo_id.replace("/", ":")
+
+        transformation = (
+            f"l_{safe_logo_id},"
+            f"w_{logo_width},"
+            f"o_{opacity}"
+            f"/fl_layer_apply,"
+            f"g_{gravity},"
+            f"x_25,y_25"
+        )
+
+        if download:
+            transformation += "/f_jpg,fl_attachment"
+
+        return original_url.replace(
+            "/upload/",
+            "/upload/" + transformation + "/",
+            1
+        )
 
     # ---------------- GALLERY LIST ----------------
 
@@ -85,6 +177,11 @@ def setup_gallery(load, save, login_required):
                 "location": location,
                 "status": "Unpublished",
                 "watermark": False,
+                "watermark_logo_id": "",
+                "watermark_logo_url": "",
+                "watermark_position": "bottom_right",
+                "watermark_size": "medium",
+                "watermark_opacity": 75,
                 "photos": [],
                 "highlights": [],
                 "folders": [],
@@ -92,7 +189,6 @@ def setup_gallery(load, save, login_required):
             }
 
             db["galleries"].append(gallery)
-
             save(db)
 
             flash("Event Gallery created successfully.")
@@ -113,14 +209,7 @@ def setup_gallery(load, save, login_required):
     def gallery_detail(gallery_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
@@ -158,60 +247,43 @@ def setup_gallery(load, save, login_required):
     def gallery_upload(gallery_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
 
         files = request.files.getlist("photos")
-
         folder_name = request.form.get("folder", "").strip()
-
-        if not files:
-            flash("Please select at least one photo.")
-            return redirect(
-                url_for("gallery.gallery_detail", gallery_id=gallery_id)
-            )
 
         selected_files = [
             photo for photo in files
             if photo and photo.filename
         ]
 
+        if not selected_files:
+            flash("Please select at least one photo.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
         if len(selected_files) > MAX_BATCH_PHOTOS:
             flash("You can upload maximum 5 photos at a time.")
-            return redirect(
-                url_for("gallery.gallery_detail", gallery_id=gallery_id)
-            )
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
 
-        current_count = len(gallery.get("photos", []))
+        remaining = MAX_GALLERY_PHOTOS - len(
+            gallery.get("photos", [])
+        )
 
-        remaining = MAX_GALLERY_PHOTOS - current_count
-
-        if remaining <= 0:
-            flash("This gallery has reached its 5000 photo limit.")
-            return redirect(
-                url_for("gallery.gallery_detail", gallery_id=gallery_id)
-            )
-
-        if len(selected_files) > remaining:
-            flash(
-                "Only "
-                + str(remaining)
-                + " more photos can be uploaded to this gallery."
-            )
-            return redirect(
-                url_for("gallery.gallery_detail", gallery_id=gallery_id)
-            )
-
-        # Check all selected file sizes before uploading
+        if remaining <= 0 or len(selected_files) > remaining:
+            flash("Gallery photo limit reached.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
 
         valid_files = []
 
@@ -224,30 +296,15 @@ def setup_gallery(load, save, login_required):
                 flash(filename + ": Unsupported file format.")
                 continue
 
-            try:
-                photo.stream.seek(0, 2)
-                file_size = photo.stream.tell()
-                photo.stream.seek(0)
+            photo.stream.seek(0, 2)
+            file_size = photo.stream.tell()
+            photo.stream.seek(0)
 
-            except Exception:
-                flash(filename + ": Could not read file size.")
-                continue
-
-            if file_size <= 0:
-                flash(filename + ": Empty file is not allowed.")
-                continue
-
-            if file_size > MAX_PHOTO_SIZE:
+            if file_size <= 0 or file_size > MAX_PHOTO_SIZE:
                 flash(filename + ": Maximum photo size is 20 MB.")
                 continue
 
             valid_files.append((photo, filename))
-
-        if not valid_files:
-            flash("No valid photos available for upload.")
-            return redirect(
-                url_for("gallery.gallery_detail", gallery_id=gallery_id)
-            )
 
         uploaded = 0
         failed = 0
@@ -256,96 +313,194 @@ def setup_gallery(load, save, login_required):
 
             try:
 
-                logging.info(
-                    "Starting Cloudinary upload: %s",
-                    filename
-                )
-
                 photo.stream.seek(0)
 
                 result = cloudinary.uploader.upload(
                     photo.stream,
-                    folder=(
-                        "vinayak-photography/"
-                        + gallery["token"]
-                    ),
+                    folder="vinayak-photography/" + gallery["token"],
                     resource_type="image",
                     overwrite=False,
                     unique_filename=True
                 )
 
-                image_url = result.get("secure_url")
-                public_id = result.get("public_id")
-
-                if not image_url or not public_id:
-                    raise Exception(
-                        "Cloudinary did not return image URL."
-                    )
-
                 photo_data = {
                     "id": uuid.uuid4().hex,
                     "name": filename,
-                    "url": image_url,
-                    "public_id": public_id,
+                    "url": result["secure_url"],
+                    "public_id": result["public_id"],
                     "folder": folder_name,
                     "highlight": False,
                     "uploaded": datetime.now().isoformat()
                 }
 
                 gallery.setdefault("photos", []).append(photo_data)
-
                 uploaded += 1
 
-                logging.info(
-                    "Photo uploaded successfully: %s",
-                    public_id
-                )
-
-            except Exception as e:
+            except Exception:
 
                 failed += 1
+                logging.exception("PHOTO UPLOAD FAILED")
 
-                logging.exception(
-                    "CLOUDINARY UPLOAD FAILED: %s",
-                    filename
-                )
-
-                flash(filename + " upload failed: " + str(e))
+                flash(filename + " upload failed.")
 
         if uploaded:
-
-            try:
-                save(db)
-
-                flash(
-                    str(uploaded)
-                    + " photo(s) uploaded successfully."
-                )
-
-            except Exception as e:
-
-                logging.exception("DATABASE SAVE FAILED")
-
-                flash(
-                    "Photos uploaded but database save failed: "
-                    + str(e)
-                )
+            save(db)
+            flash(str(uploaded) + " photo(s) uploaded successfully.")
 
         if failed:
             flash(str(failed) + " photo(s) could not be uploaded.")
 
-        if not uploaded and not failed:
-            flash("No photos were selected.")
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
-        elif not uploaded:
-            flash("No photos were uploaded. Please check the error above.")
+    # ---------------- LOGO UPLOAD ----------------
 
-        return redirect(
-            url_for(
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/watermark/logo",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_watermark_logo(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        logo = request.files.get("logo")
+
+        if not logo or not logo.filename:
+            flash("Please select a Logo.")
+            return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
+            ))
+
+        extension = Path(logo.filename).suffix.lower()
+
+        if extension != ".png":
+            flash("Please upload a transparent PNG Logo.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        logo.stream.seek(0, 2)
+        size = logo.stream.tell()
+        logo.stream.seek(0)
+
+        if size <= 0 or size > MAX_LOGO_SIZE:
+            flash("Logo size must be under 5 MB.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        try:
+
+            result = cloudinary.uploader.upload(
+                logo.stream,
+                folder="vinayak-photography/watermarks",
+                public_id="logo_" + gallery["id"],
+                resource_type="image",
+                overwrite=True,
+                unique_filename=False
             )
-        )
+
+            gallery["watermark_logo_id"] = result["public_id"]
+            gallery["watermark_logo_url"] = result["secure_url"]
+
+            save(db)
+
+            flash("Watermark Logo uploaded successfully.")
+
+        except Exception:
+
+            logging.exception("WATERMARK LOGO UPLOAD FAILED")
+            flash("Logo upload failed. Please try again.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
+
+    # ---------------- WATERMARK SETTINGS ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/watermark/settings",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_watermark_settings(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        position = request.form.get("position", "bottom_right")
+        size = request.form.get("size", "medium")
+
+        try:
+            opacity = int(request.form.get("opacity", 75))
+        except (TypeError, ValueError):
+            opacity = 75
+
+        if position not in POSITIONS:
+            position = "bottom_right"
+
+        if size not in SIZES:
+            size = "medium"
+
+        if opacity not in OPACITIES:
+            opacity = 75
+
+        gallery["watermark_position"] = position
+        gallery["watermark_size"] = size
+        gallery["watermark_opacity"] = opacity
+
+        save(db)
+
+        flash("Watermark settings saved.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
+
+    # ---------------- WATERMARK ON/OFF ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/watermark",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_watermark(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        if not gallery.get("watermark_logo_id"):
+            flash("Please upload a Logo first.")
+        else:
+            gallery["watermark"] = not gallery.get(
+                "watermark", False
+            )
+
+            save(db)
+            flash("Watermark setting updated.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
     # ---------------- PUBLISH GALLERY ----------------
 
@@ -357,14 +512,7 @@ def setup_gallery(load, save, login_required):
     def gallery_publish(gallery_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
@@ -376,15 +524,12 @@ def setup_gallery(load, save, login_required):
         )
 
         save(db)
-
         flash("Gallery status updated.")
 
-        return redirect(
-            url_for(
-                "gallery.gallery_detail",
-                gallery_id=gallery_id
-            )
-        )
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
     # ---------------- DELETE EVENT ----------------
 
@@ -396,38 +541,30 @@ def setup_gallery(load, save, login_required):
     def gallery_delete(gallery_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
 
-        photos = gallery.get("photos", [])
-
         try:
 
-            for photo in photos:
+            for photo in gallery.get("photos", []):
 
                 public_id = photo.get("public_id")
 
                 if public_id:
-
-                    result = cloudinary.uploader.destroy(
+                    cloudinary.uploader.destroy(
                         public_id,
                         resource_type="image"
                     )
 
-                    if result.get("result") not in ("ok", "not found"):
-                        raise Exception(
-                            "Could not delete Cloudinary photo: "
-                            + public_id
-                        )
+            logo_id = gallery.get("watermark_logo_id")
+
+            if logo_id:
+                cloudinary.uploader.destroy(
+                    logo_id,
+                    resource_type="image"
+                )
 
             db["galleries"] = [
                 x for x in db.get("galleries", [])
@@ -435,55 +572,14 @@ def setup_gallery(load, save, login_required):
             ]
 
             save(db)
-
-            flash(
-                "Event and its photos deleted successfully."
-            )
+            flash("Event and its photos deleted successfully.")
 
         except Exception:
 
             logging.exception("EVENT DELETE FAILED")
-
-            flash(
-                "Event deletion failed. Please check Cloudinary."
-            )
+            flash("Event deletion failed. Please check Cloudinary.")
 
         return redirect(url_for("gallery.gallery_list"))
-
-    # ---------------- WATERMARK ----------------
-
-    @gallery_bp.route(
-        "/galleries/<gallery_id>/watermark",
-        methods=["POST"]
-    )
-    @login_required
-    def gallery_watermark(gallery_id):
-
-        db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
-
-        if not gallery:
-            abort(404)
-
-        gallery["watermark"] = not gallery.get("watermark", False)
-
-        save(db)
-
-        flash("Watermark setting updated.")
-
-        return redirect(
-            url_for(
-                "gallery.gallery_detail",
-                gallery_id=gallery_id
-            )
-        )
 
     # ---------------- HIGHLIGHT PHOTO ----------------
 
@@ -495,14 +591,7 @@ def setup_gallery(load, save, login_required):
     def gallery_highlight(gallery_id, photo_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
@@ -522,12 +611,10 @@ def setup_gallery(load, save, login_required):
 
         save(db)
 
-        return redirect(
-            url_for(
-                "gallery.gallery_detail",
-                gallery_id=gallery_id
-            )
-        )
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
     # ---------------- DELETE PHOTO ----------------
 
@@ -539,14 +626,7 @@ def setup_gallery(load, save, login_required):
     def gallery_delete_photo(gallery_id, photo_id):
 
         db = load()
-
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
-            ),
-            None
-        )
+        gallery = find_gallery(db, gallery_id)
 
         if not gallery:
             abort(404)
@@ -566,7 +646,6 @@ def setup_gallery(load, save, login_required):
 
         if public_id:
             try:
-
                 result = cloudinary.uploader.destroy(
                     public_id,
                     resource_type="image"
@@ -577,18 +656,13 @@ def setup_gallery(load, save, login_required):
 
             except Exception:
 
-                logging.exception(
-                    "CLOUDINARY PHOTO DELETE FAILED"
-                )
-
+                logging.exception("PHOTO DELETE FAILED")
                 flash("Cloudinary photo deletion failed.")
 
-                return redirect(
-                    url_for(
-                        "gallery.gallery_detail",
-                        gallery_id=gallery_id
-                    )
-                )
+                return redirect(url_for(
+                    "gallery.gallery_detail",
+                    gallery_id=gallery_id
+                ))
 
         gallery["photos"] = [
             x for x in gallery.get("photos", [])
@@ -596,15 +670,12 @@ def setup_gallery(load, save, login_required):
         ]
 
         save(db)
-
         flash("Photo deleted.")
 
-        return redirect(
-            url_for(
-                "gallery.gallery_detail",
-                gallery_id=gallery_id
-            )
-        )
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
     # ---------------- PUBLIC CLIENT GALLERY ----------------
 
@@ -621,11 +692,24 @@ def setup_gallery(load, save, login_required):
             None
         )
 
-        if not gallery:
+        if not gallery or gallery.get("status") != "Published":
             abort(404)
 
-        if gallery.get("status") != "Published":
-            abort(404)
+        # Add transformed URLs without changing stored originals.
+
+        for photo in gallery.get("photos", []):
+
+            photo["display_url"] = watermark_url(
+                photo,
+                gallery,
+                download=False
+            )
+
+            photo["download_url"] = watermark_url(
+                photo,
+                gallery,
+                download=True
+            )
 
         return render_template(
             "gallery_public.html",
