@@ -1,1 +1,134 @@
-{% extends 'base.html' %}{% block body %}<h1>Business Dashboard</h1><div class="grid"><div class="card"><div class="muted">Total Quotations</div><div class="stat">{{quotes|length}}</div></div><div class="card"><div class="muted">Packages</div><div class="stat">{{db.packages|length}}</div></div><div class="card"><div class="muted">Add-ons</div><div class="stat">{{db.addons|length}}</div></div></div><div class="actions"><a class="btn" href="/quotes/new">＋ Create New Quotation</a><a class="btn dark" href="/packages">Manage Packages & Add-ons</a></div><div class="card"><h2>Recent Quotations</h2>{% if quotes %}<table><tr><th>Quote</th><th>Client</th><th>Event</th><th>Total</th><th>Status</th><th></th></tr>{% for q in quotes %}<tr><td>{{q.number}}</td><td>{{q.client}}</td><td>{{q.event}}</td><td>₹{{'%.2f'|format(q.total)}}</td><td>{{q.status}}</td><td><a href="/quotes/{{q.id}}">Open</a></td></tr>{% endfor %}</table>{% else %}<p class="muted">No quotations yet. Create your first quote.</p>{% endif %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block body %}
+
+<style>
+.dashboard-title {
+    color: #8b6b35;
+    margin-bottom: 22px;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.dashboard-card {
+    background: #fffdf8;
+    border: 1px solid #e5d8bd;
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.dashboard-card .muted {
+    color: #888;
+    font-size: 14px;
+}
+
+.dashboard-card .stat {
+    font-size: 30px;
+    font-weight: bold;
+    color: #98743a;
+    margin-top: 8px;
+}
+
+.dashboard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.booking-btn {
+    background: #23834b !important;
+    color: white !important;
+}
+
+.booking-btn:hover {
+    background: #176638 !important;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+@media(max-width:600px) {
+    .table-wrap table {
+        min-width: 650px;
+    }
+}
+</style><h1 class="dashboard-title">Business Dashboard</h1><div class="dashboard-grid"><div class="dashboard-card">
+    <div class="muted">Total Quotations</div>
+    <div class="stat">{{ quotes|length }}</div>
+</div>
+
+<div class="dashboard-card">
+    <div class="muted">Packages</div>
+    <div class="stat">{{ db.packages|length }}</div>
+</div>
+
+<div class="dashboard-card">
+    <div class="muted">Add-ons</div>
+    <div class="stat">{{ db.addons|length }}</div>
+</div>
+
+<div class="dashboard-card">
+    <div class="muted">Total Bookings</div>
+    <div class="stat">{{ bookings|length }}</div>
+</div>
+
+</div><div class="dashboard-actions"><a class="btn" href="/quotes/new">
+    ＋ Create New Quotation
+</a>
+
+<a class="btn dark" href="/packages">
+    Manage Packages & Add-ons
+</a>
+
+<a class="btn booking-btn" href="/bookings">
+    ✓ View Bookings ({{ bookings|length }})
+</a>
+
+</div><div class="card"><h2>Recent Quotations</h2>
+
+{% if quotes %}
+
+<div class="table-wrap">
+
+    <table>
+        <tr>
+            <th>Quote</th>
+            <th>Client</th>
+            <th>Event</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+
+        {% for q in quotes %}
+        <tr>
+            <td>{{ q.number }}</td>
+            <td>{{ q.client }}</td>
+            <td>{{ q.event }}</td>
+            <td>₹{{ '%.2f'|format(q.total) }}</td>
+            <td>{{ q.status }}</td>
+            <td>
+                <a href="/quotes/{{ q.id }}">Open</a>
+            </td>
+        </tr>
+        {% endfor %}
+
+    </table>
+
+</div>
+
+{% else %}
+
+<p class="muted">
+    No quotations yet. Create your first quote.
+</p>
+
+{% endif %}
+
+</div>{% endblock %}
