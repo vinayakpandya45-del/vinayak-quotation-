@@ -52,6 +52,13 @@
     background:#f8f0df;
     border-radius:8px;
 }
+.photo-box{
+    background:#fff;
+    border:1px dashed #b99a60;
+    border-radius:10px;
+    padding:18px;
+    margin:20px 0;
+}
 @media(max-width:600px){
     .item-row{grid-template-columns:1fr 1fr}
 }
@@ -59,7 +66,7 @@
 
 <h1>Create Quotation</h1>
 
-<form method="post" class="card">
+<form method="post" class="card" enctype="multipart/form-data">
 
 <h2>1. Client & Event</h2>
 
@@ -72,6 +79,13 @@
 <div><label>Venue</label><input name="venue"></div>
 <div><label>Event Dates</label><input name="dates" placeholder="12–14 Feb 2027"></div>
 <div><label>Valid Until</label><input name="valid" type="date"></div>
+</div>
+
+<div class="photo-box">
+<h3>Quotation Cover Photo</h3>
+<p>इस Quotation के लिए अलग फोटो चुनें। यह Client Quotation के ऊपर दिखाई जाएगी।</p>
+<input type="file" name="quote_photo" accept="image/jpeg,image/png,image/webp">
+<p><small>JPG, PNG या WEBP | Maximum 5 MB</small></p>
 </div>
 
 <hr>
@@ -127,13 +141,11 @@ onchange="updateAddons(this)">
 <h2>4. Package & Services</h2>
 
 <div class="form-section">
-
 <div id="items"></div>
 
 <button type="button" class="btn light" onclick="addItem()">
 ＋ Add Manual Service
 </button>
-
 </div>
 
 <h2>5. Pricing & Payment</h2>
@@ -165,7 +177,6 @@ onchange="updateAddons(this)">
 <script>
 
 function selectPackage(){
-
     const select=document.getElementById("packageSelect");
     const option=select.options[select.selectedIndex];
     const box=document.getElementById("packageDetails");
@@ -177,11 +188,9 @@ function selectPackage(){
 
     box.style.display="block";
     box.innerHTML="<b>Package Details:</b><br>"+escapeHTML(option.dataset.details || "No details available");
-
 }
 
 function addSelectedPackage(){
-
     const select=document.getElementById("packageSelect");
     const option=select.options[select.selectedIndex];
 
@@ -192,44 +201,34 @@ function addSelectedPackage(){
 
     const key="package-"+option.value;
 
-    if(document.querySelector('[data-item-key="'+CSS.escape(key)+'"]')){
+    if(findItem(key)){
         alert("Package already added.");
         return;
     }
 
     addItem(option.value,option.dataset.price || 0,key);
-
 }
 
 function updateAddons(checkbox){
-
     const name=checkbox.dataset.name;
     const key="addon-"+name;
 
     if(checkbox.checked){
-
         if(!findItem(key)){
             addItem(name,checkbox.dataset.price || 0,key);
         }
-
     }else{
-
         const row=findItem(key);
         if(row) row.remove();
-
     }
-
 }
 
 function findItem(key){
-
     return Array.from(document.querySelectorAll(".item-row"))
         .find(row=>row.dataset.itemKey===key);
-
 }
 
 function addItem(name="",rate=0,key=""){
-
     const div=document.createElement("div");
     div.className="item-row";
 
@@ -262,16 +261,13 @@ function addItem(name="",rate=0,key=""){
     `;
 
     document.getElementById("items").appendChild(div);
-
 }
 
 function removeItem(button){
-
     const row=button.closest(".item-row");
     const key=row.dataset.itemKey;
 
     if(key && key.startsWith("addon-")){
-
         const name=key.substring(6);
 
         document.querySelectorAll(".addon-check").forEach(check=>{
@@ -279,15 +275,12 @@ function removeItem(button){
                 check.checked=false;
             }
         });
-
     }
 
     row.remove();
-
 }
 
 function escapeHTML(value){
-
     return String(value).replace(/[&<>"']/g,char=>({
         "&":"&amp;",
         "<":"&lt;",
@@ -295,7 +288,6 @@ function escapeHTML(value){
         '"':"&quot;",
         "'":"&#39;"
     })[char]);
-
 }
 
 </script>
