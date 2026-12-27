@@ -7,30 +7,36 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
     margin:0;
     background:#111;
     color:white;
     font-family:Arial,sans-serif;
 }
+
 header{
     text-align:center;
     padding:30px 15px;
     background:#1c1c1c;
 }
+
 header h1{margin:0;font-size:25px}
 header p{color:#bbb}
+
 .container{
     max-width:1200px;
     margin:auto;
     padding:20px;
 }
+
 .tabs{
     display:flex;
     gap:10px;
     margin-bottom:20px;
     flex-wrap:wrap;
 }
+
 .tabs button{
     padding:11px 20px;
     border:0;
@@ -39,17 +45,21 @@ header p{color:#bbb}
     color:white;
     cursor:pointer;
 }
+
 .tabs button.active{background:#b38b55}
+
 .grid{
     display:grid;
     grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
     gap:12px;
 }
+
 .photo{
     overflow:hidden;
     border-radius:8px;
     background:#222;
 }
+
 .photo img{
     width:100%;
     height:190px;
@@ -57,20 +67,33 @@ header p{color:#bbb}
     display:block;
     cursor:pointer;
 }
-.download{
+
+.actions{
+    display:flex;
+    gap:2px;
+}
+
+.actions a{
+    flex:1;
     display:block;
     text-align:center;
-    padding:10px;
+    padding:11px 5px;
     color:white;
     text-decoration:none;
     background:#292929;
     font-size:13px;
 }
+
+.actions a.download{
+    background:#b38b55;
+}
+
 .empty{
     text-align:center;
     padding:50px 15px;
     color:#aaa;
 }
+
 footer{
     text-align:center;
     padding:30px;
@@ -83,12 +106,14 @@ footer{
 
 <header>
     <h1>{{ gallery.name }}</h1>
+
     <p>
         {{ gallery.event_date }}
         {% if gallery.location %}
         · {{ gallery.location }}
         {% endif %}
     </p>
+
     <p>VINAYAK PHOTOGRAPHY</p>
     <p>The Wedding Storyteller</p>
 </header>
@@ -96,6 +121,7 @@ footer{
 <div class="container">
 
 <div class="tabs">
+
     <button class="active" onclick="showPhotos('all',this)">
         All Photos ({{ gallery.photos|length }})
     </button>
@@ -103,6 +129,7 @@ footer{
     <button onclick="showPhotos('highlights',this)">
         Highlights ({{ gallery.photos|selectattr('highlight')|list|length }})
     </button>
+
 </div>
 
 <div class="grid">
@@ -113,16 +140,26 @@ footer{
      data-highlight="{{ 'yes' if photo.highlight else 'no' }}">
 
     <a href="{{ photo.url }}" target="_blank">
-        <img src="{{ photo.url }}" loading="lazy"
+        <img src="{{ photo.url }}"
+             loading="lazy"
              alt="{{ photo.name }}">
     </a>
 
-    <a class="download"
-       href="{{ photo.url }}"
-       target="_blank"
-       rel="noopener">
-       View / Download
-    </a>
+    <div class="actions">
+
+        <a href="{{ photo.url }}"
+           target="_blank"
+           rel="noopener">
+           View
+        </a>
+
+        <a class="download"
+           href="{{ photo.url|replace('/upload/', '/upload/fl_attachment/') }}"
+           rel="noopener">
+           Download
+        </a>
+
+    </div>
 
 </div>
 
