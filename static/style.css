@@ -1,3 +1,4 @@
+/* GLOBAL */
 *{
     box-sizing:border-box;
 }
@@ -23,6 +24,10 @@ body > header a{
     color:#e4bd70;
     text-decoration:none;
     margin-left:16px;
+}
+
+body > header a:hover{
+    color:#fff;
 }
 
 .brand{
@@ -105,6 +110,10 @@ button,.btn{
     cursor:pointer;
     text-decoration:none;
     display:inline-block;
+}
+
+button:hover,.btn:hover{
+    opacity:.9;
 }
 
 .btn.dark{
@@ -190,7 +199,14 @@ th,td{
     margin:16px 0;
 }
 
-/* PROPOSAL PAGE - PREVENT CSS CONFLICT */
+/* PROPOSAL PAGE */
+.proposal-page{
+    max-width:950px;
+    margin:20px auto;
+    color:#493b2b;
+    font-family:Georgia,serif;
+}
+
 .proposal-page header{
     display:block;
     justify-content:initial;
@@ -213,6 +229,113 @@ th,td{
 .proposal-page table{
     width:100%;
     border-collapse:collapse;
+}
+
+/* PROPOSAL COVER PHOTO */
+.proposal-page .cover-photo-box{
+    width:100%;
+    position:relative;
+    overflow:hidden;
+    text-align:center;
+    background:#f5efe3;
+}
+
+.proposal-page .cover-photo{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:none;
+    object-fit:contain;
+}
+
+/* TRANSPARENT PHOTO TEXT */
+.proposal-page .cover-caption{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:2;
+    padding:45px 20px 25px;
+    text-align:center;
+    color:#fff;
+    background:linear-gradient(
+        to bottom,
+        transparent,
+        rgba(0,0,0,.25),
+        rgba(0,0,0,.72)
+    );
+    pointer-events:none;
+}
+
+.proposal-page .cover-caption .client-name{
+    font-size:32px;
+    letter-spacing:2px;
+    color:#fff;
+    margin-bottom:10px;
+    text-shadow:0 2px 8px #000;
+}
+
+.proposal-page .cover-caption .event-date{
+    font-size:14px;
+    letter-spacing:3px;
+    color:#f5e4bd;
+    text-shadow:0 2px 6px #000;
+}
+
+/* PROPOSAL PACKAGE */
+.proposal-page .package-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:16px;
+}
+
+.proposal-page .package-card{
+    position:relative;
+    border:1px solid #dfd0b4;
+    background:#fff;
+    padding:20px;
+    border-radius:9px;
+    cursor:pointer;
+}
+
+.proposal-page .package-card.selected{
+    border:2px solid #b18b4c;
+    background:#faf4e8;
+}
+
+/* ADDONS */
+.proposal-page .addon-list{
+    display:grid;
+    gap:13px;
+}
+
+.proposal-page .addon-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:16px;
+    background:#f8f4eb;
+    border:1px solid #eadfcb;
+    border-radius:8px;
+}
+
+/* TOTAL */
+.proposal-page .total-box{
+    background:#f6efe2;
+    padding:22px;
+    border-radius:8px;
+    max-width:450px;
+    margin-left:auto;
+}
+
+/* PROPOSAL FOOTER */
+.proposal-page .footer{
+    text-align:center;
+    background:#f5efe3;
+    padding:25px;
+    color:#9a7944;
+    letter-spacing:2px;
+    font-size:12px;
 }
 
 /* MOBILE */
@@ -254,6 +377,49 @@ th,td{
     .proposal-page .hero h1{
         font-size:27px;
     }
+
+    .proposal-page .section{
+        padding:24px 17px;
+    }
+
+    .proposal-page .details{
+        grid-template-columns:1fr;
+    }
+
+    .proposal-page .package-grid{
+        grid-template-columns:1fr;
+    }
+
+    .proposal-page .total-box{
+        max-width:100%;
+    }
+
+    .proposal-page .cover-photo{
+        width:100%;
+        height:auto;
+        max-height:none;
+        object-fit:contain;
+    }
+
+    .proposal-page .cover-caption{
+        padding:30px 10px 15px;
+    }
+
+    .proposal-page .cover-caption .client-name{
+        font-size:22px;
+        margin-bottom:6px;
+    }
+
+    .proposal-page .cover-caption .event-date{
+        font-size:11px;
+        letter-spacing:2px;
+    }
+
+    .proposal-page .service-table th,
+    .proposal-page .service-table td{
+        font-size:11px;
+        padding:8px 4px;
+    }
 }
 
 /* PRINT */
@@ -273,5 +439,16 @@ th,td{
         margin:0;
         max-width:none;
         box-shadow:none;
+    }
+
+    .proposal-page{
+        margin:0;
+        max-width:100%;
+    }
+
+    .proposal-page .cover-photo{
+        width:100%;
+        height:auto;
+        object-fit:contain;
     }
 }
