@@ -2,396 +2,359 @@
 {% block body %}
 
 <style>
-.proposal-page{
-    max-width:950px;
-    margin:25px auto;
-    color:#443526;
-    font-family:Georgia,serif;
-}
-.proposal{
-    background:#fffdf8;
-    border:1px solid #e5d5b5;
-    box-shadow:0 8px 35px rgba(60,40,15,.09);
-    overflow:hidden;
-}
-.proposal-header{
-    background:#f5efe3;
-    padding:65px 25px;
-    text-align:center;
-    border-bottom:3px solid #c5a46d;
-}
-.proposal-header .small{
-    letter-spacing:5px;
-    color:#9a7944;
-    font-size:12px;
-}
-.proposal-header h1{
-    font-size:38px;
-    font-weight:normal;
-    margin:20px 0 10px;
-    letter-spacing:2px;
-}
-.proposal-header h2{
-    font-size:15px;
-    font-weight:normal;
-    letter-spacing:4px;
-    color:#9a7944;
-}
-.proposal-header p{
-    color:#766650;
-    font-size:13px;
-}
-.gold-line{
-    width:75px;
-    height:2px;
-    background:#c5a46d;
-    margin:22px auto;
-}
-.proposal-section{
-    padding:35px 45px;
-    border-bottom:1px solid #eadfcb;
-}
-.section-label{
-    color:#ad8b52;
-    font-size:11px;
-    letter-spacing:3px;
-    text-transform:uppercase;
-}
-.proposal-section h2{
-    font-size:27px;
-    font-weight:normal;
-    margin:10px 0 22px;
-}
-.details-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:22px;
-}
-.detail-box{
-    background:#f8f4eb;
-    padding:18px;
-    border-left:3px solid #c5a46d;
-    line-height:1.8;
-}
-.detail-box b{
-    color:#9a7944;
-    font-size:12px;
-    text-transform:uppercase;
-    letter-spacing:1px;
-}
-.welcome-text{
-    font-size:16px;
-    line-height:1.9;
-    color:#766650;
-}
-.service-table{
-    width:100%;
-    border-collapse:collapse;
-    margin-top:20px;
-}
-.service-table th{
-    background:#eee5d5;
-    color:#735b36;
-    padding:14px 10px;
-    text-align:left;
-    font-size:12px;
-    letter-spacing:1px;
-}
-.service-table td{
-    padding:16px 10px;
-    border-bottom:1px solid #eadfcb;
-    font-size:14px;
-}
-.price-box{
-    max-width:420px;
-    margin:25px 0 0 auto;
-    background:#f8f4eb;
-    padding:25px;
-}
-.price-row{
-    display:flex;
-    justify-content:space-between;
-    padding:9px 0;
-    font-size:14px;
-}
-.price-total{
-    border-top:1px solid #c5a46d;
-    margin-top:12px;
-    padding-top:18px;
-    font-size:22px;
-    color:#9a7944;
-    font-weight:bold;
-}
-.balance{
-    background:#eee5d5;
-    padding:15px;
-    margin-top:15px;
-    display:flex;
-    justify-content:space-between;
-    font-weight:bold;
-}
-.terms{
-    line-height:1.9;
-    color:#766650;
-    white-space:pre-line;
-}
-.signature{
-    text-align:right;
-    padding:35px 45px;
-    line-height:2;
-}
-.signature strong{
-    color:#9a7944;
-}
-.proposal-footer{
-    background:#f5efe3;
-    text-align:center;
-    padding:30px;
-    color:#8c7757;
-    letter-spacing:2px;
-    font-size:12px;
-}
-.actions{
-    display:flex;
-    flex-wrap:wrap;
-    gap:10px;
-    margin-bottom:18px;
-}
-.actions button,.actions a{
-    padding:11px 18px;
-    border:0;
-    border-radius:5px;
-    cursor:pointer;
-    text-decoration:none;
-    font-size:13px;
-}
-.actions button{
-    background:#a8864d;
-    color:white;
-}
-.actions a{
-    background:#493a2b;
-    color:white;
-}
+.proposal-page{max-width:950px;margin:20px auto;color:#493b2b;font-family:Georgia,serif}
+.proposal{background:#fffdf8;border:1px solid #e5d5b5;box-shadow:0 5px 25px #00000010;overflow:hidden}
+.hero{text-align:center;background:#f5efe3;padding:55px 20px;border-bottom:3px solid #c5a46d}
+.hero small{letter-spacing:4px;color:#a18450}
+.hero h1{font-size:35px;margin:20px 0 8px;font-weight:normal}
+.hero h2{font-size:14px;letter-spacing:4px;color:#9a7944;font-weight:normal}
+.section{padding:32px 35px;border-bottom:1px solid #eadfcb}
+.label{font-size:11px;letter-spacing:3px;color:#ad8b52}
+.section h2{font-size:27px;font-weight:normal;margin:10px 0 20px}
+.welcome{line-height:1.9;color:#766650}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.detail{background:#f8f4eb;padding:18px;line-height:1.9}
+.package-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.package-card{position:relative;border:1px solid #dfd0b4;background:#fff;padding:20px;border-radius:9px;cursor:pointer;transition:.2s}
+.package-card.selected{border:2px solid #b18b4c;background:#faf4e8}
+.package-card input{accent-color:#a8864d;width:18px;height:18px}
+.package-card h3{font-size:22px;margin:12px 0}
+.package-price{font-size:25px;color:#a17d43;margin:12px 0}
+.package-details{font-size:13px;line-height:1.8;color:#766650;white-space:pre-line}
+.recommended{position:absolute;right:10px;top:-11px;background:#a8864d;color:white;padding:6px 12px;border-radius:20px;font-size:10px}
+.addon-list{display:grid;gap:13px}
+.addon-card{display:flex;align-items:center;gap:14px;padding:16px;background:#f8f4eb;border:1px solid #eadfcb;border-radius:8px;cursor:pointer}
+.addon-card input{width:19px;height:19px;accent-color:#a8864d}
+.addon-info{flex:1}
+.addon-info strong{font-size:16px}
+.addon-info small{display:block;color:#8a7658;margin-top:5px}
+.addon-price{font-weight:bold;color:#9a7944}
+.total-box{background:#f6efe2;padding:22px;border-radius:8px;max-width:450px;margin-left:auto}
+.total-row{display:flex;justify-content:space-between;padding:9px 0}
+.total-final{border-top:1px solid #c5a46d;margin-top:10px;padding-top:18px;font-size:23px;color:#98743c;font-weight:bold}
+.save-btn,.accept-btn{border:0;padding:13px 22px;border-radius:5px;background:#a8864d;color:white;cursor:pointer;font-size:14px}
+.accept-btn{background:#287b4a}
+.action-buttons{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
+.action-buttons a,.action-buttons button{padding:11px 16px;border:0;border-radius:5px;background:#493b2b;color:white;text-decoration:none;cursor:pointer}
+.action-buttons .gold{background:#a8864d}
+.service-table{width:100%;border-collapse:collapse}
+.service-table th,.service-table td{padding:12px 8px;border-bottom:1px solid #eadfcb;text-align:left;font-size:13px}
+.service-table th{background:#eee5d5}
+.terms{white-space:pre-line;line-height:1.8;color:#766650}
+.footer{text-align:center;background:#f5efe3;padding:25px;color:#9a7944;letter-spacing:2px;font-size:12px}
 @media(max-width:600px){
-    .proposal-header{padding:40px 15px}
-    .proposal-header h1{font-size:27px}
-    .proposal-section{padding:25px 18px}
-    .details-grid{grid-template-columns:1fr}
-    .signature{padding:25px 18px}
-    .service-table th,.service-table td{
-        padding:10px 5px;
-        font-size:11px;
-    }
-    .price-box{width:auto}
+ .hero h1{font-size:27px}
+ .section{padding:24px 17px}
+ .details{grid-template-columns:1fr}
+ .package-grid{grid-template-columns:1fr}
+ .total-box{max-width:100%}
 }
 @media print{
-    body{background:white!important}
-    .no-print{display:none!important}
-    .proposal-page{margin:0;max-width:100%}
-    .proposal{box-shadow:none;border:0}
-    .proposal-section{break-inside:avoid}
+ .no-print{display:none!important}
+ .proposal-page{margin:0;max-width:100%}
+ .proposal{box-shadow:none}
 }
 </style>
 
 <div class="proposal-page">
 
-<div class="actions no-print">
+<div class="action-buttons no-print">
     <button onclick="window.print()">Print / Save PDF</button>
-
     {% if not public %}
-    <a target="_blank" href="/q/{{ q.token }}">Open Client Link</a>
-    <button onclick="navigator.clipboard.writeText(location.origin+'/q/{{ q.token }}')">
-        Copy Client Link
-    </button>
+    <a href="/q/{{ q.token }}" target="_blank">Open Client Link</a>
+    <button onclick="navigator.clipboard.writeText(location.origin+'/q/{{ q.token }}')">Copy Client Link</button>
     {% endif %}
 </div>
 
 <article class="proposal">
 
-    <header class="proposal-header">
-        <div class="small">THE ART OF PRESERVING MEMORIES</div>
+<header class="hero">
+    <small>THE ART OF PRESERVING MEMORIES</small>
+    <h1>{{ db.settings.studio }}</h1>
+    <h2>{{ db.settings.tagline }}</h2>
+    <p>{{ db.settings.phone }} · {{ db.settings.email }}</p>
+    <hr style="width:65px;border:1px solid #c5a46d;margin:25px auto">
+    <h2>YOUR WEDDING PROPOSAL</h2>
+</header>
 
-        <div class="gold-line"></div>
+<section class="section">
+    <div class="label">A SPECIAL BEGINNING</div>
+    <h2>Hello, {{ q.client }}!</h2>
+    <p class="welcome">
+        Thank you for considering VINAYAK PHOTOGRAPHY.
+        Every celebration has a beautiful story.
+        We would love to preserve yours through timeless
+        photographs and films.
+    </p>
+</section>
 
-        <h1>{{ db.settings.studio or 'VINAYAK PHOTOGRAPHY' }}</h1>
-
-        <h2>{{ db.settings.tagline or 'THE WEDDING STORYTELLER' }}</h2>
-
-        <p>{{ db.settings.phone }} · {{ db.settings.email }}</p>
-
-        <div class="gold-line"></div>
-
-        <h2>YOUR WEDDING PROPOSAL</h2>
-    </header>
-
-    <section class="proposal-section">
-        <div class="section-label">A SPECIAL BEGINNING</div>
-
-        <h2>Hello, {{ q.client }}!</h2>
-
-        <p class="welcome-text">
-            Thank you for considering VINAYAK PHOTOGRAPHY
-            to capture your special moments.
-
-            Every celebration has a beautiful story.
-            We would love to preserve yours through timeless
-            photographs and films.
-        </p>
-    </section>
-
-    <section class="proposal-section">
-        <div class="section-label">THE CELEBRATION</div>
-
-        <h2>Your Event Details</h2>
-
-        <div class="details-grid">
-            <div class="detail-box">
-                <b>Client Name</b><br>
-                {{ q.client }}<br><br>
-
-                <b>Mobile</b><br>
-                {{ q.mobile }}
-            </div>
-
-            <div class="detail-box">
-                <b>Event</b><br>
-                {{ q.event }}<br><br>
-
-                <b>Venue</b><br>
-                {{ q.venue }}<br><br>
-
-                <b>Event Dates</b><br>
-                {{ q.dates }}
-            </div>
+<section class="section">
+    <div class="label">THE CELEBRATION</div>
+    <h2>Your Event Details</h2>
+    <div class="details">
+        <div class="detail">
+            <b>Client Name</b><br>{{ q.client }}<br>
+            <b>Mobile</b><br>{{ q.mobile }}<br>
+            <b>Email</b><br>{{ q.email }}
         </div>
-    </section>
-
-    <section class="proposal-section">
-        <div class="section-label">THE EXPERIENCE</div>
-
-        <h2>Your Photography Collection</h2>
-
-        <p class="welcome-text">
-            Here is the collection of services prepared
-            especially for your celebration.
-        </p>
-
-        <table class="service-table">
-            <thead>
-                <tr>
-                    <th>Service / Package</th>
-                    <th>Qty</th>
-                    <th>Rate</th>
-                    <th>Amount</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for i in q['items'] %}
-                <tr>
-                    <td>{{ i.name }}</td>
-                    <td>{{ i.qty }}</td>
-                    <td>₹{{ '%.2f'|format(i.rate) }}</td>
-                    <td>₹{{ '%.2f'|format(i.qty * i.rate) }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
-    <section class="proposal-section">
-        <div class="section-label">YOUR INVESTMENT</div>
-
-        <h2>Proposal Summary</h2>
-
-        <div class="price-box">
-
-            <div class="price-row">
-                <span>Subtotal</span>
-                <span>₹{{ '%.2f'|format(q.subtotal) }}</span>
-            </div>
-
-            <div class="price-row">
-                <span>Discount</span>
-                <span>₹{{ '%.2f'|format(q.discount) }}</span>
-            </div>
-
-            <div class="price-row">
-                <span>GST ({{ q.gst_rate }}%)</span>
-                <span>₹{{ '%.2f'|format(q.gst) }}</span>
-            </div>
-
-            <div class="price-row price-total">
-                <span>Total</span>
-                <span>₹{{ '%.2f'|format(q.total) }}</span>
-            </div>
-
-            <div class="price-row">
-                <span>Advance</span>
-                <span>₹{{ '%.2f'|format(q.advance) }}</span>
-            </div>
-
-            <div class="balance">
-                <span>Balance</span>
-                <span>₹{{ '%.2f'|format(q.balance) }}</span>
-            </div>
-
+        <div class="detail">
+            <b>Event</b><br>{{ q.event }}<br>
+            <b>Venue</b><br>{{ q.venue }}<br>
+            <b>Dates</b><br>{{ q.dates }}
         </div>
-    </section>
+    </div>
+</section>
 
-    <section class="proposal-section">
-        <div class="section-label">A FEW IMPORTANT DETAILS</div>
+{% if public %}
 
-        <h2>Notes & Terms</h2>
+<form method="post" action="/q/{{ q.token }}/choose" id="selectionForm">
 
-        <div class="terms">
-            {{ q.notes or 'Thank you for choosing VINAYAK PHOTOGRAPHY. We look forward to being part of your celebration.' }}
+<section class="section">
+    <div class="label">FIND YOUR PERFECT COLLECTION</div>
+    <h2>Choose Your Package</h2>
+
+    <div class="package-grid">
+
+    {% for p in packages %}
+    <label class="package-card"
+        onclick="selectPackage(this)">
+
+        {% if loop.first %}
+        <span class="recommended">RECOMMENDED</span>
+        {% endif %}
+
+        <input type="radio" name="package_id"
+               value="{{ p.id }}"
+               data-price="{{ p.price }}"
+               data-name="{{ p.name }}"
+               {% if q.selected_package == p.name %}checked{% endif %}
+               onchange="calculateTotal()">
+
+        <h3>{{ p.name }}</h3>
+        <div class="package-price">
+            ₹{{ '%.0f'|format(p.price) }}
         </div>
 
-        <p style="margin-top:25px;color:#9a7944">
-            Valid Until: {{ q.valid or 'As discussed' }}
-        </p>
-    </section>
+        <div class="package-details">{{ p.details }}</div>
 
-    <div class="signature">
-        Warm Regards,<br>
-        <strong>{{ db.settings.studio or 'VINAYAK PHOTOGRAPHY' }}</strong><br>
-        The Wedding Storyteller
+    </label>
+    {% endfor %}
+
+    </div>
+</section>
+
+<section class="section">
+    <div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
+    <h2>Make It Yours</h2>
+
+    <div class="addon-list">
+
+    {% for a in addons %}
+    <label class="addon-card">
+
+        <input type="checkbox"
+               name="addon_ids"
+               value="{{ a.id }}"
+               data-price="{{ a.price }}"
+               data-name="{{ a.name }}"
+               {% if a.name in q.get('selected_addons', []) %}checked{% endif %}
+               onchange="calculateTotal()">
+
+        <div class="addon-info">
+            <strong>{{ a.name }}</strong>
+            <small>{{ a.details }}</small>
+        </div>
+
+        <div class="addon-price">
+            + ₹{{ '%.0f'|format(a.price) }}
+        </div>
+
+    </label>
+    {% endfor %}
+
+    </div>
+</section>
+
+<section class="section">
+    <div class="label">YOUR INVESTMENT</div>
+    <h2>Your Selection</h2>
+
+    <div class="total-box">
+        <div class="total-row">
+            <span>Package & Add-ons</span>
+            <strong id="subtotal">₹0</strong>
+        </div>
+
+        <div class="total-row">
+            <span>GST ({{ q.gst_rate }}%)</span>
+            <strong id="gstAmount">₹0</strong>
+        </div>
+
+        <div class="total-row total-final">
+            <span>Total</span>
+            <span id="finalTotal">₹0</span>
+        </div>
     </div>
 
-    <footer class="proposal-footer">
-        EVERY FRAME TELLS A STORY
-        <br><br>
-        {{ db.settings.studio or 'VINAYAK PHOTOGRAPHY' }}
-    </footer>
+    <p style="margin-top:20px">
+        <button class="save-btn" type="submit">
+            Save My Selection
+        </button>
+    </p>
+</section>
+
+</form>
+
+{% else %}
+
+<section class="section">
+    <div class="label">YOUR COLLECTION</div>
+    <h2>Selected Package & Services</h2>
+
+    <table class="service-table">
+        <tr>
+            <th>Service / Package</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Amount</th>
+        </tr>
+
+        {% for i in q['items'] %}
+        <tr>
+            <td>{{ i.name }}</td>
+            <td>{{ i.qty }}</td>
+            <td>₹{{ '%.2f'|format(i.rate) }}</td>
+            <td>₹{{ '%.2f'|format(i.qty*i.rate) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+
+<section class="section">
+    <div class="label">YOUR INVESTMENT</div>
+    <h2>Proposal Summary</h2>
+
+    <div class="total-box">
+        <div class="total-row"><span>Subtotal</span><span>₹{{ '%.2f'|format(q.subtotal) }}</span></div>
+        <div class="total-row"><span>Discount</span><span>₹{{ '%.2f'|format(q.discount) }}</span></div>
+        <div class="total-row"><span>GST</span><span>₹{{ '%.2f'|format(q.gst) }}</span></div>
+        <div class="total-row total-final"><span>Total</span><span>₹{{ '%.2f'|format(q.total) }}</span></div>
+        <div class="total-row"><span>Advance</span><span>₹{{ '%.2f'|format(q.advance) }}</span></div>
+        <div class="total-row"><span>Balance</span><strong>₹{{ '%.2f'|format(q.balance) }}</strong></div>
+    </div>
+</section>
+
+{% endif %}
+
+<section class="section">
+    <div class="label">A FEW IMPORTANT DETAILS</div>
+    <h2>Notes & Terms</h2>
+    <div class="terms">{{ q.notes or db.settings.terms }}</div>
+    <p style="color:#9a7944;margin-top:20px">
+        Valid Until: {{ q.valid or 'As discussed' }}
+    </p>
+</section>
+
+{% if public %}
+<section class="section">
+    <div class="label">LET'S MAKE IT OFFICIAL</div>
+    <h2>Accept This Proposal</h2>
+
+    {% if q.status not in ['Accepted','Rejected'] %}
+    <form method="post" action="/q/{{ q.token }}/respond">
+        <button class="accept-btn" name="response" value="Accepted">
+            Accept & Book
+        </button>
+        <button class="save-btn" name="response" value="Rejected"
+                style="background:#8c5148">
+            Decline Proposal
+        </button>
+    </form>
+    {% else %}
+    <h3>Proposal Status: {{ q.status }}</h3>
+    {% endif %}
+</section>
+{% endif %}
+
+<div style="text-align:right;padding:30px">
+    Warm Regards,<br>
+    <strong>{{ db.settings.studio }}</strong><br>
+    The Wedding Storyteller
+</div>
+
+<footer class="footer">
+    EVERY FRAME TELLS A STORY
+    <br><br>
+    {{ db.settings.studio }}
+</footer>
 
 </article>
-
 </div>
 
 {% if not public %}
 <div class="card no-print" style="max-width:950px;margin:20px auto">
-    <form method="post" action="/quotes/{{ q.id }}/status" class="row">
-
-        <div>
-            <label>Quotation Status</label>
-
-            <select name="status">
-                {% for s in ['Draft','Sent','Viewed','Accepted','Rejected'] %}
-                <option {% if q.status == s %}selected{% endif %}>
-                    {{ s }}
-                </option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div>
-            <button type="submit">Update Status</button>
-        </div>
-
-    </form>
+<form method="post" action="/quotes/{{ q.id }}/status" class="row">
+    <div>
+        <label>Quotation Status</label>
+        <select name="status">
+            {% for s in ['Draft','Sent','Viewed','Accepted','Rejected'] %}
+            <option {% if q.status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div><button type="submit">Update Status</button></div>
+</form>
 </div>
 {% endif %}
+
+<script>
+function selectPackage(card){
+    document.querySelectorAll('.package-card').forEach(function(item){
+        item.classList.remove('selected');
+    });
+    card.classList.add('selected');
+    setTimeout(calculateTotal, 0);
+}
+
+function calculateTotal(){
+    let total = 0;
+
+    const selectedPackage = document.querySelector(
+        'input[name="package_id"]:checked'
+    );
+
+    if(selectedPackage){
+        total += Number(selectedPackage.dataset.price || 0);
+    }
+
+    document.querySelectorAll(
+        'input[name="addon_ids"]:checked'
+    ).forEach(function(item){
+        total += Number(item.dataset.price || 0);
+    });
+
+    const gstRate = Number({{ q.gst_rate|tojson }});
+    const gst = total * gstRate / 100;
+    const final = total + gst;
+
+    document.getElementById('subtotal').textContent =
+        '₹' + total.toLocaleString('en-IN',{maximumFractionDigits:2});
+
+    document.getElementById('gstAmount').textContent =
+        '₹' + gst.toLocaleString('en-IN',{maximumFractionDigits:2});
+
+    document.getElementById('finalTotal').textContent =
+        '₹' + final.toLocaleString('en-IN',{maximumFractionDigits:2});
+}
+
+document.querySelectorAll('.package-card').forEach(function(card){
+    const radio = card.querySelector('input[type="radio"]');
+    if(radio && radio.checked) card.classList.add('selected');
+});
+
+if(document.getElementById('selectionForm')){
+    calculateTotal();
+}
+</script>
 
 {% endblock %}
