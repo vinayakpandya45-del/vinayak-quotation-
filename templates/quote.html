@@ -362,6 +362,32 @@
     color:#766650
 }
 
+/* TERMS AND CONDITIONS */
+
+.terms-box{
+    background:#f8f4eb;
+    border:1px solid #e5d5b5;
+    border-radius:8px;
+    padding:22px;
+    line-height:1.9;
+    color:#66543c;
+    font-size:14px;
+}
+
+.terms-box h3{
+    color:#98743c;
+    font-size:16px;
+    margin:18px 0 6px;
+}
+
+.terms-box h3:first-child{
+    margin-top:0;
+}
+
+.terms-box p{
+    margin:5px 0 12px;
+}
+
 .footer{
     text-align:center;
     background:#f5efe3;
@@ -442,6 +468,11 @@
     .quotation-number{
         font-size:11px;
         letter-spacing:1px;
+    }
+
+    .terms-box{
+        padding:15px;
+        font-size:13px;
     }
 }
 
@@ -817,19 +848,23 @@
 
 {% endif %}
 
+<!-- SPECIAL NOTE -->
+
+{% if q.notes %}
+
 <section class="section">
 
-<div class="label">A FEW IMPORTANT DETAILS</div>
+<div class="label">SPECIAL INFORMATION</div>
 
-<h2>Notes & Terms</h2>
+<h2>Special Note</h2>
 
-<div class="terms">{{ q.notes or db.settings.terms }}</div>
-
-<p style="color:#9a7944;margin-top:20px">
-    Valid Until: {{ q.valid or 'As discussed' }}
-</p>
+<div class="terms">{{ q.notes }}</div>
 
 </section>
+
+{% endif %}
+
+<!-- ACCEPT / REJECT -->
 
 {% if public %}
 
@@ -866,6 +901,76 @@
 </section>
 
 {% endif %}
+
+<!-- TERMS AND CONDITIONS AT BOTTOM -->
+
+<section class="section">
+
+<div class="label">IMPORTANT INFORMATION</div>
+
+<h2>नियम एवं शर्तें (Terms & Conditions)</h2>
+
+<div class="terms-box">
+
+<h3>01. भुगतान की शर्तें</h3>
+
+<p>
+बुकिंग करने से पहले कृपया भुगतान की सभी शर्तों को ध्यानपूर्वक पढ़ें।
+</p>
+
+<p>
+• बुकिंग कन्फर्म करने के लिए कुल पैकेज राशि का 50% एडवांस देना अनिवार्य है।
+</p>
+
+<p>
+• पहले कार्यक्रम की समाप्ति पर कुल पैकेज राशि का 20% भुगतान करना होगा।
+</p>
+
+<p>
+• दूसरे कार्यक्रम की समाप्ति पर कुल पैकेज राशि का 15% भुगतान करना होगा।
+</p>
+
+<p>
+• फाइनल फोटो एवं वीडियो डिलीवरी के दिन बकाया राशि ₹10,000 का भुगतान करना अनिवार्य होगा।
+</p>
+
+
+<h3>02. भुगतान में देरी</h3>
+
+<p>
+यदि ग्राहक तय समय पर भुगतान नहीं करता है, तो आगे के दिनों के कार्यक्रम की जिम्मेदारी स्वयं ग्राहक की होगी।
+</p>
+
+
+<h3>03. बुकिंग कैंसिलेशन</h3>
+
+<p>
+बुकिंग कैंसिल करने पर एडवांस राशि वापस नहीं की जाएगी। किसी विशेष परिस्थिति में तारीख बदलने के लिए पहले संपर्क करना अनिवार्य होगा।
+</p>
+
+
+<h3>04. कार्यक्रम का समय</h3>
+
+<p>
+निर्धारित समय से अधिक समय तक शूटिंग करवाने पर अतिरिक्त चार्ज लगेगा। कार्यक्रम के समय और लोकेशन की जानकारी पहले देना अनिवार्य है।
+</p>
+
+
+<h3>05. फोटो एवं वीडियो डिलीवरी</h3>
+
+<p>
+फोटो और वीडियो निर्धारित समय के अनुसार दिए जाएंगे। एडिटिंग एवं डिलीवरी का समय काम की मात्रा पर निर्भर करेगा।
+</p>
+
+</div>
+
+<p style="color:#9a7944;margin-top:20px">
+    Valid Until: {{ q.valid or 'As discussed' }}
+</p>
+
+</section>
+
+<!-- SIGNATURE -->
 
 <div style="text-align:right;padding:30px">
 
