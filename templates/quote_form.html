@@ -2,292 +2,795 @@
 {% block body %}
 
 <style>
-.form-section{
-    background:#fffdf8;
-    border:1px solid #e4d5b8;
-    border-radius:12px;
-    padding:20px;
-    margin-bottom:20px;
+.quote-form-page{
+    max-width:1100px;
+    margin:25px auto;
+    padding:0 15px 40px;
+    color:#493b2b;
+    font-family:Arial,sans-serif;
 }
-.item-row{
+
+.quote-form-page h1{
+    font-family:Georgia,serif;
+    font-size:30px;
+    margin-bottom:6px;
+}
+
+.form-subtitle{
+    color:#8b7b68;
+    margin-bottom:25px;
+}
+
+.form-section{
+    background:#fff;
+    border:1px solid #e8dfd2;
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:22px;
+    box-shadow:0 4px 14px rgba(0,0,0,.04);
+}
+
+.form-section h2{
+    font-family:Georgia,serif;
+    font-size:21px;
+    margin:0 0 18px;
+    color:#5c452b;
+}
+
+.section-label{
+    color:#ad8953;
+    font-size:11px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:7px;
+}
+
+.form-grid{
     display:grid;
-    grid-template-columns:2fr 1fr 1fr auto;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:16px;
+}
+
+.form-group{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+}
+
+.form-group.full{
+    grid-column:1/-1;
+}
+
+.form-group label{
+    font-size:13px;
+    font-weight:bold;
+    color:#66523c;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea{
+    width:100%;
+    box-sizing:border-box;
+    border:1px solid #ded5c8;
+    border-radius:8px;
+    padding:12px;
+    font-size:14px;
+    background:#fff;
+    color:#333;
+}
+
+.form-group textarea{
+    min-height:90px;
+    resize:vertical;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus{
+    outline:none;
+    border-color:#ad8953;
+    box-shadow:0 0 0 2px rgba(173,137,83,.12);
+}
+
+/* EVENT SCHEDULE */
+
+.event-row{
+    display:grid;
+    grid-template-columns:1.2fr 1.2fr 1fr auto;
     gap:10px;
     align-items:end;
+    background:#faf8f4;
+    border:1px solid #e8dfd2;
+    padding:14px;
+    border-radius:10px;
     margin-bottom:12px;
-    padding:12px;
-    background:#fff;
-    border:1px solid #eadfc9;
-    border-radius:9px;
 }
-.item-row input{width:100%;box-sizing:border-box}
-.remove-btn{
-    background:#b83232;
-    color:white;
-    border:0;
-    padding:12px;
+
+.event-row .form-group{
+    min-width:0;
+}
+
+.event-row input{
+    width:100%;
+    box-sizing:border-box;
+    padding:11px;
+    border:1px solid #ded5c8;
     border-radius:7px;
 }
-.addon-line{
-    padding:13px;
-    border-bottom:1px solid #eee;
+
+.remove-event{
+    background:#f8e8e5;
+    color:#a33b2e;
+    border:0;
+    border-radius:7px;
+    padding:11px 13px;
+    cursor:pointer;
+    font-weight:bold;
 }
-.addon-line label{
+
+.add-event-btn{
+    background:#5c452b;
+    color:white;
+    border:0;
+    border-radius:8px;
+    padding:11px 17px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+/* PACKAGE CARDS */
+
+.package-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:14px;
+}
+
+.package-card{
+    display:block;
+    border:1px solid #e2d8c9;
+    border-radius:12px;
+    padding:16px;
+    cursor:pointer;
+    background:#fff;
+    transition:.2s;
+}
+
+.package-card:has(input:checked){
+    border:2px solid #ad8953;
+    background:#fcf8f0;
+}
+
+.package-card input{
+    margin-right:7px;
+}
+
+.package-card h3{
+    font-family:Georgia,serif;
+    margin:12px 0 7px;
+    font-size:19px;
+}
+
+.package-price{
+    font-size:21px;
+    font-weight:bold;
+    color:#9b7540;
+    margin:8px 0;
+}
+
+.package-description{
+    color:#7b7063;
+    font-size:13px;
+    line-height:1.6;
+}
+
+/* ADDONS */
+
+.addon-list{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:12px;
+}
+
+.addon-card{
+    border:1px solid #e8dfd2;
+    padding:14px;
+    border-radius:9px;
     display:flex;
     align-items:center;
-    gap:12px;
+    justify-content:space-between;
+    gap:10px;
     cursor:pointer;
 }
-.addon-check{
-    width:20px;
-    height:20px;
-    accent-color:#a77b32;
+
+.addon-card input{
+    width:17px;
+    height:17px;
+    accent-color:#9b7540;
 }
-.addon-line:has(.addon-check:checked){
-    background:#f8f0df;
+
+.addon-card:has(input:checked){
+    background:#fcf8f0;
+    border-color:#ad8953;
 }
-.package-details{
-    margin-top:12px;
-    padding:12px;
-    background:#f8f0df;
+
+.addon-name{
+    font-weight:bold;
+    font-size:14px;
+}
+
+.addon-price{
+    color:#9b7540;
+    font-weight:bold;
+    white-space:nowrap;
+}
+
+/* SERVICES */
+
+.item-row{
+    display:grid;
+    grid-template-columns:2fr .7fr 1fr auto;
+    gap:10px;
+    margin-bottom:10px;
+    align-items:center;
+}
+
+.item-row input{
+    width:100%;
+    box-sizing:border-box;
+    padding:11px;
+    border:1px solid #ded5c8;
+    border-radius:7px;
+}
+
+.remove-item{
+    background:#f8e8e5;
+    color:#a33b2e;
+    border:0;
+    padding:10px 13px;
+    border-radius:7px;
+    cursor:pointer;
+}
+
+.add-item-btn{
+    background:#eee7dc;
+    color:#5c452b;
+    border:0;
+    padding:11px 16px;
     border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
 }
-.photo-box{
-    background:#fff;
-    border:1px dashed #b99a60;
-    border-radius:10px;
-    padding:18px;
-    margin:20px 0;
+
+/* PRICING */
+
+.pricing-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:15px;
 }
-@media(max-width:600px){
-    .item-row{grid-template-columns:1fr 1fr}
+
+.submit-area{
+    text-align:center;
+    margin-top:25px;
+}
+
+.submit-btn{
+    background:#5c452b;
+    color:white;
+    border:0;
+    padding:15px 40px;
+    border-radius:9px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.submit-btn:hover{
+    background:#80613a;
+}
+
+@media(max-width:650px){
+    .form-grid,
+    .pricing-grid{
+        grid-template-columns:1fr;
+    }
+
+    .event-row{
+        grid-template-columns:1fr;
+    }
+
+    .item-row{
+        grid-template-columns:1fr 1fr;
+    }
+
+    .item-row input:first-child{
+        grid-column:1/-1;
+    }
+
+    .form-section{
+        padding:16px;
+    }
 }
 </style>
 
-<h1>Create Quotation</h1>
 
-<form method="post" class="card" enctype="multipart/form-data">
+<div class="quote-form-page">
 
-<h2>1. Client & Event</h2>
+    <h1>Create New Quotation</h1>
+    <p class="form-subtitle">
+        Create a beautiful wedding photography quotation for your client.
+    </p>
 
-<div class="grid">
-<div><label>Quotation Number</label><input name="number" placeholder="VP-1001"></div>
-<div><label>Client Name *</label><input name="client" required></div>
-<div><label>Mobile / WhatsApp</label><input name="mobile"></div>
-<div><label>Email</label><input name="email"></div>
-<div><label>Event Type</label><input name="event" placeholder="Wedding / Pre-Wedding"></div>
-<div><label>Venue</label><input name="venue"></div>
-<div><label>Event Dates</label><input name="dates" placeholder="12–14 Feb 2027"></div>
-<div><label>Valid Until</label><input name="valid" type="date"></div>
+    <form method="POST" enctype="multipart/form-data">
+
+        <!-- CLIENT DETAILS -->
+
+        <div class="form-section">
+
+            <div class="section-label">CLIENT INFORMATION</div>
+            <h2>Client Details</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Quotation Number</label>
+                    <input type="text" name="number"
+                           placeholder="Auto / Enter quotation number">
+                </div>
+
+                <div class="form-group">
+                    <label>Client Name *</label>
+                    <input type="text" name="client"
+                           placeholder="Enter client name" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Mobile Number</label>
+                    <input type="text" name="mobile"
+                           placeholder="Enter mobile number">
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email"
+                           placeholder="Enter email address">
+                </div>
+
+                <div class="form-group">
+                    <label>Event Name</label>
+                    <input type="text" name="event"
+                           placeholder="Wedding / Engagement">
+                </div>
+
+                <div class="form-group">
+                    <label>Venue</label>
+                    <input type="text" name="venue"
+                           placeholder="Enter venue name">
+                </div>
+
+                <div class="form-group">
+                    <label>Event Dates (General)</label>
+                    <input type="text" name="dates"
+                           placeholder="Example: 1 Jan - 3 Jan 2027">
+                </div>
+
+                <div class="form-group">
+                    <label>Quotation Validity</label>
+                    <input type="text" name="valid"
+                           placeholder="Example: 7 Days">
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- MULTIPLE EVENT SCHEDULE -->
+
+        <div class="form-section">
+
+            <div class="section-label">FUNCTION DETAILS</div>
+            <h2>Event Schedule</h2>
+
+            <p style="font-size:13px;color:#887966;margin-top:-8px;">
+                Add all functions separately with their date and time.
+            </p>
+
+            <div id="eventContainer">
+
+                <div class="event-row">
+
+                    <div class="form-group">
+                        <label>Event Date</label>
+                        <input type="date" name="event_date[]">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Function Name</label>
+                        <input type="text" name="event_function[]"
+                               placeholder="Haldi / Mehndi / Wedding">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Function Time</label>
+                        <input type="text" name="event_time[]"
+                               placeholder="Example: 10:00 AM">
+                    </div>
+
+                    <button type="button"
+                            class="remove-event"
+                            onclick="removeEvent(this)">
+                        Remove
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button type="button" class="add-event-btn"
+                    onclick="addEvent()">
+                + Add Another Function
+            </button>
+
+        </div>
+
+
+        <!-- PACKAGES -->
+
+        <div class="form-section">
+
+            <div class="section-label">PHOTOGRAPHY COLLECTIONS</div>
+            <h2>Select Package</h2>
+
+            <div class="package-grid">
+
+                {% for p in packages %}
+
+                <label class="package-card">
+
+                    <input type="radio"
+                           name="selected_package"
+                           value="{{ p.id }}"
+                           onchange="selectPackage(this)">
+
+                    <h3>{{ p.name }}</h3>
+
+                    <div class="package-price">
+                        ₹{{ "{:,.0f}".format(p.price|float) }}
+                    </div>
+
+                    {% if p.description %}
+                    <div class="package-description">
+                        {{ p.description }}
+                    </div>
+                    {% endif %}
+
+                    {% if p.get('features') %}
+                    <div class="package-description">
+                        {{ p.features }}
+                    </div>
+                    {% endif %}
+
+                </label>
+
+                {% else %}
+
+                <p style="color:#a33b2e;">
+                    No packages available. Please add packages from the dashboard.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- ADDONS -->
+
+        <div class="form-section">
+
+            <div class="section-label">EXTRA SERVICES</div>
+            <h2>Make It Yours</h2>
+
+            <div class="addon-list">
+
+                {% for a in addons %}
+
+                <label class="addon-card">
+
+                    <span>
+                        <input type="checkbox"
+                               name="selected_addons"
+                               value="{{ a.id }}">
+                        <span class="addon-name">
+                            {{ a.name }}
+                        </span>
+                    </span>
+
+                    <span class="addon-price">
+                        + ₹{{ "{:,.0f}".format(a.price|float) }}
+                    </span>
+
+                </label>
+
+                {% else %}
+
+                <p style="color:#887966;">
+                    No add-ons available.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- CUSTOM SERVICES -->
+
+        <div class="form-section">
+
+            <div class="section-label">CUSTOM PRICING</div>
+            <h2>Additional Services</h2>
+
+            <div id="itemsContainer">
+
+                <div class="item-row">
+
+                    <input type="text"
+                           name="item_name[]"
+                           placeholder="Service name">
+
+                    <input type="number"
+                           name="item_qty[]"
+                           placeholder="Qty"
+                           min="1"
+                           value="1">
+
+                    <input type="number"
+                           name="item_rate[]"
+                           placeholder="Rate ₹"
+                           min="0"
+                           step="0.01">
+
+                    <button type="button"
+                            class="remove-item"
+                            onclick="removeItem(this)">
+                        ×
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button type="button"
+                    class="add-item-btn"
+                    onclick="addItem()">
+                + Add Service
+            </button>
+
+        </div>
+
+
+        <!-- PRICING -->
+
+        <div class="form-section">
+
+            <div class="section-label">INVESTMENT DETAILS</div>
+            <h2>Pricing & Payment</h2>
+
+            <div class="pricing-grid">
+
+                <div class="form-group">
+                    <label>Discount Amount (₹)</label>
+                    <input type="number"
+                           name="discount"
+                           value="0"
+                           min="0"
+                           step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>GST Rate (%)</label>
+                    <input type="number"
+                           name="gst_rate"
+                           value="0"
+                           min="0"
+                           step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>Advance Payment (₹)</label>
+                    <input type="number"
+                           name="advance"
+                           value="0"
+                           min="0"
+                           step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label>Design / Album Details</label>
+                    <input type="text"
+                           name="design"
+                           placeholder="Example: Premium Album">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- PHOTO AND NOTES -->
+
+        <div class="form-section">
+
+            <div class="section-label">PERSONAL TOUCH</div>
+            <h2>Cover Photo & Notes</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group full">
+                    <label>Quotation Cover Photo</label>
+                    <input type="file"
+                           name="photo"
+                           accept="image/*">
+                </div>
+
+                <div class="form-group full">
+                    <label>Special Notes / Terms</label>
+                    <textarea name="notes"
+                              placeholder="Enter special instructions, terms and conditions..."></textarea>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SUBMIT -->
+
+        <div class="submit-area">
+
+            <button type="submit" class="submit-btn">
+                Create Quotation
+            </button>
+
+        </div>
+
+    </form>
+
 </div>
 
-<div class="photo-box">
-<h3>Quotation Cover Photo</h3>
-<p>इस Quotation के लिए अलग फोटो चुनें। यह Client Quotation के ऊपर दिखाई जाएगी।</p>
-<input type="file" name="quote_photo" accept="image/jpeg,image/png,image/webp">
-<p><small>JPG, PNG या WEBP | Maximum 5 MB</small></p>
-</div>
-
-<hr>
-
-<h2>2. Select Package</h2>
-
-<div class="form-section">
-
-<label>Choose Package</label>
-
-<select id="packageSelect" onchange="selectPackage()">
-<option value="">-- Select Package --</option>
-{% for p in packages %}
-<option value="{{ p.name }}"
-data-price="{{ p.price }}"
-data-details="{{ p.details|default('') }}">
-{{ p.name }} - ₹{{ p.price }}
-</option>
-{% endfor %}
-</select>
-
-<div id="packageDetails" class="package-details" style="display:none"></div>
-
-<button type="button" onclick="addSelectedPackage()">
-＋ Add Selected Package
-</button>
-
-</div>
-
-<h2>3. Select Add-ons</h2>
-
-<div class="form-section">
-
-<p class="muted">एक या एक से अधिक Add-ons पर Tick करें।</p>
-
-{% for a in addons %}
-<div class="addon-line">
-<label>
-<input type="checkbox"
-class="addon-check"
-data-name="{{ a.name }}"
-data-price="{{ a.price }}"
-onchange="updateAddons(this)">
-<span><b>{{ a.name }}</b> — ₹{{ a.price }}</span>
-</label>
-</div>
-{% else %}
-<p class="muted">No Add-ons available. पहले Packages में Add-ons बनाएँ।</p>
-{% endfor %}
-
-</div>
-
-<h2>4. Package & Services</h2>
-
-<div class="form-section">
-<div id="items"></div>
-
-<button type="button" class="btn light" onclick="addItem()">
-＋ Add Manual Service
-</button>
-</div>
-
-<h2>5. Pricing & Payment</h2>
-
-<div class="grid">
-<div><label>Discount (₹)</label><input name="discount" type="number" step="0.01" value="0"></div>
-<div><label>GST (%)</label><input name="gst_rate" type="number" step="0.01" value="0"></div>
-<div><label>Advance Received (₹)</label><input name="advance" type="number" step="0.01" value="0"></div>
-
-<div>
-<label>Design</label>
-<select name="design">
-<option value="ivory">Ivory</option>
-<option value="maharani">Maharani</option>
-<option value="noir">Noir</option>
-<option value="linen">Linen</option>
-</select>
-</div>
-</div>
-
-<h2>6. Notes & Terms</h2>
-
-<textarea name="notes">{{ db.settings.terms }}</textarea>
-
-<p><button type="submit">Save & Preview Quotation</button></p>
-
-</form>
 
 <script>
 
-function selectPackage(){
-    const select=document.getElementById("packageSelect");
-    const option=select.options[select.selectedIndex];
-    const box=document.getElementById("packageDetails");
+/* ADD EVENT ROW */
 
-    if(!option.value){
-        box.style.display="none";
-        return;
-    }
+function addEvent(){
 
-    box.style.display="block";
-    box.innerHTML="<b>Package Details:</b><br>"+escapeHTML(option.dataset.details || "No details available");
-}
+    const container = document.getElementById("eventContainer");
 
-function addSelectedPackage(){
-    const select=document.getElementById("packageSelect");
-    const option=select.options[select.selectedIndex];
+    const row = document.createElement("div");
 
-    if(!option.value){
-        alert("Please select a package first.");
-        return;
-    }
+    row.className = "event-row";
 
-    const key="package-"+option.value;
-
-    if(findItem(key)){
-        alert("Package already added.");
-        return;
-    }
-
-    addItem(option.value,option.dataset.price || 0,key);
-}
-
-function updateAddons(checkbox){
-    const name=checkbox.dataset.name;
-    const key="addon-"+name;
-
-    if(checkbox.checked){
-        if(!findItem(key)){
-            addItem(name,checkbox.dataset.price || 0,key);
-        }
-    }else{
-        const row=findItem(key);
-        if(row) row.remove();
-    }
-}
-
-function findItem(key){
-    return Array.from(document.querySelectorAll(".item-row"))
-        .find(row=>row.dataset.itemKey===key);
-}
-
-function addItem(name="",rate=0,key=""){
-    const div=document.createElement("div");
-    div.className="item-row";
-
-    if(key) div.dataset.itemKey=key;
-
-    div.innerHTML=`
-        <div>
-            <label>Service / Package</label>
-            <input name="item_name[]" required
-            placeholder="Photography / Cinematography"
-            value="${escapeHTML(name)}">
+    row.innerHTML = `
+        <div class="form-group">
+            <label>Event Date</label>
+            <input type="date" name="event_date[]">
         </div>
 
-        <div>
-            <label>Qty</label>
-            <input name="item_qty[]" type="number"
-            step="0.01" min="0.01" value="1" required>
+        <div class="form-group">
+            <label>Function Name</label>
+            <input type="text"
+                   name="event_function[]"
+                   placeholder="Haldi / Mehndi / Wedding">
         </div>
 
-        <div>
-            <label>Rate (₹)</label>
-            <input name="item_rate[]" type="number"
-            step="0.01" min="0" value="${escapeHTML(rate)}" required>
+        <div class="form-group">
+            <label>Function Time</label>
+            <input type="text"
+                   name="event_time[]"
+                   placeholder="Example: 10:00 AM">
         </div>
 
-        <div>
-            <button type="button" class="remove-btn"
-            onclick="removeItem(this)">✕</button>
-        </div>
+        <button type="button"
+                class="remove-event"
+                onclick="removeEvent(this)">
+            Remove
+        </button>
     `;
 
-    document.getElementById("items").appendChild(div);
+    container.appendChild(row);
+
 }
 
-function removeItem(button){
-    const row=button.closest(".item-row");
-    const key=row.dataset.itemKey;
 
-    if(key && key.startsWith("addon-")){
-        const name=key.substring(6);
+/* REMOVE EVENT ROW */
 
-        document.querySelectorAll(".addon-check").forEach(check=>{
-            if(check.dataset.name===name){
-                check.checked=false;
-            }
-        });
+function removeEvent(button){
+
+    const container = document.getElementById("eventContainer");
+
+    if(container.children.length > 1){
+        button.closest(".event-row").remove();
+    }else{
+        alert("At least one event row is required.");
     }
 
-    row.remove();
 }
 
-function escapeHTML(value){
-    return String(value).replace(/[&<>"']/g,char=>({
-        "&":"&amp;",
-        "<":"&lt;",
-        ">":"&gt;",
-        '"':"&quot;",
-        "'":"&#39;"
-    })[char]);
+
+/* ADD SERVICE ROW */
+
+function addItem(){
+
+    const container = document.getElementById("itemsContainer");
+
+    const row = document.createElement("div");
+
+    row.className = "item-row";
+
+    row.innerHTML = `
+        <input type="text"
+               name="item_name[]"
+               placeholder="Service name">
+
+        <input type="number"
+               name="item_qty[]"
+               placeholder="Qty"
+               min="1"
+               value="1">
+
+        <input type="number"
+               name="item_rate[]"
+               placeholder="Rate ₹"
+               min="0"
+               step="0.01">
+
+        <button type="button"
+                class="remove-item"
+                onclick="removeItem(this)">
+            ×
+        </button>
+    `;
+
+    container.appendChild(row);
+
+}
+
+
+/* REMOVE SERVICE ROW */
+
+function removeItem(button){
+
+    const container = document.getElementById("itemsContainer");
+
+    if(container.children.length > 1){
+        button.closest(".item-row").remove();
+    }else{
+        alert("At least one service row is required.");
+    }
+
+}
+
+
+/* PACKAGE SELECTION */
+
+function selectPackage(input){
+
+    document.querySelectorAll(".package-card").forEach(card => {
+        card.style.borderColor = "#e2d8c9";
+        card.style.background = "#fff";
+    });
+
+    const card = input.closest(".package-card");
+
+    card.style.borderColor = "#ad8953";
+    card.style.background = "#fcf8f0";
+
 }
 
 </script>
