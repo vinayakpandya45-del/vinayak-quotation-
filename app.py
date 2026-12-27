@@ -596,6 +596,14 @@ def quote_status(quote_id):
 def bookings():
     db = load()
 
+    # Automatically create missing bookings
+    # for accepted quotations.
+    for quote in db["quotes"]:
+        if quote.get("status") in ["Accepted", "Confirmed"]:
+            create_booking(db, quote)
+
+    save(db)
+
     all_bookings = sorted(
         db["bookings"],
         key=lambda x: x.get("created", ""),
