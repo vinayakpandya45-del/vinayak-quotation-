@@ -435,8 +435,6 @@ def quote_new():
             next_quote_number=next_quote_number
         )
 
-    # -------- AUTOMATIC QUOTATION NUMBER --------
-
     submitted_number = request.form.get(
         "number", ""
     ).strip()
@@ -654,6 +652,16 @@ def quote_new():
 
         "selected_addons": [],
 
+        # Save package and addon rates for this quotation.
+        # Later catalog edits will not change this quotation.
+        "package_catalog": [
+            dict(p) for p in db.get("packages", [])
+        ],
+
+        "addon_catalog": [
+            dict(a) for a in db.get("addons", [])
+        ],
+
         "subtotal": round(subtotal, 2),
 
         "discount": round(discount, 2),
@@ -753,13 +761,25 @@ def client_choose(token):
 
     addon_ids = request.form.getlist("addon_ids")
 
+    # Use the catalog snapshot saved with this quotation.
+    # For older quotations without snapshots, use current catalog.
+    package_catalog = quote.get(
+        "package_catalog",
+        db.get("packages", [])
+    )
+
+    addon_catalog = quote.get(
+        "addon_catalog",
+        db.get("addons", [])
+    )
+
     selected_package = None
 
     if package_id:
 
         selected_package = next(
             (
-                p for p in db["packages"]
+                p for p in package_catalog
                 if p.get("id") == package_id
             ),
             None
@@ -774,7 +794,7 @@ def client_choose(token):
 
         addon = next(
             (
-                a for a in db["addons"]
+                a for a in addon_catalog
                 if a.get("id") == addon_id
             ),
             None
@@ -1060,40 +1080,88 @@ def packages():
 
     if request.method == "POST":
 
-        item_type = request.form.get("type")
+        item_type = request.form.get("type", "").strip()
 
-        item = {
+        item_id = request.form.get("item_id", "").strip()
 
-            "id": uuid.uuid4().hex,
+        name = request.form.get("name", "").strip()
 
-            "name": request.form.get("name", "").strip(),
+        price = number(request.form.get("price"))
 
-            "price": number(request.form.get("price")),
+        details = request.form.get("details", "").strip()
 
-            "details": request.form.get("details", "")
+        if item_type not in ["package", "addon"]:
+            abort(400)
 
-        }
-
-        if not item["name"]:
+        if not name:
 
             flash("Please enter a name.")
 
             return redirect(url_for("packages"))
 
-        if item_type == "package":
+        if price < 0:
 
-            db["packages"].append(item)
+            flash("Price cannot be negative.")
 
-            flash("Package saved successfully.")
+            return redirect(url_for("packages"))
 
-        elif item_type == "addon":
+        collection_name = (
+            "packages" if item_type == "package"
+            else "addons"
+        )
 
-            db["addons"].append(item)
+        collection = db[collection_name]
 
-            flash("Add-on saved successfully.")
+        # -------- EDIT EXISTING ITEM --------
+
+        if item_id:
+
+            existing_item = next(
+                (
+                    x for x in collection
+                    if x.get("id") == item_id
+                ),
+                None
+            )
+
+            if not existing_item:
+                abort(404)
+
+            existing_item["name"] = name
+
+            existing_item["price"] = price
+
+            existing_item["details"] = details
+
+            flash(
+                "Package updated successfully."
+                if item_type == "package"
+                else "Add-on updated successfully."
+            )
+
+        # -------- ADD NEW ITEM --------
 
         else:
-            abort(400)
+
+            item = {
+
+                "id": uuid.uuid4().hex,
+
+                "name": name,
+
+                "price": price,
+
+                "details": details
+
+            }
+
+            collection.append(item)
+
+            flash(
+                "Package saved successfully."
+                if item_type == "package"
+                else "Add-on saved successfully."
+            )
 
         save(db)
 
