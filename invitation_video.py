@@ -53,7 +53,8 @@ THEMES = {
 # ---------------- DATA HELPERS ----------------
 
 def get_value(data, key, default=""):
-if not isinstance(data, dict):
+    if not isinstance(data, dict):
+        return default
 return default
 
 value = data.get(key, default)
