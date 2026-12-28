@@ -30,7 +30,7 @@ header p{color:#bbb}
 .tabs{
     display:flex;
     gap:10px;
-    margin-bottom:20px;
+    margin-bottom:18px;
     flex-wrap:wrap;
 }
 
@@ -40,9 +40,43 @@ header p{color:#bbb}
     background:#333;
     color:white;
     text-decoration:none;
+    font-size:14px;
 }
 
 .tabs a.active{background:#b38b55}
+
+.folder-heading{
+    color:#bbb;
+    font-size:14px;
+    margin:22px 0 12px;
+}
+
+.folder-tabs{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:25px;
+}
+
+.folder-tabs a{
+    padding:10px 16px;
+    border-radius:8px;
+    background:#292929;
+    color:white;
+    text-decoration:none;
+    font-size:14px;
+    border:1px solid #444;
+}
+
+.folder-tabs a.active{
+    background:#b38b55;
+    border-color:#b38b55;
+}
+
+.folder-tabs a span{
+    color:#ddd;
+    font-size:12px;
+}
 
 .grid{
     display:grid;
@@ -140,79 +174,148 @@ footer{
 <p>VINAYAK PHOTOGRAPHY</p>
 <p>The Wedding Storyteller</p>
 
-</header><div class="container"><div class="tabs"><a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all') }}"
-class="{{ 'active' if view == 'all' else '' }}">
-All Photos ({{ all_count }})
-</a>
+</header><div class="container"><div class="tabs">
 
-<a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='highlights') }}"
-class="{{ 'active' if view == 'highlights' else '' }}">
-Highlights ({{ highlight_count }})
-</a>
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all', folder=selected_folder or '') }}"
+       class="{{ 'active' if view == 'all' else '' }}">
+        All Photos ({{ all_count }})
+    </a>
 
-</div><div class="grid">{% for photo in gallery.photos %}
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='highlights', folder=selected_folder or '') }}"
+       class="{{ 'active' if view == 'highlights' else '' }}">
+        Highlights ({{ highlight_count }})
+    </a>
 
-<div class="photo"><a href="{{ photo.display_url or photo.url }}" target="_blank" rel="noopener">
-<img src="{{ photo.display_url or photo.url }}"
-loading="lazy"
-alt="{{ photo.name }}">
-</a><div class="actions"><a href="{{ photo.display_url or photo.url }}"
-target="_blank"
-rel="noopener">
-View
-</a>
+</div>
 
-<a class="download"
-href="{{ photo.download_url or photo.url|replace('/upload/', '/upload/f_jpg,fl_attachment/') }}"
-rel="noopener">
-Download JPG
-</a>
+{% if folders %}
 
-</div></div>{% else %}
+<div class="folder-heading">VIEW PHOTOS BY FUNCTION</div>
 
-<div class="empty">
-<h3>No Photos Available</h3>
-<p>Photos will appear here when uploaded.</p>
-</div>{% endfor %}
+<div class="folder-tabs">
 
-</div>{% if total_pages > 1 %}
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view=view) }}"
+       class="{{ 'active' if not selected_folder else '' }}">
+        All Functions
+    </a>
 
-<div class="pagination">{% if page > 1 %}
-<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page-1, view=view) }}">
-Previous
-</a>
-{% else %}
-<span class="disabled">Previous</span>
+    {% for folder in folders %}
+
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view=view, folder=folder) }}"
+       class="{{ 'active' if selected_folder == folder else '' }}">
+
+        {{ folder }}
+        <span>({{ folder_counts.get(folder, 0) }})</span>
+
+    </a>
+
+    {% endfor %}
+
+</div>
+
 {% endif %}
 
-{% for p in range(1, total_pages + 1) %}
+<div class="grid">
 
-{% if p == page %}
-<a class="active"
-href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view) }}">
-{{ p }}
-</a>
-{% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
-<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view) }}">
-{{ p }}
-</a>
+    {% for photo in gallery.photos %}
+
+    <div class="photo">
+
+        <a href="{{ photo.display_url or photo.url }}"
+           target="_blank"
+           rel="noopener">
+
+            <img src="{{ photo.display_url or photo.url }}"
+                 loading="lazy"
+                 alt="{{ photo.name }}">
+
+        </a>
+
+        <div class="actions">
+
+            <a href="{{ photo.display_url or photo.url }}"
+               target="_blank"
+               rel="noopener">
+                View
+            </a>
+
+            <a class="download"
+               href="{{ photo.download_url or photo.url|replace('/upload/', '/upload/f_jpg,fl_attachment/') }}"
+               rel="noopener">
+                Download JPG
+            </a>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty">
+        <h3>No Photos Available</h3>
+        <p>Photos will appear here when uploaded.</p>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% if total_pages > 1 %}
+
+<div class="pagination">
+
+    {% if page > 1 %}
+
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page-1, view=view, folder=selected_folder or '') }}">
+        Previous
+    </a>
+
+    {% else %}
+
+    <span class="disabled">Previous</span>
+
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+
+        {% if p == page %}
+
+        <a class="active"
+           href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
+            {{ p }}
+        </a>
+
+        {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+
+        <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
+            {{ p }}
+        </a>
+
+        {% endif %}
+
+    {% endfor %}
+
+    {% if page < total_pages %}
+
+    <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page+1, view=view, folder=selected_folder or '') }}">
+        Next
+    </a>
+
+    {% else %}
+
+    <span class="disabled">Next</span>
+
+    {% endif %}
+
+</div>
+
+<p class="page-info">
+    Page {{ page }} of {{ total_pages }}
+</p>
+
 {% endif %}
-
-{% endfor %}
-
-{% if page < total_pages %}
-<a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page+1, view=view) }}">
-Next
-</a>
-{% else %}
-<span class="disabled">Next</span>
-{% endif %}
-
-</div><p class="page-info">
-Page {{ page }} of {{ total_pages }}
-</p>{% endif %}
 
 </div><footer>
-© VINAYAK PHOTOGRAPHY – The Wedding Storyteller
+    © VINAYAK PHOTOGRAPHY – The Wedding Storyteller
 </footer></body>
 </html>
