@@ -1,6 +1,11 @@
 {% extends 'base.html' %}
 {% block body %}
 
+{% set design = invitation.get('data', {}).get('design', {}) %}
+{% set couple = invitation.get('data', {}).get('couple', {}) %}
+{% set groom = couple.get('groom_first_name', []) | join(' ') %}
+{% set bride = couple.get('bride_first_name', []) | join(' ') %}
+
 <style>
 .designer-wrap{
     max-width:1100px;
@@ -36,7 +41,7 @@
     margin-bottom:7px;
     color:#51402e;
 }
-.field select{
+.field select,.field input[type=file]{
     width:100%;
     padding:11px;
     border:1px solid #d8c7a8;
@@ -70,6 +75,15 @@
 .orientation input{
     margin-right:5px;
 }
+.music-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.music-row input{
+    width:19px;
+    height:19px;
+}
 .save-btn{
     width:100%;
     padding:14px;
@@ -81,14 +95,14 @@
     font-weight:bold;
     cursor:pointer;
 }
-.music-row{
-    display:flex;
-    align-items:center;
-    gap:10px;
-}
-.music-row input{
-    width:19px;
-    height:19px;
+.photo-preview{
+    width:130px;
+    height:130px;
+    object-fit:cover;
+    border-radius:12px;
+    border:2px solid #d8c7a8;
+    display:block;
+    margin-top:10px;
 }
 .preview-stage{
     min-height:420px;
@@ -111,7 +125,7 @@
     align-items:center;
     justify-content:center;
     text-align:center;
-    padding:20px;
+    padding:15px;
     transition:all .25s;
     overflow:hidden;
 }
@@ -121,24 +135,33 @@
 .preview-small{
     font-size:12px;
     letter-spacing:3px;
-    margin-bottom:18px;
+    margin-bottom:10px;
+}
+.preview-photo{
+    width:100px;
+    height:100px;
+    object-fit:cover;
+    border-radius:50%;
+    border:3px solid #966c30;
+    margin:8px auto;
+    display:none;
 }
 .preview-names{
     font-family:Georgia,serif;
-    font-size:27px;
+    font-size:25px;
     font-weight:bold;
-    margin:15px 0;
+    margin:10px 0;
     line-height:1.3;
+    overflow-wrap:anywhere;
 }
 .preview-divider{
     width:65%;
     height:1px;
-    margin:15px auto;
-    background:currentColor;
+    margin:12px auto;
 }
 .preview-date{
     font-size:13px;
-    margin-top:15px;
+    margin-top:10px;
 }
 .preview-note{
     color:#777;
@@ -151,9 +174,7 @@
         grid-template-columns:1fr;
     }
 }
-</style>{% set design = invitation.get('data', {}).get('design', {}) %}
-
-<div class="designer-wrap"><h2 class="designer-title">🎨 Invitation Design Studio</h2>
+</style><div class="designer-wrap"><h2 class="designer-title">🎨 Invitation Design Studio</h2>
 
 <div class="designer-grid">
 
@@ -161,25 +182,29 @@
 
         <h3>Design Settings</h3>
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
 
             <div class="field">
                 <label>Video Format</label>
 
                 <div class="orientation">
+
                     <label>
-                        <input type="radio" name="orientation"
+                        <input type="radio"
+                               name="orientation"
                                value="vertical"
                                {% if design.get('orientation') == 'vertical' %}checked{% endif %}>
                         Vertical 9:16
                     </label>
 
                     <label>
-                        <input type="radio" name="orientation"
+                        <input type="radio"
+                               name="orientation"
                                value="horizontal"
                                {% if design.get('orientation', 'horizontal') == 'horizontal' %}checked{% endif %}>
                         Horizontal 16:9
                     </label>
+
                 </div>
             </div>
 
@@ -187,11 +212,27 @@
                 <label>Invitation Theme</label>
 
                 <select name="template" id="theme">
-                    <option value="royal_gold" {% if design.get('template') == 'royal_gold' %}selected{% endif %}>Royal Gold</option>
-                    <option value="traditional" {% if design.get('template') == 'traditional' %}selected{% endif %}>Traditional Indian</option>
-                    <option value="floral" {% if design.get('template') == 'floral' %}selected{% endif %}>Floral</option>
-                    <option value="luxury_maroon" {% if design.get('template') == 'luxury_maroon' %}selected{% endif %}>Luxury Maroon</option>
-                    <option value="minimal_ivory" {% if design.get('template') == 'minimal_ivory' %}selected{% endif %}>Minimal Ivory</option>
+
+                    <option value="royal_gold" {% if design.get('template') == 'royal_gold' %}selected{% endif %}>
+                        Royal Gold
+                    </option>
+
+                    <option value="traditional" {% if design.get('template') == 'traditional' %}selected{% endif %}>
+                        Traditional Indian
+                    </option>
+
+                    <option value="floral" {% if design.get('template') == 'floral' %}selected{% endif %}>
+                        Floral
+                    </option>
+
+                    <option value="luxury_maroon" {% if design.get('template') == 'luxury_maroon' %}selected{% endif %}>
+                        Luxury Maroon
+                    </option>
+
+                    <option value="minimal_ivory" {% if design.get('template') == 'minimal_ivory' %}selected{% endif %}>
+                        Minimal Ivory
+                    </option>
+
                 </select>
             </div>
 
@@ -199,7 +240,9 @@
 
                 <div class="field">
                     <label>Background Color</label>
-                    <input class="color-input" type="color"
+
+                    <input class="color-input"
+                           type="color"
                            name="background_color"
                            id="backgroundColor"
                            value="{{ design.get('background_color', '#faf6ed') }}">
@@ -207,7 +250,9 @@
 
                 <div class="field">
                     <label>Text Color</label>
-                    <input class="color-input" type="color"
+
+                    <input class="color-input"
+                           type="color"
                            name="text_color"
                            id="textColor"
                            value="{{ design.get('text_color', '#413123') }}">
@@ -215,7 +260,9 @@
 
                 <div class="field">
                     <label>Accent Color</label>
-                    <input class="color-input" type="color"
+
+                    <input class="color-input"
+                           type="color"
                            name="accent_color"
                            id="accentColor"
                            value="{{ design.get('accent_color', '#966c30') }}">
@@ -224,15 +271,57 @@
             </div>
 
             <div class="field">
+
+                <label>Couple Photo</label>
+
+                <input
+                    type="file"
+                    name="couple_photo"
+                    id="couplePhoto"
+                    accept="image/jpeg,image/png,image/webp"
+                >
+
+                {% if design.get('couple_photo_url') %}
+
+                    <img
+                        id="uploadedPhoto"
+                        class="photo-preview"
+                        src="{{ design.get('couple_photo_url') }}"
+                        alt="Couple Photo"
+                    >
+
+                    <p>Current Couple Photo</p>
+
+                {% else %}
+
+                    <img
+                        id="uploadedPhoto"
+                        class="photo-preview"
+                        style="display:none;"
+                        alt="Couple Photo"
+                    >
+
+                {% endif %}
+
+            </div>
+
+            <div class="field">
+
                 <label>Wedding Music</label>
 
                 <div class="music-row">
-                    <input type="checkbox"
-                           name="music_enabled"
-                           value="yes"
-                           {% if design.get('music_enabled', True) %}checked{% endif %}>
+
+                    <input
+                        type="checkbox"
+                        name="music_enabled"
+                        id="musicEnabled"
+                        {% if design.get('music_enabled', True) %}checked{% endif %}
+                    >
+
                     <span>Enable Background Music</span>
+
                 </div>
+
             </div>
 
             <button class="save-btn" type="submit">
@@ -253,17 +342,31 @@
 
                 <div class="invite-content">
 
-                    <div class="preview-small">
+                    <div class="preview-small" id="previewHeading">
                         WEDDING INVITATION
                     </div>
 
-                    <div style="font-size:25px;">❀</div>
+                    <img
+                        id="previewPhoto"
+                        class="preview-photo"
+                        {% if design.get('couple_photo_url') %}
+                        src="{{ design.get('couple_photo_url') }}"
+                        style="display:block;"
+                        {% endif %}
+                        alt="Couple"
+                    >
 
-                    <div class="preview-names">
-                        Groom<br>&<br>Bride
+                    <div class="preview-names" id="previewNames">
+                        {{ groom or 'Groom' }}
+                        <br>&
+                        <br>
+                        {{ bride or 'Bride' }}
                     </div>
 
-                    <div class="preview-divider"></div>
+                    <div class="preview-divider"
+                         id="previewDivider"
+                         style="background:{{ design.get('accent_color', '#966c30') }};">
+                    </div>
 
                     <div>YOU ARE INVITED</div>
 
@@ -271,7 +374,9 @@
                         SAVE THE DATE
                     </div>
 
-                    <div style="font-size:24px;margin-top:15px;">❦</div>
+                    <div style="font-size:24px;margin-top:10px;">
+                        ❦
+                    </div>
 
                 </div>
 
@@ -280,7 +385,7 @@
         </div>
 
         <p class="preview-note">
-            यह Design Preview है। Final MP4 Video अलग से Generate होगा।
+            Design Preview — Final MP4 Video alag se Generate hoga.
         </p>
 
     </div>
@@ -288,11 +393,16 @@
 </div>
 
 </div><script>
+
 const preview = document.getElementById("invitePreview");
 const bg = document.getElementById("backgroundColor");
 const txt = document.getElementById("textColor");
 const accent = document.getElementById("accentColor");
 const theme = document.getElementById("theme");
+
+const photoInput = document.getElementById("couplePhoto");
+const uploadedPhoto = document.getElementById("uploadedPhoto");
+const previewPhoto = document.getElementById("previewPhoto");
 
 function updatePreview(){
 
@@ -300,44 +410,94 @@ function updatePreview(){
     preview.style.color = txt.value;
     preview.style.borderColor = accent.value;
 
-    const divider = preview.querySelector(".preview-divider");
-    divider.style.background = accent.value;
+    document.getElementById("previewDivider").style.background =
+        accent.value;
 
     const selected = document.querySelector(
         'input[name="orientation"]:checked'
     );
 
     if(selected && selected.value === "vertical"){
+
         preview.style.aspectRatio = "9/16";
         preview.style.maxWidth = "230px";
+
     }else{
+
         preview.style.aspectRatio = "16/9";
         preview.style.maxWidth = "340px";
+
     }
 
     preview.style.borderStyle =
         theme.value === "minimal_ivory" ? "solid" : "double";
 
+    const heading = document.getElementById("previewHeading");
+
     if(theme.value === "floral"){
-        preview.querySelector(".preview-small").innerText =
-            "A BEAUTIFUL CELEBRATION";
-    }else if(theme.value === "luxury_maroon"){
-        preview.querySelector(".preview-small").innerText =
-            "ROYAL WEDDING INVITATION";
-    }else{
-        preview.querySelector(".preview-small").innerText =
-            "WEDDING INVITATION";
+        heading.innerText = "A BEAUTIFUL CELEBRATION";
     }
+    else if(theme.value === "luxury_maroon"){
+        heading.innerText = "ROYAL WEDDING INVITATION";
+    }
+    else if(theme.value === "traditional"){
+        heading.innerText = "॥ शुभ विवाह ॥";
+    }
+    else{
+        heading.innerText = "WEDDING INVITATION";
+    }
+
 }
+
+photoInput.addEventListener("change", function(){
+
+    const file = this.files[0];
+
+    if(!file){
+        return;
+    }
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if(!allowedTypes.includes(file.type)){
+        alert("Please select JPG, PNG or WEBP photo.");
+        this.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(event){
+
+        uploadedPhoto.src = event.target.result;
+        uploadedPhoto.style.display = "block";
+
+        previewPhoto.src = event.target.result;
+        previewPhoto.style.display = "block";
+
+    };
+
+    reader.readAsDataURL(file);
+
+});
 
 bg.addEventListener("input", updatePreview);
 txt.addEventListener("input", updatePreview);
 accent.addEventListener("input", updatePreview);
 theme.addEventListener("change", updatePreview);
 
-document.querySelectorAll('input[name="orientation"]').forEach(item=>{
+document.querySelectorAll(
+    'input[name="orientation"]'
+).forEach(function(item){
+
     item.addEventListener("change", updatePreview);
+
 });
 
 updatePreview();
+
 </script>{% endblock %}
