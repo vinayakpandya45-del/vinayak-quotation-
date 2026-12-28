@@ -157,8 +157,6 @@ def invitation_step(invitation_id, step):
 
             if request.form.get("publish") == "yes":
 
-                # Generate the MP4 before publishing.
-
                 try:
 
                     video = generate_invitation_video(
@@ -175,7 +173,9 @@ def invitation_step(invitation_id, step):
                         datetime.utcnow().isoformat()
                     )
 
-                    flash("Invitation video created successfully!")
+                    flash(
+                        "Invitation video created successfully!"
+                    )
 
                 except Exception:
 
