@@ -50,7 +50,7 @@ THEMES = {
 }
 }
 
----------------- DATA HELPERS ----------------
+# ---------------- DATA HELPERS ----------------
 
 def get_value(data, key, default=""):
 if not isinstance(data, dict):
@@ -146,7 +146,7 @@ for line in lines:
 
 return y
 
----------------- COUPLE PHOTO ----------------
+# ---------------- COUPLE PHOTO ----------------
 
 def download_photo(url, destination):
 if not url:
@@ -173,7 +173,7 @@ except Exception:
     logging.exception("COUPLE PHOTO DOWNLOAD FAILED")
     return False
 
----------------- CREATE VIDEO SLIDE ----------------
+#---------------- CREATE VIDEO SLIDE ----------------
 
 def create_slide(lines, width, height, theme, photo_path=None):
 image = Image.new(
@@ -285,7 +285,7 @@ draw_center(
 
 return image
 
----------------- PREPARE SLIDES ----------------
+#---------------- PREPARE SLIDES ----------------
 
 def make_slides(data, design):
 couple = data.get("couple", {})
@@ -382,7 +382,7 @@ slides.append([
 
 return slides
 
----------------- VIDEO ENCODING ----------------
+#---------------- VIDEO ENCODING ----------------
 
 def encode_video(slides, output_path, width, height, theme, photo_path):
 container = av.open(output_path, mode="w")
@@ -436,7 +436,7 @@ try:
 finally:
     container.close()
 
----------------- ADD BACKGROUND MUSIC ----------------
+#---------------- ADD BACKGROUND MUSIC ----------------
 
 def add_music(video_path, music_path, duration):
 if not os.path.isfile(music_path):
@@ -494,7 +494,7 @@ except Exception:
 
     return False
 
----------------- MAIN VIDEO GENERATOR ----------------
+#---------------- MAIN VIDEO GENERATOR ----------------
 
 def generate_invitation_video(invitation):
 cloudinary.config(secure=True)
