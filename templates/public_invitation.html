@@ -3,125 +3,168 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wedding Invitation</title><style>
-* {
-    box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    font-family:Georgia,serif;
+    background:#f8f1e8;
+    color:#4b342b;
 }
 
-body {
-    margin: 0;
-    font-family: Georgia, serif;
-    background: #f8f1e8;
-    color: #4b342b;
+.invitation{
+    max-width:850px;
+    margin:25px auto;
+    padding:25px;
 }
 
-.invitation {
-    max-width: 850px;
-    margin: 25px auto;
-    padding: 25px;
+.card{
+    background:#fffdf8;
+    border:2px solid #c7a46a;
+    padding:35px 22px;
+    text-align:center;
+    box-shadow:0 5px 25px rgba(0,0,0,.08);
 }
 
-.card {
-    background: #fffdf8;
-    border: 2px solid #c7a46a;
-    padding: 35px 22px;
-    text-align: center;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+.top-text{
+    color:#a17a3e;
+    letter-spacing:3px;
+    font-size:13px;
+    text-transform:uppercase;
 }
 
-.top-text {
-    color: #a17a3e;
-    letter-spacing: 3px;
-    font-size: 13px;
-    text-transform: uppercase;
+h1{
+    font-size:42px;
+    color:#9b633d;
+    margin:22px 0 10px;
+    font-weight:normal;
 }
 
-h1 {
-    font-size: 42px;
-    color: #9b633d;
-    margin: 22px 0 10px;
-    font-weight: normal;
+.ampersand{
+    font-size:35px;
+    color:#c49a55;
+    margin:10px;
 }
 
-.ampersand {
-    font-size: 35px;
-    color: #c49a55;
-    margin: 10px;
+.section{
+    padding:25px 10px;
+    border-bottom:1px solid #eadcc5;
 }
 
-.section {
-    padding: 25px 10px;
-    border-bottom: 1px solid #eadcc5;
+.section:last-child{border-bottom:none}
+
+.section h2{
+    color:#a17a3e;
+    font-size:23px;
+    font-weight:normal;
+    margin-bottom:18px;
 }
 
-.section:last-child {
-    border-bottom: none;
+.detail{
+    font-size:16px;
+    line-height:1.9;
+    color:#665044;
 }
 
-.section h2 {
-    color: #a17a3e;
-    font-size: 23px;
-    font-weight: normal;
-    margin-bottom: 18px;
+.event-card{
+    background:#faf4e9;
+    border:1px solid #ead9bd;
+    padding:18px;
+    margin:12px auto;
+    max-width:550px;
+    border-radius:8px;
 }
 
-.detail {
-    font-size: 16px;
-    line-height: 1.9;
-    color: #665044;
+.event-card h3{
+    color:#9b633d;
+    margin:0 0 10px;
+    font-size:21px;
 }
 
-.event-card {
-    background: #faf4e9;
-    border: 1px solid #ead9bd;
-    padding: 18px;
-    margin: 12px auto;
-    max-width: 550px;
-    border-radius: 8px;
+.story-text{
+    white-space:pre-line;
+    line-height:1.9;
+    max-width:650px;
+    margin:auto;
 }
 
-.event-card h3 {
-    color: #9b633d;
-    margin: 0 0 10px;
-    font-size: 21px;
+.family-list{
+    line-height:2;
+    font-size:16px;
 }
 
-.story-text {
-    white-space: pre-line;
-    line-height: 1.9;
-    max-width: 650px;
-    margin: auto;
+.hashtag{
+    color:#a17a3e;
+    font-size:20px;
+    margin-top:20px;
 }
 
-.family-list {
-    line-height: 2;
-    font-size: 16px;
+.footer{
+    margin-top:25px;
+    color:#a17a3e;
+    font-size:14px;
 }
 
-.hashtag {
-    color: #a17a3e;
-    font-size: 20px;
-    margin-top: 20px;
+/* RSVP FORM */
+
+.rsvp-box{
+    max-width:500px;
+    margin:20px auto;
+    text-align:left;
 }
 
-.footer {
-    margin-top: 25px;
-    color: #a17a3e;
-    font-size: 14px;
+.rsvp-box label{
+    display:block;
+    margin:14px 0 6px;
+    font-size:15px;
 }
 
-@media(max-width:600px) {
-    .invitation {
-        margin: 10px;
-        padding: 5px;
-    }
+.rsvp-box input,
+.rsvp-box select,
+.rsvp-box textarea{
+    width:100%;
+    padding:13px;
+    border:1px solid #d9c5a5;
+    border-radius:7px;
+    font-size:15px;
+    background:#fff;
+}
 
-    .card {
-        padding: 25px 12px;
-    }
+.rsvp-box textarea{
+    min-height:90px;
+    resize:vertical;
+}
 
-    h1 {
-        font-size: 32px;
-    }
+.rsvp-box button{
+    width:100%;
+    margin-top:20px;
+    padding:14px;
+    background:#9b633d;
+    color:white;
+    border:0;
+    border-radius:7px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.rsvp-box button:hover{
+    background:#75472d;
+}
+
+.flash-message{
+    max-width:500px;
+    margin:15px auto;
+    padding:12px;
+    border-radius:7px;
+    background:#e8f5e9;
+    color:#256029;
+    text-align:center;
+}
+
+@media(max-width:600px){
+    .invitation{margin:10px;padding:5px}
+    .card{padding:25px 12px}
+    h1{font-size:32px}
 }
 </style></head><body>{% set couple = invitation.data.get('couple', {}) %}
 {% set wedding = invitation.data.get('wedding', {}) %}
@@ -142,25 +185,19 @@ h1 {
 {% set bride = (field(couple, 'bride_first_name') ~ ' ' ~ field(couple, 'bride_last_name'))|trim %}
 
 <div class="invitation">
-<div class="card"><div class="top-text">
-    Wedding Invitation
-</div>
+<div class="card"><div class="top-text">Wedding Invitation</div>
 
 <div class="section">
-    <p class="detail">
-        With the blessings of our families
-    </p>
+    <p class="detail">With the blessings of our families</p>
 
     <h1>{{ groom or 'Groom' }}</h1>
-
     <div class="ampersand">&</div>
-
     <h1>{{ bride or 'Bride' }}</h1>
 
     {% if field(couple, 'hashtag') %}
-        <div class="hashtag">
-            {{ field(couple, 'hashtag') }}
-        </div>
+    <div class="hashtag">
+        {{ field(couple, 'hashtag') }}
+    </div>
     {% endif %}
 </div>
 
@@ -191,29 +228,27 @@ h1 {
 
     <div class="detail">
         {% if field(wedding, 'wedding_date') %}
-            <p>📅 {{ field(wedding, 'wedding_date') }}</p>
+        <p>📅 {{ field(wedding, 'wedding_date') }}</p>
         {% endif %}
 
         {% if field(wedding, 'wedding_time') %}
-            <p>🕒 {{ field(wedding, 'wedding_time') }}</p>
+        <p>🕒 {{ field(wedding, 'wedding_time') }}</p>
         {% endif %}
 
         {% if field(wedding, 'venue') %}
-            <p>📍 {{ field(wedding, 'venue') }}</p>
+        <p>📍 {{ field(wedding, 'venue') }}</p>
         {% endif %}
 
         {% if field(wedding, 'address') %}
-            <p>{{ field(wedding, 'address') }}</p>
+        <p>{{ field(wedding, 'address') }}</p>
         {% endif %}
 
         {% if field(wedding, 'map_link') %}
-            <p>
-                <a href="{{ field(wedding, 'map_link') }}"
-                   target="_blank"
-                   rel="noopener">
-                    View Location on Map
-                </a>
-            </p>
+        <p>
+            <a href="{{ field(wedding, 'map_link') }}" target="_blank" rel="noopener">
+                View Location on Map
+            </a>
+        </p>
         {% endif %}
     </div>
 </div>
@@ -233,15 +268,15 @@ h1 {
             <h3>{{ name }}</h3>
 
             {% if event_dates|length > loop.index0 %}
-                <p>📅 {{ event_dates[loop.index0] }}</p>
+            <p>📅 {{ event_dates[loop.index0] }}</p>
             {% endif %}
 
             {% if event_times|length > loop.index0 %}
-                <p>🕒 {{ event_times[loop.index0] }}</p>
+            <p>🕒 {{ event_times[loop.index0] }}</p>
             {% endif %}
 
             {% if event_venues|length > loop.index0 %}
-                <p>📍 {{ event_venues[loop.index0] }}</p>
+            <p>📍 {{ event_venues[loop.index0] }}</p>
             {% endif %}
         </div>
         {% endif %}
@@ -252,9 +287,7 @@ h1 {
 {% if field(story, 'story_text') %}
 <div class="section">
     <h2>Our Story</h2>
-    <div class="story-text">
-        {{ field(story, 'story_text') }}
-    </div>
+    <div class="story-text">{{ field(story, 'story_text') }}</div>
 </div>
 {% endif %}
 
@@ -268,16 +301,78 @@ h1 {
                 {% if values is sequence and values is not string %}
                     {% for value in values %}
                         {% if value %}
-                            <p>{{ value }}</p>
+                        <p>{{ value }}</p>
                         {% endif %}
                     {% endfor %}
                 {% elif values %}
-                    <p>{{ values }}</p>
+                <p>{{ values }}</p>
                 {% endif %}
             {% endif %}
         {% endfor %}
     </div>
 </div>
+{% endif %}
+
+<!-- RSVP FORM -->
+
+{% if invitation.rsvp_enabled %}
+
+<div class="section">
+    <h2>RSVP</h2>
+
+    <p class="detail">
+        Kindly confirm your presence.
+        We look forward to celebrating with you!
+    </p>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+        <div class="flash-message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form class="rsvp-box"
+          method="POST"
+          action="{{ url_for('invitations.invitation_rsvp', token=invitation.token) }}">
+
+        <label>Your Full Name *</label>
+        <input type="text"
+               name="guest_name"
+               maxlength="100"
+               required
+               placeholder="Enter your name">
+
+        <label>Mobile Number</label>
+        <input type="tel"
+               name="guest_phone"
+               maxlength="30"
+               placeholder="Enter mobile number">
+
+        <label>Will you attend? *</label>
+        <select name="attendance" required>
+            <option value="">Select your response</option>
+            <option value="yes">Yes, I'll be there</option>
+            <option value="no">Sorry, I can't attend</option>
+            <option value="maybe">Maybe</option>
+        </select>
+
+        <label>Number of Guests</label>
+        <input type="number"
+               name="guests"
+               min="1"
+               max="20"
+               value="1">
+
+        <label>Message (Optional)</label>
+        <textarea name="message"
+                  maxlength="1000"
+                  placeholder="Write your wishes..."></textarea>
+
+        <button type="submit">Submit RSVP</button>
+
+    </form>
+</div>
+
 {% endif %}
 
 <div class="footer">
