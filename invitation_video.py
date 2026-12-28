@@ -21,7 +21,7 @@ MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
 FPS = 12
 SLIDE_DURATION = 3
 
-$---------------- WEDDING THEMES ----------------
+#---------------- WEDDING THEMES ----------------
 
 THEMES = {
 "royal_gold": {
