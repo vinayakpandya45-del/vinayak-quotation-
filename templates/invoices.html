@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoices | VINAYAK PHOTOGRAPHY</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f6f4f0;
+    color: #302820;
+}
+
+.header {
+    background: #30251d;
+    color: white;
+    padding: 22px;
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.header p {
+    margin: 7px 0 0;
+    color: #d7c5a5;
+    font-size: 13px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 22px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.btn {
+    display: inline-block;
+    padding: 12px 18px;
+    background: #9c753c;
+    color: white;
+    text-decoration: none;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn:hover {
+    background: #79582c;
+}
+
+.btn-dark {
+    background: #30251d;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+}
+
+.card p {
+    color: #82766a;
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 23px;
+}
+
+.gold {
+    color: #9c753c;
+}
+
+.green {
+    color: #218653;
+}
+
+.red {
+    color: #c14c43;
+}
+
+.table-box {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.table-box h3 {
+    margin-top: 0;
+    margin-bottom: 18px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 700px;
+}
+
+th {
+    background: #f5f0e8;
+    text-align: left;
+    padding: 14px;
+    font-size: 13px;
+    color: #705b42;
+}
+
+td {
+    padding: 14px;
+    border-bottom: 1px solid #eee9e2;
+    font-size: 14px;
+}
+
+.status {
+    display: inline-block;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: #fff0df;
+    color: #a16c2c;
+}
+
+.status-paid {
+    background: #e4f6eb;
+    color: #218653;
+}
+
+.view-btn {
+    color: #9c753c;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.empty {
+    text-align: center;
+    padding: 45px 15px;
+    color: #82766a;
+}
+
+@media(max-width: 750px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .container {
+        padding: 14px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    .card h2 {
+        font-size: 19px;
+    }
+}
+
+@media(max-width: 380px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>VINAYAK PHOTOGRAPHY</h2>
+    <p>Professional Invoice Management</p>
+</div>
+
+<div class="container">
+
+    <div class="topbar">
+        <div>
+            <h2 style="margin:0;">Invoice Dashboard</h2>
+            <p style="color:#82766a;margin:7px 0 0;">
+                Manage your invoices and payments
+            </p>
+        </div>
+
+        <div>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-dark">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('invoice_new') }}" class="btn">
+                + Create Invoice
+            </a>
+        </div>
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+            <p>Total Invoices</p>
+            <h2>{{ total_invoices }}</h2>
+        </div>
+
+        <div class="card">
+            <p>Total Revenue</p>
+            <h2 class="gold">
+                ₹{{ "%.2f"|format(total_revenue) }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>Amount Received</p>
+            <h2 class="green">
+                ₹{{ "%.2f"|format(total_paid) }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>Pending Payments</p>
+            <h2 class="red">
+                ₹{{ "%.2f"|format(total_pending) }}
+            </h2>
+        </div>
+
+    </div>
+
+    <div class="table-box">
+
+        <h3>All Invoices</h3>
+
+        {% if invoices %}
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Invoice No.</th>
+                    <th>Client</th>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+            {% for invoice in invoices %}
+
+                <tr>
+
+                    <td>
+                        <strong>{{ invoice.number }}</strong>
+                    </td>
+
+                    <td>{{ invoice.client }}</td>
+
+                    <td>{{ invoice.event or "-" }}</td>
+
+                    <td>
+                        {{ invoice.created[:10] if invoice.created else "-" }}
+                    </td>
+
+                    <td>
+                        ₹{{ "%.2f"|format(invoice.total|float) }}
+                    </td>
+
+                    <td class="green">
+                        ₹{{ "%.2f"|format(invoice.paid|default(invoice.advance, true)|float) }}
+                    </td>
+
+                    <td class="red">
+                        ₹{{ "%.2f"|format(invoice.balance|float) }}
+                    </td>
+
+                    <td>
+                        {% if invoice.status == "Paid" %}
+                            <span class="status status-paid">Paid</span>
+                        {% else %}
+                            <span class="status">Unpaid</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a
+                            href="{{ url_for('invoice_view', invoice_id=invoice.id) }}"
+                            class="view-btn"
+                        >
+                            View Invoice
+                        </a>
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        {% else %}
+
+        <div class="empty">
+
+            <h3>No invoices created yet</h3>
+
+            <p>Your invoices will appear here.</p>
+
+            <a href="{{ url_for('invoice_new') }}" class="btn">
+                Create Your First Invoice
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
