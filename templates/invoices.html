@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Invoice | VINAYAK PHOTOGRAPHY</title>
+<title>Invoice Management | VINAYAK PHOTOGRAPHY</title>
 
 <style>
 * {
@@ -14,276 +14,221 @@
 body {
     margin: 0;
     padding: 25px;
-    background: #eeeae4;
+    background: #f5f2ed;
     font-family: Arial, sans-serif;
     color: #302820;
 }
 
 .container {
-    max-width: 950px;
+    max-width: 1250px;
     margin: auto;
-}
-
-.invoice {
-    background: #fff;
-    padding: 45px;
-    border: 1px solid #e4ddd2;
-    box-shadow: 0 5px 25px rgba(0,0,0,0.07);
 }
 
 .header {
     display: flex;
     justify-content: space-between;
-    gap: 20px;
-    border-bottom: 2px solid #a47b43;
-    padding-bottom: 25px;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
 }
 
-.brand h1 {
-    margin: 0;
-    font-size: 27px;
-    letter-spacing: 2px;
-    color: #8a6334;
-}
-
-.brand p {
-    margin: 7px 0;
-    color: #777;
+.brand {
     font-size: 13px;
-}
-
-.invoice-title {
-    text-align: right;
-}
-
-.invoice-title h2 {
-    margin: 0;
-    font-size: 30px;
-    color: #a47b43;
     letter-spacing: 3px;
+    color: #9a7846;
+    font-weight: bold;
 }
 
-.invoice-title p {
-    margin: 8px 0;
-    font-size: 13px;
+.header h1 {
+    margin: 8px 0 0;
+    font-size: 28px;
 }
 
-.info {
+.new-btn {
+    display: inline-block;
+    background: #927044;
+    color: white;
+    text-decoration: none;
+    padding: 13px 20px;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+.new-btn:hover {
+    background: #72532f;
+}
+
+.stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
-    margin: 30px 0;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
 }
 
-.info-box h3 {
-    color: #a47b43;
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+    border: 1px solid #eee7dc;
+}
+
+.stat-card p {
+    margin: 0 0 12px;
+    color: #82786b;
     font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 12px;
 }
 
-.info-box p {
-    margin: 7px 0;
-    font-size: 14px;
-    line-height: 1.5;
+.stat-card h2 {
+    margin: 0;
+    font-size: 23px;
+    color: #4c3927;
+}
+
+.section {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+    border: 1px solid #eee7dc;
 }
 
 .section-title {
-    margin: 30px 0 12px;
-    font-size: 16px;
-    color: #8a6334;
+    font-size: 20px;
+    margin: 0 0 20px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 12px;
+    min-width: 850px;
 }
 
 th {
-    background: #8a6334;
-    color: white;
-    padding: 13px 8px;
+    background: #f7f3ed;
+    color: #76644f;
     font-size: 12px;
     text-align: left;
+    padding: 14px 12px;
+    white-space: nowrap;
 }
 
 td {
-    padding: 13px 8px;
-    border-bottom: 1px solid #eee6dc;
+    padding: 15px 12px;
+    border-bottom: 1px solid #eee9e1;
     font-size: 13px;
+    vertical-align: middle;
 }
 
-tr:nth-child(even) {
-    background: #faf8f5;
-}
-
-.right {
-    text-align: right;
-}
-
-.center {
-    text-align: center;
-}
-
-.summary {
-    width: 340px;
-    max-width: 100%;
-    margin: 25px 0 0 auto;
-}
-
-.summary-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 9px 0;
-    border-bottom: 1px solid #eee6dc;
-    font-size: 14px;
-}
-
-.summary-row.total {
-    font-size: 19px;
-    font-weight: bold;
-    color: #8a6334;
-    border-top: 2px solid #a47b43;
-    margin-top: 5px;
-    padding-top: 14px;
-}
-
-.summary-row.balance {
-    font-size: 17px;
-    font-weight: bold;
-    color: #a33b2c;
-}
-
-.footer {
-    margin-top: 45px;
-    padding-top: 20px;
-    border-top: 1px solid #ddd;
-    text-align: center;
-    color: #777;
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.actions {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 25px 0;
-}
-
-.btn {
-    display: inline-block;
-    border: none;
-    padding: 12px 18px;
-    background: #8a6334;
-    color: white;
-    text-decoration: none;
-    border-radius: 5px;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.btn:hover {
-    background: #654622;
-}
-
-.btn.green {
-    background: #168b50;
-}
-
-.btn.dark {
-    background: #333;
-}
-
-.payment-box {
-    background: white;
-    padding: 25px;
-    margin-top: 25px;
-    border: 1px solid #e4ddd2;
-}
-
-.payment-box h3 {
-    margin-top: 0;
-    color: #8a6334;
-}
-
-.payment-box form {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.payment-box input {
-    flex: 1;
-    min-width: 150px;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
+td strong {
+    color: #493725;
 }
 
 .status {
     display: inline-block;
-    padding: 6px 12px;
+    padding: 6px 11px;
     border-radius: 20px;
-    background: #eee8dc;
-    color: #79582f;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
 }
 
-@media(max-width:650px) {
-    body {
-        padding: 10px;
-    }
+.paid {
+    background: #e4f5e9;
+    color: #287b43;
+}
 
-    .invoice {
-        padding: 20px 14px;
-    }
+.pending {
+    background: #fff0d8;
+    color: #a36a15;
+}
 
-    .header {
-        flex-direction: column;
-    }
+.view-btn {
+    display: inline-block;
+    background: #4c4033;
+    color: white;
+    text-decoration: none;
+    padding: 8px 13px;
+    border-radius: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+}
 
-    .invoice-title {
-        text-align: left;
-    }
+.view-btn:hover {
+    background: #8d6b40;
+}
 
-    .info {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
+.public-btn {
+    display: inline-block;
+    margin-top: 6px;
+    color: #927044;
+    font-size: 11px;
+    text-decoration: none;
+}
 
-    table {
-        min-width: 650px;
-    }
+.empty {
+    text-align: center;
+    padding: 55px 15px;
+}
 
-    .table-wrap {
-        overflow-x: auto;
-    }
+.empty h2 {
+    font-size: 21px;
+    color: #5b4937;
+}
 
-    .summary {
-        width: 100%;
+.empty p {
+    color: #887d70;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.footer {
+    text-align: center;
+    color: #a09689;
+    font-size: 11px;
+    margin-top: 25px;
+    letter-spacing: 1px;
+}
+
+@media(max-width: 850px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 
-@media print {
+@media(max-width: 500px) {
     body {
-        padding: 0;
-        background: white;
+        padding: 14px;
     }
 
-    .invoice {
-        box-shadow: none;
-        border: none;
+    .header h1 {
+        font-size: 23px;
+    }
+
+    .new-btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .stats {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+
+    .stat-card h2 {
+        font-size: 18px;
+    }
+
+    .section {
         padding: 15px;
-    }
-
-    .actions,
-    .payment-box {
-        display: none !important;
     }
 }
 </style>
@@ -293,245 +238,165 @@ tr:nth-child(even) {
 
 <div class="container">
 
-<div class="invoice">
+    <div class="header">
+        <div>
+            <div class="brand">VINAYAK PHOTOGRAPHY</div>
+            <h1>Invoice Management</h1>
+        </div>
 
-<div class="header">
-
-    <div class="brand">
-        <h1>VINAYAK PHOTOGRAPHY</h1>
-        <p>Wedding Photography & Cinematography</p>
-        <p>Capturing Your Beautiful Moments</p>
+        <a href="{{ url_for('invoice_new') }}" class="new-btn">
+            + Create New Invoice
+        </a>
     </div>
 
-    <div class="invoice-title">
-        <h2>INVOICE</h2>
-        <p><strong>Invoice No:</strong> {{ invoice.number }}</p>
-        <p><strong>Date:</strong> {{ invoice.created }}</p>
-        <span class="status">{{ invoice.status|default('Pending') }}</span>
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Invoices</p>
+            <h2>{{ total_invoices }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Revenue</p>
+            <h2>₹{{ "{:,.2f}".format(total_revenue|float) }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Paid</p>
+            <h2>₹{{ "{:,.2f}".format(total_paid|float) }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Pending Payments</p>
+            <h2>₹{{ "{:,.2f}".format(total_pending|float) }}</h2>
+        </div>
+
     </div>
 
-</div>
+    <div class="section">
 
-<div class="info">
+        <h2 class="section-title">All Invoices</h2>
 
-    <div class="info-box">
-        <h3>Bill To</h3>
+        {% if invoices %}
 
-        <p><strong>{{ invoice.client }}</strong></p>
+        <div class="table-wrapper">
 
-        {% if invoice.mobile %}
-        <p>Mobile: {{ invoice.mobile }}</p>
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Invoice No.</th>
+                        <th>Client Name</th>
+                        <th>Event</th>
+                        <th>Date</th>
+                        <th>Total Amount</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for invoice in invoices %}
+
+                    {% set total = invoice.get('total', 0)|float %}
+                    {% set paid_amount = invoice.get('paid', invoice.get('advance', 0))|float %}
+                    {% set balance_amount = invoice.get('balance', 0)|float %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ invoice.get('number', 'N/A') }}</strong>
+                        </td>
+
+                        <td>
+                            {{ invoice.get('client', 'N/A') }}
+                        </td>
+
+                        <td>
+                            {{ invoice.get('event', 'N/A') }}
+                        </td>
+
+                        <td>
+                            {{ invoice.get('created', '')[:10] }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(total) }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(paid_amount) }}
+                        </td>
+
+                        <td>
+                            ₹{{ "{:,.2f}".format(balance_amount) }}
+                        </td>
+
+                        <td>
+                            {% if balance_amount <= 0 %}
+                                <span class="status paid">PAID</span>
+                            {% else %}
+                                <span class="status pending">PENDING</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a
+                                href="{{ url_for('invoice_view', invoice_id=invoice.get('id')) }}"
+                                class="view-btn">
+                                View Invoice
+                            </a>
+
+                            {% if invoice.get('share_token') %}
+                            <br>
+                            <a
+                                href="{{ url_for('public_invoice', token=invoice.get('share_token')) }}"
+                                target="_blank"
+                                class="public-btn">
+                                Public Invoice
+                            </a>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty">
+
+            <h2>No Invoices Found</h2>
+
+            <p>
+                अभी तक कोई Invoice नहीं बनाया गया है।
+                नया Invoice बनाने के लिए नीचे दिए गए बटन पर क्लिक करें।
+            </p>
+
+            <a href="{{ url_for('invoice_new') }}" class="new-btn">
+                + Create First Invoice
+            </a>
+
+        </div>
+
         {% endif %}
 
-        {% if invoice.email %}
-        <p>Email: {{ invoice.email }}</p>
-        {% endif %}
     </div>
 
-    <div class="info-box">
-        <h3>Event Details</h3>
-
-        {% if invoice.event %}
-        <p><strong>Event:</strong> {{ invoice.event }}</p>
-        {% endif %}
-
-        {% if invoice.venue %}
-        <p><strong>Venue:</strong> {{ invoice.venue }}</p>
-        {% endif %}
-
-        {% if invoice.dates %}
-        <p><strong>Dates:</strong> {{ invoice.dates }}</p>
-        {% endif %}
+    <div class="footer">
+        VINAYAK PHOTOGRAPHY · INVOICE MANAGEMENT
     </div>
 
 </div>
-
-<h3 class="section-title">Invoice Details</h3>
-
-<div class="table-wrap">
-<table>
-
-<thead>
-<tr>
-    <th>#</th>
-    <th>Description</th>
-    <th class="center">Qty</th>
-    <th class="center">Days</th>
-    <th class="right">Rate</th>
-    <th class="right">Amount</th>
-</tr>
-</thead>
-
-<tbody>
-
-{% for item in invoice.items %}
-
-{% set qty = item.qty|default(1)|int %}
-{% set days = item.days|default(1)|int %}
-{% set rate = item.rate|default(0)|float %}
-
-{% if item.amount is defined %}
-    {% set amount = item.amount|float %}
-{% elif item.pricing_type|default('fixed') == 'per_day' %}
-    {% set amount = qty * rate * days %}
-{% else %}
-    {% set amount = qty * rate %}
-{% endif %}
-
-<tr>
-    <td>{{ loop.index }}</td>
-
-    <td>
-        <strong>{{ item.name }}</strong>
-
-        {% if item.pricing_type|default('fixed') == 'per_day' %}
-        <br>
-        <small style="color:#888;">Per Day Service</small>
-        {% endif %}
-    </td>
-
-    <td class="center">{{ qty }}</td>
-
-    <td class="center">{{ days }}</td>
-
-    <td class="right">₹{{ "%.2f"|format(rate) }}</td>
-
-    <td class="right">
-        <strong>₹{{ "%.2f"|format(amount) }}</strong>
-    </td>
-</tr>
-
-{% endfor %}
-
-</tbody>
-</table>
-</div>
-
-<div class="summary">
-
-    <div class="summary-row">
-        <span>Subtotal</span>
-        <strong>₹{{ "%.2f"|format(invoice.subtotal|default(0)|float) }}</strong>
-    </div>
-
-    {% if invoice.discount|default(0)|float > 0 %}
-    <div class="summary-row">
-        <span>Discount</span>
-        <strong>- ₹{{ "%.2f"|format(invoice.discount|float) }}</strong>
-    </div>
-    {% endif %}
-
-    <div class="summary-row">
-        <span>GST ({{ invoice.gst_rate|default(0) }}%)</span>
-        <strong>₹{{ "%.2f"|format(invoice.gst|default(0)|float) }}</strong>
-    </div>
-
-    <div class="summary-row total">
-        <span>Grand Total</span>
-        <span>₹{{ "%.2f"|format(invoice.total|default(0)|float) }}</span>
-    </div>
-
-    <div class="summary-row">
-        <span>Paid Amount</span>
-        <strong>₹{{ "%.2f"|format(invoice.paid|default(invoice.advance, true)|default(0)|float) }}</strong>
-    </div>
-
-    <div class="summary-row balance">
-        <span>Balance Due</span>
-        <span>₹{{ "%.2f"|format(invoice.balance|default(0)|float) }}</span>
-    </div>
-
-</div>
-
-<div class="footer">
-
-    <strong>Thank You For Choosing VINAYAK PHOTOGRAPHY</strong>
-
-    <br>
-
-    We appreciate your trust in our services.
-
-    <br>
-
-    Every Moment Deserves To Be Beautifully Captured.
-
-</div>
-
-</div>
-
-<div class="actions">
-
-    {% if public %}
-    <a class="btn" href="{{ url_for('public_invoice_pdf', token=invoice.share_token) }}">
-        Download PDF
-    </a>
-    {% else %}
-    <a class="btn" href="{{ url_for('public_invoice_pdf', token=invoice.share_token) }}">
-        Download PDF
-    </a>
-    {% endif %}
-
-    <button class="btn dark" onclick="window.print()">
-        Print Invoice
-    </button>
-
-    <button class="btn green" onclick="shareInvoice()">
-        WhatsApp Share
-    </button>
-
-</div>
-
-{% if not public %}
-
-<div class="payment-box">
-
-    <h3>Update Payment</h3>
-
-    <form method="POST" action="{{ url_for('invoice_payment', invoice_id=invoice.id) }}">
-
-        <input
-            type="number"
-            name="paid"
-            min="0"
-            step="0.01"
-            placeholder="Enter total paid amount"
-            value="{{ invoice.paid|default(invoice.advance, true)|default(0) }}"
-            required
-        >
-
-        <button type="submit" class="btn">
-            Update Payment
-        </button>
-
-    </form>
-
-</div>
-
-{% endif %}
-
-</div>
-
-<script>
-function shareInvoice() {
-
-    const invoiceUrl = window.location.origin +
-        "{{ url_for('public_invoice', token=invoice.share_token) }}";
-
-    const message =
-        "Hello {{ invoice.client|e }},\n\n" +
-        "Your invoice from VINAYAK PHOTOGRAPHY is ready.\n\n" +
-        "Invoice No: {{ invoice.number|e }}\n" +
-        "Total Amount: ₹{{ invoice.total|default(0) }}\n" +
-        "Paid Amount: ₹{{ invoice.paid|default(invoice.advance, true)|default(0) }}\n" +
-        "Balance: ₹{{ invoice.balance|default(0) }}\n\n" +
-        "View Invoice:\n" + invoiceUrl;
-
-    const whatsappUrl =
-        "https://wa.me/?text=" + encodeURIComponent(message);
-
-    window.open(whatsappUrl, "_blank");
-}
-</script>
 
 </body>
 </html>
