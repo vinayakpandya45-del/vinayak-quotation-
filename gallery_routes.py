@@ -1,3 +1,4 @@
+
 import os
 import uuid
 import logging
@@ -10,8 +11,15 @@ import cloudinary
 import cloudinary.uploader
 
 from flask import (
-    Blueprint, render_template, request,
-    redirect, url_for, flash, abort
+    Blueprint,
+    render_template,
+    render_template_string,
+    request,
+    redirect,
+    url_for,
+    flash,
+    abort,
+    session
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -26,6 +34,8 @@ MAX_LOGO_SIZE = 5 * 1024 * 1024
 MAX_BATCH_PHOTOS = 5
 MAX_GALLERY_PHOTOS = 5000
 PHOTOS_PER_PAGE = 50
+
+INSTAGRAM_URL = "https://www.instagram.com/vinayak_photography_13/"
 
 POSITIONS = [
     "top_left", "top_center", "top_right",
@@ -57,6 +67,36 @@ def setup_gallery(load, save, login_required):
             None
         )
 
+    def find_gallery_by_token(db, token):
+        return next(
+            (
+                x for x in db.get("galleries", [])
+                if x.get("token") == token
+            ),
+            None
+        )
+
+    def has_gallery_access(token):
+        allowed = session.get("gallery_access_tokens", [])
+
+        if not isinstance(allowed, list):
+            allowed = []
+
+        return token in allowed
+
+    def grant_gallery_access(token):
+        allowed = session.get("gallery_access_tokens", [])
+
+        if not isinstance(allowed, list):
+            allowed = []
+
+        if token not in allowed:
+            allowed.append(token)
+
+        # Keep session cookie reasonably small.
+        session["gallery_access_tokens"] = allowed[-50:]
+        session.modified = True
+
     def get_folder_names(gallery):
         names = []
 
@@ -79,6 +119,240 @@ def setup_gallery(load, save, login_required):
             return None
 
         return name
+
+    # ---------------- INSTAGRAM GATE ----------------
+
+    FOLLOW_PAGE = """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1">
+
+        <title>Unlock Gallery | VINAYAK PHOTOGRAPHY</title>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background:
+                    radial-gradient(
+                        circle at top,
+                        #493523,
+                        #17120f 65%
+                    );
+                color: #fff;
+                font-family: Arial, sans-serif;
+            }
+
+            .card {
+                width: 100%;
+                max-width: 420px;
+                padding: 35px 25px;
+                text-align: center;
+                background: #211a16;
+                border: 1px solid #80613c;
+                border-radius: 22px;
+                box-shadow: 0 20px 60px #0008;
+            }
+
+            .logo {
+                width: 75px;
+                height: 75px;
+                margin: 0 auto 18px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: #b38b55;
+                color: #211a16;
+                font-size: 34px;
+                font-weight: bold;
+            }
+
+            h1 {
+                margin: 0 0 10px;
+                font-size: 25px;
+            }
+
+            .brand {
+                color: #c9a675;
+                font-size: 13px;
+                letter-spacing: 2px;
+                margin-bottom: 25px;
+            }
+
+            .event {
+                color: #e8d5bc;
+                font-size: 18px;
+                margin-bottom: 10px;
+            }
+
+            .description {
+                color: #c1b5aa;
+                font-size: 14px;
+                line-height: 1.7;
+                margin: 15px 0 25px;
+            }
+
+            .instagram {
+                display: block;
+                padding: 15px;
+                border-radius: 12px;
+                color: white;
+                text-decoration: none;
+                font-weight: bold;
+                background:
+                    linear-gradient(
+                        45deg,
+                        #f09433,
+                        #dc2743,
+                        #bc1888,
+                        #515bd4
+                    );
+            }
+
+            .confirm {
+                width: 100%;
+                margin-top: 15px;
+                padding: 15px;
+                border: 0;
+                border-radius: 12px;
+                background: #b38b55;
+                color: #17120f;
+                font-size: 15px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+
+            .note {
+                color: #998b7e;
+                font-size: 11px;
+                line-height: 1.6;
+                margin-top: 22px;
+            }
+
+            footer {
+                margin-top: 25px;
+                color: #a99b8e;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+
+    <body>
+
+        <div class="card">
+
+            <div class="logo">V</div>
+
+            <h1>Unlock Your Gallery</h1>
+
+            <div class="brand">
+                VINAYAK PHOTOGRAPHY
+            </div>
+
+            <div class="event">
+                {{ gallery_name }}
+            </div>
+
+            <p class="description">
+                Follow our Instagram page to support our work
+                and enjoy your event memories.
+                <br><br>
+                Step 1: Follow our Instagram page.
+                <br>
+                Step 2: Come back here.
+                <br>
+                Step 3: Confirm to open your Gallery.
+            </p>
+
+            <a class="instagram"
+               href="{{ instagram_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
+                📷 FOLLOW ON INSTAGRAM
+            </a>
+
+            <form method="POST"
+                  action="{{ confirm_url }}">
+
+                <button class="confirm" type="submit">
+                    I HAVE FOLLOWED — OPEN GALLERY
+                </button>
+
+            </form>
+
+            <p class="note">
+                By continuing, you confirm that you have
+                followed our Instagram page.
+                Instagram does not provide automatic
+                follow verification on this page.
+            </p>
+
+            <footer>
+                The Wedding Storyteller
+            </footer>
+
+        </div>
+
+    </body>
+    </html>
+    """
+
+    @gallery_bp.route("/gallery/<token>/follow")
+    def gallery_follow_gate(token):
+
+        db = load()
+        gallery = find_gallery_by_token(db, token)
+
+        if not gallery or gallery.get("status") != "Published":
+            abort(404)
+
+        if has_gallery_access(token):
+            return redirect(url_for(
+                "gallery.public_gallery",
+                token=token
+            ))
+
+        return render_template_string(
+            FOLLOW_PAGE,
+            gallery_name=gallery.get("name", "Event Gallery"),
+            instagram_url=INSTAGRAM_URL,
+            confirm_url=url_for(
+                "gallery.gallery_follow_confirm",
+                token=token
+            )
+        )
+
+    @gallery_bp.route(
+        "/gallery/<token>/follow/confirm",
+        methods=["POST"]
+    )
+    def gallery_follow_confirm(token):
+
+        db = load()
+        gallery = find_gallery_by_token(db, token)
+
+        if not gallery or gallery.get("status") != "Published":
+            abort(404)
+
+        # This is a visitor confirmation, not Instagram verification.
+        grant_gallery_access(token)
+
+        return redirect(url_for(
+            "gallery.public_gallery",
+            token=token
+        ))
 
     # ---------------- WATERMARK URL ----------------
 
@@ -150,9 +424,6 @@ def setup_gallery(load, save, login_required):
 
         if download:
             transformation += "/f_jpg,fl_attachment"
-
-        # Resize large images before applying watermark.
-        # This helps avoid Cloudinary's 25 megapixel limit.
 
         return original_url.replace(
             "/upload/",
@@ -253,8 +524,9 @@ def setup_gallery(load, save, login_required):
 
         if gallery.get("status") == "Published":
 
+            # QR now opens Instagram Follow Gate first.
             public_url = request.url_root.rstrip("/") + url_for(
-                "gallery.public_gallery",
+                "gallery.gallery_follow_gate",
                 token=gallery["token"]
             )
 
@@ -400,8 +672,6 @@ def setup_gallery(load, save, login_required):
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
             ))
-
-        # Keep photos safe when deleting a folder.
 
         for photo in gallery.get("photos", []):
             if photo.get("folder", "").strip() == name:
@@ -891,16 +1161,17 @@ def setup_gallery(load, save, login_required):
 
         db = load()
 
-        gallery = next(
-            (
-                x for x in db.get("galleries", [])
-                if x.get("token") == token
-            ),
-            None
-        )
+        gallery = find_gallery_by_token(db, token)
 
         if not gallery or gallery.get("status") != "Published":
             abort(404)
+
+        # Block direct gallery access without confirmation.
+        if not has_gallery_access(token):
+            return redirect(url_for(
+                "gallery.gallery_follow_gate",
+                token=token
+            ))
 
         all_photos = gallery.get("photos", [])
 
