@@ -6,3 +6,4 @@ Pillow
 imageio-ffmpeg
 av
 numpy
+reportlab
