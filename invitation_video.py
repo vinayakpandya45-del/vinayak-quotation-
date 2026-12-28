@@ -16,42 +16,50 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 #---------------- BASIC CONFIGURATION ----------------
 
 BASE_DIR = Path(file).resolve().parent
+
 MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
+
+WIDTH = 1280
+HEIGHT = 720
 
 FPS = 12
 SLIDE_DURATION = 3
+
+MAX_PHOTO_SIZE = 10 * 1024 * 1024
+
+logging.basicConfig(level=logging.INFO)
 
 #---------------- WEDDING THEMES ----------------
 
 THEMES = {
 "royal_gold": {
-"background": (250, 246, 237),
-"gold": (150, 108, 48),
-"dark": (65, 49, 35)
+"background": (35, 24, 22),
+"gold": (210, 170, 85),
+"text": (255, 245, 220)
 },
 
 "traditional": {
-    "background": (255, 242, 220),
-    "gold": (177, 105, 35),
-    "dark": (105, 35, 25)
+    "background": (92, 25, 35),
+    "gold": (238, 190, 90),
+    "text": (255, 240, 215)
 },
 
 "floral": {
-    "background": (255, 244, 245),
-    "gold": (178, 116, 130),
-    "dark": (85, 48, 65)
+    "background": (250, 235, 228),
+    "gold": (180, 110, 110),
+    "text": (75, 48, 55)
 },
 
 "luxury_maroon": {
-    "background": (65, 20, 35),
-    "gold": (220, 180, 110),
-    "dark": (255, 245, 230)
+    "background": (55, 10, 25),
+    "gold": (220, 175, 105),
+    "text": (255, 240, 220)
 },
 
 "minimal_ivory": {
-    "background": (250, 248, 240),
-    "gold": (160, 135, 95),
-    "dark": (65, 55, 45)
+    "background": (250, 246, 237),
+    "gold": (160, 120, 65),
+    "text": (65, 49, 35)
 }
 
 }
@@ -66,41 +74,55 @@ if not isinstance(data, dict):
 value = data.get(key, default)
 
 if isinstance(value, list):
-    return str(value[0]) if value else default
+    if value:
+        return str(value[0])
+    return default
 
 if value is None:
     return default
 
 return str(value)
 
-def get_design(invitation, data):
+def get_section(invitation, section):
 
-design = invitation.get("design", {})
+data = invitation.get("data", {})
+
+if not isinstance(data, dict):
+    return {}
+
+result = data.get(section, {})
+
+if not isinstance(result, dict):
+    return {}
+
+return result
+
+def get_design(invitation):
+
+data = invitation.get("data", {})
+
+if not isinstance(data, dict):
+    return {}
+
+design = data.get("design", {})
 
 if not isinstance(design, dict):
-    design = {}
-
-if not design:
-    design = data.get("design", {})
-
-if not isinstance(design, dict):
-    design = {}
+    return {}
 
 return design
 
-def get_font(size):
+def get_font(size=42):
 
-paths = [
+font_paths = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationSerif-Regular.ttf"
 ]
 
-for path in paths:
-
-    if os.path.exists(path):
-
+for font_path in font_paths:
+    if os.path.exists(font_path):
         try:
-            return ImageFont.truetype(path, size)
+            return ImageFont.truetype(font_path, size)
         except Exception:
             pass
 
@@ -108,15 +130,16 @@ return ImageFont.load_default()
 
 def get_color(value, default):
 
-try:
+if not value:
+    return default
 
-    value = str(value).strip().lstrip("#")
+try:
+    value = str(value).replace("#", "").strip()
 
     if len(value) == 6:
-
         return tuple(
-            int(value[i:i + 2], 16)
-            for i in (0, 2, 4)
+            int(value[index:index + 2], 16)
+            for index in (0, 2, 4)
         )
 
 except Exception:
@@ -124,38 +147,42 @@ except Exception:
 
 return default
 
+#---------------- TEXT DESIGN ----------------
+
 def wrap_text(draw, text, font, max_width):
 
 words = str(text).split()
 
 lines = []
-current = ""
+current_line = ""
 
 for word in words:
 
-    test = (current + " " + word).strip()
+    test_line = (
+        current_line + " " + word
+    ).strip()
 
-    if draw.textbbox(
+    box = draw.textbbox(
         (0, 0),
-        test,
+        test_line,
         font=font
-    )[2] <= max_width:
+    )
 
-        current = test
+    if box[2] - box[0] <= max_width:
+        current_line = test_line
 
     else:
+        if current_line:
+            lines.append(current_line)
 
-        if current:
-            lines.append(current)
+        current_line = word
 
-        current = word
-
-if current:
-    lines.append(current)
+if current_line:
+    lines.append(current_line)
 
 return lines
 
-def draw_center(draw, text, y, font, fill, width):
+def draw_center(draw, text, y, font, color, width):
 
 lines = wrap_text(
     draw,
@@ -163,6 +190,8 @@ lines = wrap_text(
     font,
     width - 100
 )
+
+line_height = font.size + 12
 
 for line in lines:
 
@@ -174,23 +203,25 @@ for line in lines:
 
     text_width = box[2] - box[0]
 
+    x = (width - text_width) // 2
+
     draw.text(
-        ((width - text_width) // 2, y),
+        (x, y),
         line,
         font=font,
-        fill=fill
+        fill=color
     )
 
-    y += font.size + 10
+    y += line_height
 
 return y
 
-#---------------- COUPLE PHOTO ----------------
+#---------------- PHOTO DOWNLOAD ----------------
 
-def download_photo(url, destination):
+def download_photo(url):
 
 if not url:
-    return False
+    return None
 
 try:
 
@@ -207,24 +238,24 @@ try:
     ) as response:
 
         content = response.read(
-            10 * 1024 * 1024 + 1
+            MAX_PHOTO_SIZE + 1
         )
 
-    if len(content) > 10 * 1024 * 1024:
-        return False
+    if len(content) > MAX_PHOTO_SIZE:
+        logging.warning("Couple photo is too large")
+        return None
 
-    with open(destination, "wb") as photo_file:
-        photo_file.write(content)
+    import io
 
-    return True
+    image = Image.open(
+        io.BytesIO(content)
+    ).convert("RGB")
+
+    return image
 
 except Exception:
-
-    logging.exception(
-        "COUPLE PHOTO DOWNLOAD FAILED"
-    )
-
-    return False
+    logging.exception("Couple photo download failed")
+    return None
 
 #---------------- CREATE VIDEO SLIDE ----------------
 
@@ -232,282 +263,314 @@ def create_slide(
 lines,
 width,
 height,
-theme,
-photo_path=None
+background,
+gold,
+text_color,
+couple_photo=None
 ):
 
 image = Image.new(
     "RGB",
     (width, height),
-    theme["background"]
+    background
 )
 
 draw = ImageDraw.Draw(image)
 
-margin = max(
-    25,
-    width // 35
-)
+margin = int(width * 0.06)
 
-draw.rounded_rectangle(
+draw.rectangle(
     (
         margin,
         margin,
         width - margin,
         height - margin
     ),
-    radius=25,
-    outline=theme["gold"],
+    outline=gold,
     width=3
 )
 
-title_size = max(
-    25,
-    width // 30
+draw.rectangle(
+    (
+        margin + 12,
+        margin + 12,
+        width - margin - 12,
+        height - margin - 12
+    ),
+    outline=gold,
+    width=1
 )
 
-normal_size = max(
-    22,
-    width // 35
-)
+y = int(height * 0.12)
 
-draw_center(
-    draw,
-    "WEDDING INVITATION",
-    int(height * 0.09),
-    get_font(title_size),
-    theme["gold"],
-    width
-)
+if couple_photo is not None:
 
-current_y = int(height * 0.22)
+    photo_width = int(width * 0.30)
+    photo_height = int(height * 0.38)
 
-if photo_path and os.path.exists(photo_path):
-
-    try:
-
-        photo = Image.open(
-            photo_path
-        ).convert("RGB")
-
-        photo_size = (
-            int(width * 0.35),
-            int(height * 0.24)
-        )
-
-        photo = ImageOps.fit(
-            photo,
-            photo_size
-        )
-
-        photo_x = (
-            width - photo_size[0]
-        ) // 2
-
-        image.paste(
-            photo,
-            (photo_x, current_y)
-        )
-
-        current_y += (
-            photo_size[1] + 25
-        )
-
-        draw = ImageDraw.Draw(image)
-
-    except Exception:
-
-        logging.exception(
-            "COUPLE PHOTO DISPLAY FAILED"
-        )
-
-available_height = int(
-    height * 0.82
-)
-
-total_lines = max(
-    len(lines),
-    1
-)
-
-for text, size in lines:
-
-    if not text:
-        continue
-
-    actual_size = max(
-        20,
-        int(size * width / 1280)
+    photo = ImageOps.fit(
+        couple_photo,
+        (photo_width, photo_height)
     )
 
-    if total_lines > 4:
+    photo_x = (width - photo_width) // 2
 
-        actual_size = max(
-            20,
-            int(actual_size * 0.8)
+    image.paste(
+        photo,
+        (photo_x, y)
+    )
+
+    draw.rectangle(
+        (
+            photo_x - 3,
+            y - 3,
+            photo_x + photo_width + 3,
+            y + photo_height + 3
+        ),
+        outline=gold,
+        width=4
+    )
+
+    y += photo_height + 35
+
+total_lines = len(lines)
+
+if total_lines:
+    available_height = height - y - int(height * 0.12)
+
+    font_size = min(
+        58,
+        max(
+            24,
+            int(available_height / max(total_lines, 1) * 0.55)
+        )
+    )
+
+    for index, line in enumerate(lines):
+
+        if not line:
+            continue
+
+        if index == 0:
+            font = get_font(font_size)
+            color = gold
+
+        else:
+            font = get_font(max(24, font_size - 8))
+            color = text_color
+
+        y = draw_center(
+            draw,
+            line,
+            y,
+            font,
+            color,
+            width
         )
 
-    font = get_font(actual_size)
+        y += 15
 
-    current_y = draw_center(
-        draw,
-        text,
-        current_y,
-        font,
-        theme["dark"],
-        width
-    )
+return np.array(image)
 
-    current_y += max(
-        8,
-        int(height * 0.012)
-    )
+#---------------- PREPARE INVITATION SLIDES ----------------
 
-    if current_y > available_height:
-        break
+def make_slides(invitation, width, height):
 
-draw_center(
-    draw,
-    "With Love & Blessings",
-    int(height * 0.91),
-    get_font(normal_size),
-    theme["gold"],
-    width
+couple = get_section(invitation, "couple")
+wedding = get_section(invitation, "wedding")
+events = get_section(invitation, "events")
+story = get_section(invitation, "story")
+
+design = get_design(invitation)
+
+theme_name = get_value(
+    design,
+    "theme",
+    "royal_gold"
 )
 
-return image
+theme = THEMES.get(
+    theme_name,
+    THEMES["royal_gold"]
+)
 
-#---------------- PREPARE SLIDES ----------------
+background = get_color(
+    design.get("background_color"),
+    theme["background"]
+)
 
-def make_slides(data, design):
+gold = get_color(
+    design.get("accent_color"),
+    theme["gold"]
+)
 
-couple = data.get("couple", {})
-wedding = data.get("wedding", {})
-story = data.get("story", {})
-events = data.get("events", {})
+text_color = get_color(
+    design.get("text_color"),
+    theme["text"]
+)
 
-groom = (
-    get_value(couple, "groom_first_name")
-    + " "
-    + get_value(couple, "groom_last_name")
-).strip()
+photo_url = get_value(
+    design,
+    "couple_photo",
+    ""
+)
 
-bride = (
-    get_value(couple, "bride_first_name")
-    + " "
-    + get_value(couple, "bride_last_name")
-).strip()
+if not photo_url:
+    photo_url = get_value(
+        story,
+        "couple_photo",
+        ""
+    )
+
+couple_photo = download_photo(photo_url)
 
 slides = []
 
-# Couple introduction
+# ---------------- COUPLE SLIDE ----------------
 
-slides.append([
-    ("You Are Invited", 48),
-    (groom or "Groom", 65),
-    ("&", 45),
-    (bride or "Bride", 65)
-])
+groom = get_value(
+    couple,
+    "groom_name",
+    "Groom"
+)
 
-# Family invitation
+bride = get_value(
+    couple,
+    "bride_name",
+    "Bride"
+)
 
-slides.append([
-    ("Together With Their Families", 42),
-    ("Request The Pleasure", 38),
-    ("Of Your Company", 38)
-])
-
-# Wedding details
-
-slides.append([
-    ("Wedding Celebration", 48),
-    (
-        get_value(wedding, "wedding_date"),
-        42
-    ),
-    (
-        get_value(wedding, "wedding_time"),
-        35
-    ),
-    (
-        get_value(wedding, "wedding_venue"),
-        38
-    ),
-    (
-        get_value(wedding, "wedding_address")[:100],
-        25
+slides.append(
+    create_slide(
+        [
+            "Wedding Invitation",
+            groom + " & " + bride,
+            "Together with their families",
+            "Request the pleasure of your presence"
+        ],
+        width,
+        height,
+        background,
+        gold,
+        text_color,
+        couple_photo
     )
-])
+)
 
-# Events
+# ---------------- WEDDING DETAILS SLIDE ----------------
 
-if isinstance(events, dict):
+wedding_date = get_value(
+    wedding,
+    "wedding_date"
+)
 
-    event_names = events.get(
-        "event_name[]",
-        []
+wedding_time = get_value(
+    wedding,
+    "wedding_time"
+)
+
+venue = get_value(
+    wedding,
+    "venue"
+)
+
+address = get_value(
+    wedding,
+    "address"
+)
+
+slides.append(
+    create_slide(
+        [
+            "Wedding Ceremony",
+            wedding_date,
+            wedding_time,
+            venue,
+            address
+        ],
+        width,
+        height,
+        background,
+        gold,
+        text_color
+    )
+)
+
+# ---------------- EVENTS SLIDES ----------------
+
+event_names = events.get(
+    "event_name[]",
+    []
+)
+
+event_dates = events.get(
+    "event_date[]",
+    []
+)
+
+event_times = events.get(
+    "event_time[]",
+    []
+)
+
+event_venues = events.get(
+    "event_venue[]",
+    []
+)
+
+if not isinstance(event_names, list):
+    event_names = [event_names]
+
+if not isinstance(event_dates, list):
+    event_dates = [event_dates]
+
+if not isinstance(event_times, list):
+    event_times = [event_times]
+
+if not isinstance(event_venues, list):
+    event_venues = [event_venues]
+
+for index, event_name in enumerate(event_names[:5]):
+
+    if not event_name:
+        continue
+
+    event_date = (
+        event_dates[index]
+        if index < len(event_dates)
+        else ""
     )
 
-    event_dates = events.get(
-        "event_date[]",
-        []
+    event_time = (
+        event_times[index]
+        if index < len(event_times)
+        else ""
     )
 
-    event_times = events.get(
-        "event_time[]",
-        []
+    event_venue = (
+        event_venues[index]
+        if index < len(event_venues)
+        else ""
     )
 
-    event_venues = events.get(
-        "event_venue[]",
-        []
+    slides.append(
+        create_slide(
+            [
+                "Wedding Celebration",
+                str(event_name),
+                str(event_date),
+                str(event_time),
+                str(event_venue)
+            ],
+            width,
+            height,
+            background,
+            gold,
+            text_color
+        )
     )
 
-    if not isinstance(event_names, list):
-        event_names = [event_names]
-
-    if not isinstance(event_dates, list):
-        event_dates = [event_dates]
-
-    if not isinstance(event_times, list):
-        event_times = [event_times]
-
-    if not isinstance(event_venues, list):
-        event_venues = [event_venues]
-
-    for index, name in enumerate(
-        event_names[:5]
-    ):
-
-        if not str(name).strip():
-            continue
-
-        slides.append([
-            (str(name), 48),
-
-            (
-                str(event_dates[index])
-                if index < len(event_dates)
-                else "",
-                38
-            ),
-
-            (
-                str(event_times[index])
-                if index < len(event_times)
-                else "",
-                32
-            ),
-
-            (
-                str(event_venues[index])
-                if index < len(event_venues)
-                else "",
-                32
-            )
-        ])
-
-# Our story
+# ---------------- LOVE STORY SLIDE ----------------
 
 story_text = get_value(
     story,
@@ -516,167 +579,143 @@ story_text = get_value(
 
 if story_text:
 
-    slides.append([
-        ("Our Story", 48),
-        (story_text[:250], 30)
-    ])
-
-# Closing slide
-
-slides.append([
-    ("We Look Forward", 45),
-    ("To Celebrating With You", 42),
-    (
-        (groom + " & " + bride).strip(" &"),
-        50
+    slides.append(
+        create_slide(
+            [
+                "Our Story",
+                story_text,
+                groom + " & " + bride
+            ],
+            width,
+            height,
+            background,
+            gold,
+            text_color
+        )
     )
-])
+
+# ---------------- CLOSING SLIDE ----------------
+
+slides.append(
+    create_slide(
+        [
+            "Your Presence",
+            "Will Make Our Celebration Special",
+            groom + " & " + bride,
+            "With Love and Blessings"
+        ],
+        width,
+        height,
+        background,
+        gold,
+        text_color,
+        couple_photo
+    )
+)
 
 return slides
 
 #---------------- VIDEO ENCODING ----------------
 
-def encode_video(
-slides,
-output_path,
-width,
-height,
-theme,
-photo_path
-):
+def encode_video(slides, output_path, width, height):
 
-container = av.open(
-    output_path,
-    mode="w"
+ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+
+command = [
+    ffmpeg,
+    "-y",
+    "-f", "rawvideo",
+    "-vcodec", "rawvideo",
+    "-pix_fmt", "rgb24",
+    "-s", f"{width}x{height}",
+    "-r", str(FPS),
+    "-i", "-",
+    "-an",
+    "-c:v", "libx264",
+    "-preset", "ultrafast",
+    "-pix_fmt", "yuv420p",
+    "-movflags", "+faststart",
+    str(output_path)
+]
+
+process = subprocess.Popen(
+    command,
+    stdin=subprocess.PIPE,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.PIPE
 )
-
-stream = container.add_stream(
-    "libx264",
-    rate=FPS
-)
-
-stream.width = width
-stream.height = height
-stream.pix_fmt = "yuv420p"
-
-stream.options = {
-    "preset": "ultrafast",
-    "crf": "26"
-}
-
-frame_number = 0
 
 try:
 
-    for lines in slides:
+    for slide in slides:
 
-        image = create_slide(
-            lines,
-            width,
-            height,
-            theme,
-            photo_path
+        frame = np.ascontiguousarray(
+            slide,
+            dtype=np.uint8
         )
 
-        array = np.asarray(image)
-
-        total_frames = (
-            FPS * SLIDE_DURATION
-        )
-
-        for _ in range(total_frames):
-
-            frame = av.VideoFrame.from_ndarray(
-                array,
-                format="rgb24"
+        for _ in range(FPS * SLIDE_DURATION):
+            process.stdin.write(
+                frame.tobytes()
             )
 
-            frame.pts = frame_number
+    process.stdin.close()
 
-            for packet in stream.encode(frame):
-                container.mux(packet)
+    stderr = process.stderr.read()
 
-            frame_number += 1
+    return_code = process.wait(
+        timeout=180
+    )
 
-    for packet in stream.encode():
-        container.mux(packet)
+    if return_code != 0:
+        raise RuntimeError(
+            stderr.decode(
+                "utf-8",
+                errors="replace"
+            )
+        )
 
-finally:
+except Exception:
 
-    container.close()
+    if process.poll() is None:
+        process.kill()
+
+    raise
 
 #---------------- ADD BACKGROUND MUSIC ----------------
 
-def add_music(
-video_path,
-music_path,
-duration
-):
+def add_music(video_path, output_path, duration):
 
-if not os.path.isfile(music_path):
+if not MUSIC_FILE.exists():
 
-    logging.error(
-        "MUSIC FILE NOT FOUND: %s",
-        music_path
+    logging.warning(
+        "Wedding music file not found: %s",
+        MUSIC_FILE
     )
 
     return False
 
-temp_output = video_path + ".audio.mp4"
+ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+
+command = [
+    ffmpeg,
+    "-y",
+    "-loglevel", "error",
+    "-i", str(video_path),
+    "-stream_loop", "-1",
+    "-i", str(MUSIC_FILE),
+    "-map", "0:v:0",
+    "-map", "1:a:0",
+    "-c:v", "copy",
+    "-c:a", "aac",
+    "-b:a", "128k",
+    "-af", "volume=0.22,afade=t=in:st=0:d=2",
+    "-t", str(duration),
+    "-movflags", "+faststart",
+    str(output_path)
+]
 
 try:
-
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-
-    command = [
-        ffmpeg,
-
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-
-        "-i",
-        video_path,
-
-        "-stream_loop",
-        "-1",
-
-        "-i",
-        str(music_path),
-
-        "-map",
-        "0:v:0",
-
-        "-map",
-        "1:a:0",
-
-        "-c:v",
-        "libx264",
-
-        "-preset",
-        "ultrafast",
-
-        "-pix_fmt",
-        "yuv420p",
-
-        "-c:a",
-        "aac",
-
-        "-b:a",
-        "128k",
-
-        "-af",
-        "volume=0.22,afade=t=in:st=0:d=2",
-
-        "-t",
-        str(duration),
-
-        "-movflags",
-        "+faststart",
-
-        temp_output
-    ]
 
     result = subprocess.run(
         command,
@@ -687,56 +726,23 @@ try:
 
     if result.returncode != 0:
 
-        error_text = result.stderr.decode(
-            "utf-8",
-            errors="replace"
-        )
-
         logging.error(
-            "FFMPEG MUSIC ERROR: %s",
-            error_text[-5000:]
+            "Music FFmpeg error: %s",
+            result.stderr.decode(
+                "utf-8",
+                errors="replace"
+            )
         )
 
-        raise RuntimeError(
-            "FFmpeg music processing failed"
-        )
-
-    if not os.path.exists(temp_output):
-
-        raise RuntimeError(
-            "Music output video was not created"
-        )
-
-    if os.path.getsize(temp_output) == 0:
-
-        raise RuntimeError(
-            "Music output video is empty"
-        )
-
-    os.replace(
-        temp_output,
-        video_path
-    )
-
-    logging.info(
-        "INVITATION MUSIC ADDED SUCCESSFULLY"
-    )
+        return False
 
     return True
 
 except Exception:
 
     logging.exception(
-        "MUSIC COULD NOT BE ADDED"
+        "Background music could not be added"
     )
-
-    try:
-
-        if os.path.exists(temp_output):
-            os.remove(temp_output)
-
-    except Exception:
-        pass
 
     return False
 
@@ -744,222 +750,123 @@ except Exception:
 
 def generate_invitation_video(invitation):
 
-cloudinary.config(
-    secure=True
-)
+try:
 
-data = invitation.get(
-    "data",
-    {}
-)
+    design = get_design(invitation)
 
-if not isinstance(data, dict):
-    data = {}
-
-design = get_design(
-    invitation,
-    data
-)
-
-# Video orientation
-
-orientation = str(
-    design.get(
+    orientation = get_value(
+        design,
         "orientation",
         "horizontal"
-    )
-).lower()
+    ).lower()
 
-if orientation in (
-    "vertical",
-    "portrait",
-    "9:16"
-):
+    if orientation in [
+        "vertical",
+        "portrait",
+        "9:16"
+    ]:
 
-    width, height = 720, 1280
+        width = 720
+        height = 1280
 
-else:
+    else:
 
-    width, height = 1280, 720
+        width = 1280
+        height = 720
 
-# Wedding theme
-
-theme_name = str(
-    design.get(
-        "theme",
-        "royal_gold"
-    )
-).lower().replace(
-    "-",
-    "_"
-).replace(
-    " ",
-    "_"
-)
-
-theme = THEMES.get(
-    theme_name,
-    THEMES["royal_gold"]
-).copy()
-
-# Custom colors
-
-theme["background"] = get_color(
-    design.get("background_color"),
-    theme["background"]
-)
-
-theme["gold"] = get_color(
-    design.get("accent_color"),
-    theme["gold"]
-)
-
-theme["dark"] = get_color(
-    design.get("text_color"),
-    theme["dark"]
-)
-
-# Couple photo
-
-photo_url = (
-    design.get("couple_photo_url")
-    or invitation.get("couple_photo_url")
-)
-
-# Music ON/OFF
-
-music_enabled = design.get(
-    "music_enabled",
-    True
-)
-
-if isinstance(music_enabled, str):
-
-    music_enabled = music_enabled.lower() in (
-        "true",
-        "1",
-        "yes",
-        "on"
+    slides = make_slides(
+        invitation,
+        width,
+        height
     )
 
-# Prepare slides
+    if not slides:
+        raise ValueError(
+            "No invitation slides were created"
+        )
 
-slides = make_slides(
-    data,
-    design
-)
+    duration = len(slides) * SLIDE_DURATION
 
-duration = (
-    len(slides) * SLIDE_DURATION
-)
+    music_setting = get_value(
+        design,
+        "music_enabled",
+        "true"
+    ).lower()
 
-logging.info(
-    "INVITATION VIDEO GENERATION STARTED"
-)
-
-logging.info(
-    "VIDEO FORMAT: %s x %s",
-    width,
-    height
-)
-
-logging.info(
-    "VIDEO DURATION: %s seconds",
-    duration
-)
-
-logging.info(
-    "BACKGROUND MUSIC ENABLED: %s",
-    music_enabled
-)
-
-try:
+    music_enabled = music_setting not in [
+        "false",
+        "0",
+        "off",
+        "no"
+    ]
 
     with tempfile.TemporaryDirectory() as temp_dir:
 
-        output_path = os.path.join(
-            temp_dir,
-            "invitation.mp4"
-        )
+        temp_dir = Path(temp_dir)
 
-        photo_path = os.path.join(
-            temp_dir,
-            "couple_photo.jpg"
-        )
+        silent_video = temp_dir / "invitation_silent.mp4"
 
-        # Download couple photo
+        final_video = temp_dir / "invitation_final.mp4"
 
-        if not download_photo(
-            photo_url,
-            photo_path
-        ):
-
-            photo_path = None
-
-        # Generate silent video first
+        # ---------------- CREATE SILENT VIDEO ----------------
 
         encode_video(
             slides,
-            output_path,
+            silent_video,
             width,
-            height,
-            theme,
-            photo_path
+            height
         )
 
-        # Add background music
+        video_to_upload = silent_video
+
+        # ---------------- ADD MUSIC IF ENABLED ----------------
 
         if music_enabled:
 
             music_added = add_music(
-                output_path,
-                MUSIC_FILE,
+                silent_video,
+                final_video,
                 duration
             )
 
-            if not music_added:
+            if music_added:
+                video_to_upload = final_video
 
-                logging.error(
-                    "VIDEO GENERATED WITHOUT MUSIC "
-                    "BECAUSE MUSIC PROCESSING FAILED"
+            else:
+                logging.warning(
+                    "Music could not be added. Uploading silent video."
                 )
 
-        else:
+        # ---------------- UPLOAD VIDEO TO CLOUDINARY ----------------
 
-            logging.info(
-                "BACKGROUND MUSIC DISABLED BY ADMIN"
-            )
-
-        # Upload final MP4 to Cloudinary
-
-        result = cloudinary.uploader.upload(
-            output_path,
-
+        upload_result = cloudinary.uploader.upload(
+            str(video_to_upload),
             resource_type="video",
-
             folder="vinayak-photography/invitations",
-
-            public_id=(
-                "invitation_"
-                + str(invitation["id"])
-            ),
-
+            public_id="invitation_" + str(invitation["id"]),
             overwrite=True
         )
 
-        logging.info(
-            "INVITATION VIDEO CREATED SUCCESSFULLY"
+        video_url = upload_result.get(
+            "secure_url"
         )
 
+        if not video_url:
+            raise RuntimeError(
+                "Cloudinary did not return video URL"
+            )
+
         return {
-            "url": result["secure_url"],
-            "public_id": result["public_id"]
+            "video_url": video_url,
+            "public_id": upload_result.get(
+                "public_id"
+            )
         }
 
 except Exception:
 
     logging.exception(
-        "INVITATION VIDEO GENERATION FAILED"
+        "Invitation video generation failed"
     )
 
     raise
