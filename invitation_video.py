@@ -2,9 +2,11 @@ import os
 import logging
 import tempfile
 import urllib.request
+import traceback
 
 from pathlib import Path
 from fractions import Fraction
+from urllib.parse import urlparse
 
 import av
 import numpy as np
@@ -19,6 +21,9 @@ MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
 
 FPS = 25
 SLIDE_SECONDS = 4
+
+logging.basicConfig(level=logging.INFO)
+
 
 THEMES = {
     "royal_gold": {
@@ -152,8 +157,6 @@ def download_photo(url, destination):
 
     try:
 
-        from urllib.parse import urlparse
-
         parsed = urlparse(url)
 
         if (
@@ -237,8 +240,15 @@ def draw_photo(image, photo_path, accent):
         logging.exception("COUPLE PHOTO RENDER FAILED")
 
 
-def create_slide(lines, path, width, height, theme,
-                 photo_path=None, show_photo=False):
+def create_slide(
+    lines,
+    path,
+    width,
+    height,
+    theme,
+    photo_path=None,
+    show_photo=False
+):
 
     image = Image.new(
         "RGB",
@@ -420,8 +430,10 @@ def load_music_samples(duration):
         container = av.open(str(MUSIC_FILE))
 
         audio_stream = next(
-            (stream for stream in container.streams
-             if stream.type == "audio"),
+            (
+                stream for stream in container.streams
+                if stream.type == "audio"
+            ),
             None
         )
 
@@ -439,7 +451,9 @@ def load_music_samples(duration):
 
         for frame in container.decode(audio_stream):
 
-            for converted in resampler.resample(frame):
+            converted_frames = resampler.resample(frame)
+
+            for converted in converted_frames:
 
                 array = converted.to_ndarray()
 
@@ -481,8 +495,15 @@ def load_music_samples(duration):
         return None
 
 
-def add_video_frames(container, stream, slides, width, height,
-                     theme, photo_path):
+def add_video_frames(
+    container,
+    stream,
+    slides,
+    width,
+    height,
+    theme,
+    photo_path
+):
 
     frame_number = 0
 
@@ -573,8 +594,15 @@ def add_audio(container, audio_stream, samples):
         container.mux(packet)
 
 
-def render_mp4(output_path, slides, width, height,
-               theme, photo_path, music_enabled):
+def render_mp4(
+    output_path,
+    slides,
+    width,
+    height,
+    theme,
+    photo_path,
+    music_enabled
+):
 
     duration = len(slides) * SLIDE_SECONDS
 
@@ -583,9 +611,7 @@ def render_mp4(output_path, slides, width, height,
     if music_enabled:
         music = load_music_samples(duration)
 
-    logging.info(
-        "PYAV VIDEO RENDER STARTED"
-    )
+    logging.info("PYAV VIDEO RENDER STARTED")
 
     with av.open(
         output_path,
@@ -635,74 +661,79 @@ def render_mp4(output_path, slides, width, height,
         raise RuntimeError("GENERATED MP4 FILE IS TOO SMALL")
 
     logging.info(
-        "PYAV VIDEO RENDER SUCCESSFUL: %s",
+        "PYAV VIDEO RENDER SUCCESSFUL: %s bytes",
         os.path.getsize(output_path)
     )
 
 
 def generate_invitation_video(invitation):
 
-    cloudinary.config(secure=True)
-
-    data = invitation.get("data", {})
-
-    if not isinstance(data, dict):
-        data = {}
-
-    design = data.get("design", {})
-
-    if not isinstance(design, dict):
-        design = {}
-
-    orientation = get_value(
-        design,
-        "orientation",
-        "horizontal"
-    ).lower()
-
-    if orientation == "vertical":
-        width, height = 720, 1280
-    else:
-        width, height = 1280, 720
-
-    theme_name = get_value(
-        design,
-        "template",
-        "royal_gold"
-    )
-
-    theme = THEMES.get(
-        theme_name,
-        THEMES["royal_gold"]
-    ).copy()
-
-    theme["background"] = get_color(
-        design.get("background_color"),
-        theme["background"]
-    )
-
-    theme["text"] = get_color(
-        design.get("text_color"),
-        theme["text"]
-    )
-
-    theme["accent"] = get_color(
-        design.get("accent_color"),
-        theme["accent"]
-    )
-
-    music_enabled = (
-        design.get("music_enabled") is True
-    )
-
-    photo_url = design.get(
-        "couple_photo_url",
-        ""
-    )
-
-    slides = build_slides(data)
+    logging.info("INVITATION VIDEO GENERATION STARTED")
 
     try:
+
+        cloudinary.config(secure=True)
+
+        data = invitation.get("data", {})
+
+        if not isinstance(data, dict):
+            data = {}
+
+        design = data.get("design", {})
+
+        if not isinstance(design, dict):
+            design = {}
+
+        orientation = get_value(
+            design,
+            "orientation",
+            "horizontal"
+        ).lower()
+
+        if orientation == "vertical":
+            width, height = 720, 1280
+        else:
+            width, height = 1280, 720
+
+        theme_name = get_value(
+            design,
+            "template",
+            "royal_gold"
+        )
+
+        theme = THEMES.get(
+            theme_name,
+            THEMES["royal_gold"]
+        ).copy()
+
+        theme["background"] = get_color(
+            design.get("background_color"),
+            theme["background"]
+        )
+
+        theme["text"] = get_color(
+            design.get("text_color"),
+            theme["text"]
+        )
+
+        theme["accent"] = get_color(
+            design.get("accent_color"),
+            theme["accent"]
+        )
+
+        music_enabled = (
+            design.get("music_enabled") is True
+        )
+
+        photo_url = design.get(
+            "couple_photo_url",
+            ""
+        )
+
+        slides = build_slides(data)
+
+        if not slides:
+            raise RuntimeError("NO INVITATION SLIDES CREATED")
 
         with tempfile.TemporaryDirectory() as temp_dir:
 
@@ -734,6 +765,8 @@ def generate_invitation_video(invitation):
                 music_enabled
             )
 
+            logging.info("UPLOADING VIDEO TO CLOUDINARY")
+
             result = cloudinary.uploader.upload(
                 output_path,
                 resource_type="video",
@@ -759,10 +792,17 @@ def generate_invitation_video(invitation):
                 "public_id": result["public_id"]
             }
 
-    except Exception:
+    except Exception as exc:
 
-        logging.exception(
-            "INVITATION VIDEO GENERATION FAILED"
+        logging.error(
+            "INVITATION VIDEO ERROR: %s: %s",
+            type(exc).__name__,
+            str(exc)
+        )
+
+        logging.error(
+            "INVITATION VIDEO TRACEBACK:\n%s",
+            traceback.format_exc()
         )
 
         raise
