@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wedding RSVP Responses</title><style>
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    padding:20px;
+    background:#f7f4ee;
+    font-family:Arial,sans-serif;
+    color:#333;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:25px;
+}
+
+h1{
+    color:#8b6335;
+    font-size:25px;
+}
+
+.back-btn{
+    background:#8b6335;
+    color:white;
+    padding:11px 17px;
+    border-radius:7px;
+    text-decoration:none;
+}
+
+.summary{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.stat{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.05);
+    border-left:4px solid #b38a50;
+}
+
+.stat h2{
+    margin:0;
+    font-size:27px;
+    color:#8b6335;
+}
+
+.stat p{
+    margin:8px 0 0;
+    color:#777;
+    font-size:14px;
+}
+
+.table-box{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    overflow-x:auto;
+    box-shadow:0 2px 8px rgba(0,0,0,.05);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:750px;
+}
+
+th,td{
+    padding:13px 12px;
+    text-align:left;
+    border-bottom:1px solid #eee;
+    font-size:14px;
+}
+
+th{
+    background:#faf5ec;
+    color:#805a31;
+}
+
+.badge{
+    padding:6px 10px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:bold;
+    display:inline-block;
+}
+
+.yes{
+    background:#e2f5e8;
+    color:#23743a;
+}
+
+.no{
+    background:#fde7e7;
+    color:#b52e2e;
+}
+
+.maybe{
+    background:#fff2d5;
+    color:#946500;
+}
+
+.empty{
+    text-align:center;
+    padding:40px 15px;
+    color:#888;
+}
+
+.message{
+    max-width:220px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+
+@media(max-width:600px){
+    body{padding:12px}
+    h1{font-size:21px}
+}
+</style></head><body><div class="container"><div class="header">
+    <div>
+        <h1>💌 RSVP Responses</h1>
+        <div>{{ invitation.title }}</div>
+    </div>
+
+    <a class="back-btn" href="{{ url_for('invitations.invitation_list') }}">
+        ← Back
+    </a>
+</div>
+
+<div class="summary">
+
+    <div class="stat">
+        <h2>{{ total }}</h2>
+        <p>Total Responses</p>
+    </div>
+
+    <div class="stat">
+        <h2>{{ attending }}</h2>
+        <p>Attending Responses</p>
+    </div>
+
+    <div class="stat">
+        <h2>{{ total_guests }}</h2>
+        <p>Expected Guests</p>
+    </div>
+
+    <div class="stat">
+        <h2>{{ not_attending }}</h2>
+        <p>Not Attending</p>
+    </div>
+
+    <div class="stat">
+        <h2>{{ maybe }}</h2>
+        <p>Maybe</p>
+    </div>
+
+</div>
+
+<div class="table-box">
+
+    {% if responses %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Guest Name</th>
+                <th>Mobile</th>
+                <th>Response</th>
+                <th>Guests</th>
+                <th>Message</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for item in responses|reverse %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+
+                <td>
+                    <strong>{{ item.guest_name }}</strong>
+                </td>
+
+                <td>{{ item.guest_phone or '-' }}</td>
+
+                <td>
+                    {% if item.attendance == 'yes' %}
+                        <span class="badge yes">Attending</span>
+                    {% elif item.attendance == 'no' %}
+                        <span class="badge no">Not Attending</span>
+                    {% else %}
+                        <span class="badge maybe">Maybe</span>
+                    {% endif %}
+                </td>
+
+                <td>{{ item.guests }}</td>
+
+                <td class="message">
+                    {{ item.message or '-' }}
+                </td>
+
+                <td>
+                    {{ item.submitted_at[:10] if item.submitted_at else '-' }}
+                </td>
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+    </table>
+
+    {% else %}
+
+    <div class="empty">
+        <h2>📭 No RSVP Responses Yet</h2>
+        <p>Guest responses will appear here when someone submits RSVP.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+</div></body>
+</html>
