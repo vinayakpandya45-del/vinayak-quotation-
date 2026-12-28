@@ -4,8 +4,8 @@ import tempfile
 import logging
 import urllib.request
 
-from urllib.parse import urlparse
 from pathlib import Path
+from urllib.parse import urlparse
 
 import cloudinary
 import cloudinary.uploader
@@ -47,6 +47,10 @@ THEMES = {
     }
 }
 
+
+# --------------------------------------------------
+# BASIC HELPERS
+# --------------------------------------------------
 
 def get_value(data, key, default=""):
 
@@ -95,11 +99,16 @@ def get_color(value, default):
     return default
 
 
+# --------------------------------------------------
+# TEXT HELPERS
+# --------------------------------------------------
+
 def wrap_text(draw, text, font, max_width):
 
     words = str(text).split()
 
     lines = []
+
     current = ""
 
     for word in words:
@@ -165,10 +174,14 @@ def draw_center(
             fill=fill
         )
 
-        y += text_height + 15
+        y += text_height + 12
 
     return y
 
+
+# --------------------------------------------------
+# COUPLE PHOTO DOWNLOAD
+# --------------------------------------------------
 
 def download_couple_photo(photo_url, destination):
 
@@ -215,11 +228,9 @@ def download_couple_photo(photo_url, destination):
             return False
 
         with open(destination, "wb") as file:
-
             file.write(content)
 
         with Image.open(destination) as image:
-
             image.verify()
 
         return True
@@ -232,6 +243,10 @@ def download_couple_photo(photo_url, destination):
 
         return False
 
+
+# --------------------------------------------------
+# COUPLE PHOTO DESIGN
+# --------------------------------------------------
 
 def draw_couple_photo(
     image,
@@ -276,7 +291,7 @@ def draw_couple_photo(
 
         x = (width - size) // 2
 
-        y = int(height * 0.22)
+        y = int(height * 0.20)
 
         image.paste(
             photo,
@@ -303,6 +318,10 @@ def draw_couple_photo(
             "COUPLE PHOTO RENDER ERROR"
         )
 
+
+# --------------------------------------------------
+# CREATE VIDEO SLIDE
+# --------------------------------------------------
 
 def create_slide(
     lines,
@@ -417,60 +436,202 @@ def create_slide(
     )
 
 
+# --------------------------------------------------
+# FFMPEG DIAGNOSTIC
+# --------------------------------------------------
+
+def test_ffmpeg(ffmpeg):
+
+    logging.info(
+        "Starting FFmpeg diagnostic test"
+    )
+
+    version = subprocess.run(
+        [ffmpeg, "-version"],
+        capture_output=True,
+        text=True,
+        timeout=30
+    )
+
+    logging.info(
+        "FFMPEG VERSION:\n%s",
+        version.stdout[:2000]
+    )
+
+    encoder = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-encoders"
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30
+    )
+
+    encoder_output = (
+        encoder.stdout + "\n" + encoder.stderr
+    )
+
+    logging.info(
+        "FFMPEG ENCODER TEST CODE: %s",
+        encoder.returncode
+    )
+
+    logging.info(
+        "FFMPEG LIBX264 AVAILABLE: %s",
+        "libx264" in encoder_output
+    )
+
+    logging.info(
+        "FFMPEG MPEG4 AVAILABLE: %s",
+        "mpeg4" in encoder_output
+    )
+
+    if encoder.returncode != 0:
+
+        logging.error(
+            "FFMPEG ENCODER TEST ERROR:\n%s",
+            encoder.stderr[-5000:]
+        )
+
+    return encoder_output
+
+
+# --------------------------------------------------
+# FFMPEG VIDEO RENDERING
+# --------------------------------------------------
+
 def run_ffmpeg(command):
 
     logging.info(
         "Starting invitation video rendering"
     )
 
-    try:
+    ffmpeg = command[0]
 
-        result = subprocess.run(
-            command,
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=600
+    encoder_output = test_ffmpeg(ffmpeg)
+
+    encoders = encoder_output
+
+    # FIRST TRY: LIBX264
+
+    attempts = []
+
+    if "libx264" in encoders:
+
+        attempts.append(
+            ("libx264", command)
         )
+
+    # SECOND TRY: MPEG4
+
+    if "mpeg4" in encoders:
+
+        fallback = command.copy()
+
+        for index, value in enumerate(fallback):
+
+            if value == "libx264":
+                fallback[index] = "mpeg4"
+
+        fallback = [
+            value for index, value in enumerate(fallback)
+            if value != "-preset" and
+            not (
+                index > 0 and
+                fallback[index - 1] == "-preset"
+            )
+        ]
+
+        attempts.append(
+            ("mpeg4", fallback)
+        )
+
+    if not attempts:
+
+        raise RuntimeError(
+            "No supported video encoder found in FFmpeg"
+        )
+
+    last_error = None
+
+    for encoder_name, current_command in attempts:
 
         logging.info(
-            "FFMPEG VIDEO CREATED SUCCESSFULLY"
+            "Trying video encoder: %s",
+            encoder_name
         )
 
-        return result
+        try:
 
-    except subprocess.CalledProcessError as error:
+            result = subprocess.run(
+                current_command,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=600
+            )
 
-        logging.error(
-            "FFMPEG RETURN CODE: %s",
-            error.returncode
-        )
+            logging.info(
+                "VIDEO CREATED USING: %s",
+                encoder_name
+            )
 
-        logging.error(
-            "FFMPEG ERROR OUTPUT:\n%s",
-            error.stderr[-8000:] if error.stderr else "No stderr"
-        )
+            return result
 
-        logging.error(
-            "FFMPEG COMMAND: %s",
-            command
-        )
+        except subprocess.CalledProcessError as error:
+
+            last_error = error
+
+            logging.error(
+                "ENCODER FAILED: %s",
+                encoder_name
+            )
+
+            logging.error(
+                "FFMPEG RETURN CODE: %s",
+                error.returncode
+            )
+
+            logging.error(
+                "FFMPEG STDOUT:\n%s",
+                error.stdout or "EMPTY"
+            )
+
+            logging.error(
+                "FFMPEG STDERR:\n%s",
+                error.stderr or "EMPTY"
+            )
+
+            logging.error(
+                "Trying next encoder if available"
+            )
+
+        except subprocess.TimeoutExpired:
+
+            logging.exception(
+                "FFMPEG TIMEOUT"
+            )
+
+            raise RuntimeError(
+                "Video generation timed out"
+            )
+
+    if last_error:
 
         raise RuntimeError(
-            "FFmpeg video generation failed"
-        ) from error
+            "All available FFmpeg encoders failed"
+        ) from last_error
 
-    except subprocess.TimeoutExpired as error:
+    raise RuntimeError(
+        "Video generation failed"
+    )
 
-        logging.error(
-            "FFMPEG VIDEO GENERATION TIMEOUT"
-        )
 
-        raise RuntimeError(
-            "Video generation timed out"
-        ) from error
-
+# --------------------------------------------------
+# MAIN VIDEO GENERATOR
+# --------------------------------------------------
 
 def generate_invitation_video(invitation):
 
@@ -494,7 +655,7 @@ def generate_invitation_video(invitation):
     if not isinstance(design, dict):
         design = {}
 
-    # VIDEO FORMAT
+    # VIDEO ORIENTATION
 
     orientation = get_value(
         design,
@@ -512,7 +673,7 @@ def generate_invitation_video(invitation):
         width = 1280
         height = 720
 
-    # THEME
+    # DESIGN THEME
 
     theme_name = get_value(
         design,
@@ -548,7 +709,7 @@ def generate_invitation_video(invitation):
         design.get("music_enabled") is True
     )
 
-    # COUPLE PHOTO
+    # PHOTO
 
     photo_url = design.get(
         "couple_photo_url",
@@ -589,7 +750,7 @@ def generate_invitation_video(invitation):
         "wedding_address"
     )
 
-    # SLIDES
+    # VIDEO SLIDES
 
     slides = [
 
@@ -712,7 +873,7 @@ def generate_invitation_video(invitation):
 
         with tempfile.TemporaryDirectory() as temp_dir:
 
-            # COUPLE PHOTO DOWNLOAD
+            # DOWNLOAD COUPLE PHOTO
 
             photo_path = os.path.join(
                 temp_dir,
@@ -761,6 +922,10 @@ def generate_invitation_video(invitation):
                 ffmpeg,
                 "-y",
 
+                "-hide_banner",
+
+                "-loglevel", "warning",
+
                 "-framerate", "1/4",
 
                 "-start_number", "0",
@@ -773,7 +938,7 @@ def generate_invitation_video(invitation):
 
             ]
 
-            # CHECK MUSIC FILE
+            # MUSIC FILE CHECK
 
             has_music = (
                 music_enabled
@@ -784,8 +949,7 @@ def generate_invitation_video(invitation):
             if has_music:
 
                 logging.info(
-                    "Wedding music enabled: %s",
-                    MUSIC_FILE
+                    "WEDDING MUSIC ENABLED"
                 )
 
                 command.extend(
@@ -798,10 +962,10 @@ def generate_invitation_video(invitation):
             else:
 
                 logging.info(
-                    "Wedding music disabled or file missing"
+                    "WEDDING MUSIC DISABLED OR FILE MISSING"
                 )
 
-            # VIDEO OUTPUT
+            # VIDEO STREAM
 
             command.extend(
                 [
@@ -838,7 +1002,8 @@ def generate_invitation_video(invitation):
                     [
                         "-c:a", "aac",
                         "-b:a", "192k",
-                        "-af", "volume=0.22,afade=t=in:st=0:d=2"
+                        "-af",
+                        "volume=0.22,afade=t=in:st=0:d=2"
                     ]
                 )
 
@@ -854,27 +1019,34 @@ def generate_invitation_video(invitation):
                 ]
             )
 
-            # RUN FFMPEG
+            # RENDER VIDEO
 
             run_ffmpeg(command)
 
-            # CHECK VIDEO FILE
+            # CHECK OUTPUT
 
-            if (
-                not os.path.exists(output_path)
-                or os.path.getsize(output_path) < 10000
-            ):
+            if not os.path.exists(output_path):
 
                 raise RuntimeError(
-                    "Generated MP4 file is missing or too small"
+                    "MP4 file was not created"
+                )
+
+            file_size = os.path.getsize(
+                output_path
+            )
+
+            if file_size < 10000:
+
+                raise RuntimeError(
+                    "Generated MP4 file is too small"
                 )
 
             logging.info(
-                "Invitation MP4 size: %s bytes",
-                os.path.getsize(output_path)
+                "INVITATION VIDEO SIZE: %s",
+                file_size
             )
 
-            # UPLOAD TO CLOUDINARY
+            # CLOUDINARY UPLOAD
 
             result = cloudinary.uploader.upload(
                 output_path,
@@ -885,12 +1057,14 @@ def generate_invitation_video(invitation):
                 timeout=180
             )
 
-            video_url = result.get("secure_url")
+            video_url = result.get(
+                "secure_url"
+            )
 
             if not video_url:
 
                 raise RuntimeError(
-                    "Cloudinary did not return video URL"
+                    "Cloudinary video URL missing"
                 )
 
             logging.info(
