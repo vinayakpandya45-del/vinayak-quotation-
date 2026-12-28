@@ -1,131 +1,156 @@
+
 {% extends 'base.html' %}
+
 {% block body %}
 
 <style>
-.booking-container {
-    max-width: 1200px;
-    margin: auto;
-}
-
-.booking-card {
-    background: #fffdf8;
-    border: 1px solid #e5d6b8;
-    border-radius: 14px;
-    padding: 20px;
-    margin-bottom: 18px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+.booking-page {
+    padding: 25px;
+    color: #302820;
 }
 
 .booking-header {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-    border-bottom: 1px solid #eadfc9;
-    padding-bottom: 12px;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.booking-header h1 {
+    margin: 0;
+    color: #72552d;
+}
+
+.booking-card {
+    background: #fff;
+    border: 1px solid #e5d8c4;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+}
+
+.booking-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid #eee4d6;
+    padding-bottom: 15px;
     margin-bottom: 15px;
 }
 
-.booking-header h3 {
+.booking-top h3 {
     margin: 0;
-    color: #76551e;
+    color: #60451f;
+}
+
+.booking-number {
+    font-size: 13px;
+    color: #88775e;
+    margin-top: 5px;
 }
 
 .booking-status {
-    background: #e5f6e9;
-    color: #187a35;
-    padding: 6px 13px;
+    display: inline-block;
+    padding: 7px 13px;
     border-radius: 20px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: bold;
-}
-
-.booking-status.cancelled {
-    background: #ffe5e5;
-    color: #bd2525;
-}
-
-.booking-status.completed {
-    background: #e4edff;
-    color: #2457a6;
+    background: #f3ead9;
+    color: #795b2e;
 }
 
 .booking-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 15px;
+    gap: 18px;
+    margin: 18px 0;
 }
 
-.booking-field {
-    background: #fff;
-    border: 1px solid #eee5d6;
-    border-radius: 9px;
-    padding: 12px;
-    overflow-wrap: anywhere;
-}
-
-.booking-field small {
+.booking-info label {
     display: block;
-    color: #888;
+    color: #99866c;
+    font-size: 12px;
     margin-bottom: 5px;
 }
 
-.booking-field strong {
-    color: #333;
-}
-
-.booking-total {
-    color: #98701f !important;
-    font-size: 20px;
+.booking-info strong {
+    color: #3b3023;
+    font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .booking-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin-top: 18px;
     padding-top: 15px;
-    border-top: 1px solid #eadfc9;
+    border-top: 1px solid #eee4d6;
 }
 
 .action-btn {
+    display: inline-block;
     border: none;
     border-radius: 7px;
-    padding: 10px 16px;
-    cursor: pointer;
-    font-weight: bold;
+    padding: 10px 15px;
     text-decoration: none;
     font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
 .edit-btn {
-    background: #e8efff;
-    color: #2457a6;
+    background: #795b2e;
+    color: white;
 }
 
-.complete-btn {
-    background: #e5f6e9;
-    color: #187a35;
+.status-btn {
+    background: #f1e8d8;
+    color: #65491f;
 }
 
-.cancel-btn {
-    background: #ffe5e5;
-    color: #bd2525;
+.booking-actions form {
+    margin: 0;
 }
 
 .empty-bookings {
-    text-align: center;
-    padding: 45px 15px;
-    background: #fffdf8;
-    border: 1px solid #e5d6b8;
+    background: white;
+    border: 1px dashed #cbb995;
     border-radius: 14px;
+    text-align: center;
+    padding: 50px 20px;
+    color: #88775e;
+}
+
+@media(max-width:600px) {
+    .booking-page {
+        padding: 14px;
+    }
+
+    .booking-card {
+        padding: 16px;
+    }
 }
 </style>
 
-<div class="booking-container">
+<div class="booking-page">
 
-    <h1>Booking Management</h1>
-    <p class="muted">Manage your confirmed wedding bookings</p>
+    <div class="booking-header">
+        <div>
+            <h1>Bookings</h1>
+            <p>Manage your confirmed photography bookings.</p>
+        </div>
+
+        <div>
+            Total Bookings: <strong>{{ bookings|length }}</strong>
+        </div>
+    </div>
 
     {% if bookings %}
 
@@ -133,14 +158,17 @@
 
         <div class="booking-card">
 
-            <div class="booking-header">
+            <div class="booking-top">
 
-                <h3>{{ booking.get('client', 'Client') }}</h3>
+                <div>
+                    <h3>{{ booking.get('client', 'Client') }}</h3>
 
-                <span class="booking-status
-                    {% if booking.get('status') == 'Cancelled' %}cancelled
-                    {% elif booking.get('status') == 'Completed' %}completed
-                    {% endif %}">
+                    <div class="booking-number">
+                        Booking #{{ booking.get('quote_number', '') }}
+                    </div>
+                </div>
+
+                <span class="booking-status">
                     {{ booking.get('status', 'Confirmed') }}
                 </span>
 
@@ -148,106 +176,92 @@
 
             <div class="booking-grid">
 
-                <div class="booking-field">
-                    <small>Quotation Number</small>
-                    <strong>{{ booking.get('quote_number', '-') }}</strong>
-                </div>
-
-                <div class="booking-field">
-                    <small>Mobile Number</small>
+                <div class="booking-info">
+                    <label>Mobile</label>
                     <strong>{{ booking.get('mobile', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Email</small>
+                <div class="booking-info">
+                    <label>Email</label>
                     <strong>{{ booking.get('email', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Event</small>
+                <div class="booking-info">
+                    <label>Event</label>
                     <strong>{{ booking.get('event', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Venue</small>
+                <div class="booking-info">
+                    <label>Venue</label>
                     <strong>{{ booking.get('venue', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Event Dates</small>
+                <div class="booking-info">
+                    <label>Dates</label>
                     <strong>{{ booking.get('dates', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Selected Package</small>
+                <div class="booking-info">
+                    <label>Package</label>
                     <strong>{{ booking.get('package', '-') }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Add-ons</small>
-                    <strong>
-                        {% set addons = booking.get('addons', []) %}
-                        {% if addons %}
-                            {% if addons is string %}
-                                {{ addons }}
-                            {% else %}
-                                {% for addon in addons %}
-                                    {{ addon.get('name', addon) if addon is mapping else addon }}{% if not loop.last %}, {% endif %}
-                                {% endfor %}
-                            {% endif %}
-                        {% else %}
-                            None
-                        {% endif %}
-                    </strong>
+                <div class="booking-info">
+                    <label>Total Amount</label>
+                    <strong>₹{{ "{:,.2f}".format(booking.get('total', 0)|float) }}</strong>
                 </div>
 
-                <div class="booking-field">
-                    <small>Total Amount</small>
-                    <strong class="booking-total">
-                        ₹{{ booking.get('total', 0) }}
-                    </strong>
+                <div class="booking-info">
+                    <label>Booking Created</label>
+                    <strong>{{ booking.get('created', '')[:10] }}</strong>
                 </div>
 
             </div>
 
+            {% if booking.get('event_schedule') %}
+
+            <div class="booking-info">
+                <label>Event Schedule</label>
+
+                {% for event in booking.get('event_schedule', []) %}
+                    <p>
+                        <strong>{{ event.get('function', '') }}</strong>
+                        — {{ event.get('display_date', event.get('date', '')) }}
+                        {{ event.get('time', '') }}
+                    </p>
+                {% endfor %}
+            </div>
+
+            {% endif %}
+
             <div class="booking-actions">
 
                 <a class="action-btn edit-btn"
-                   href="{{ url_for('booking_edit', booking_id=booking.id) }}">
+                   href="{{ url_for('booking_edit', booking_id=booking.get('id')) }}">
                     ✏ Edit Booking
                 </a>
 
-                {% if booking.get('status') != 'Completed' %}
-
                 <form method="POST"
-                      action="{{ url_for('booking_update_status', booking_id=booking.id) }}"
-                      onsubmit="return confirm('Mark this booking as completed?')">
+                      action="{{ url_for('booking_status', booking_id=booking.get('id')) }}">
 
                     <input type="hidden" name="status" value="Completed">
 
-                    <button class="action-btn complete-btn" type="submit">
+                    <button type="submit" class="action-btn status-btn">
                         ✓ Mark Completed
                     </button>
 
                 </form>
 
-                {% endif %}
-
-                {% if booking.get('status') != 'Cancelled' %}
-
                 <form method="POST"
-                      action="{{ url_for('booking_update_status', booking_id=booking.id) }}"
-                      onsubmit="return confirm('Are you sure you want to cancel this booking?')">
+                      action="{{ url_for('booking_status', booking_id=booking.get('id')) }}">
 
                     <input type="hidden" name="status" value="Cancelled">
 
-                    <button class="action-btn cancel-btn" type="submit">
+                    <button type="submit" class="action-btn status-btn">
                         ✕ Cancel Booking
                     </button>
 
                 </form>
-
-                {% endif %}
 
             </div>
 
@@ -259,9 +273,7 @@
 
         <div class="empty-bookings">
             <h2>No Bookings Yet</h2>
-            <p class="muted">
-                Accepted quotations will appear here automatically.
-            </p>
+            <p>Accepted quotations will appear here automatically.</p>
         </div>
 
     {% endif %}
