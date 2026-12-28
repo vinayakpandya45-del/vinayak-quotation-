@@ -29,10 +29,6 @@ def setup_invitations(load, save, login_required):
         6: "Review & Publish"
     }
 
-    # --------------------------------
-    # HELPER FUNCTIONS
-    # --------------------------------
-
     def get_invitations(db):
         db.setdefault("invitations", [])
         return db["invitations"]
@@ -56,9 +52,7 @@ def setup_invitations(load, save, login_required):
             None
         )
 
-    # --------------------------------
     # INVITATION LIST
-    # --------------------------------
 
     @invitation_bp.route("/invitations")
     @login_required
@@ -68,6 +62,7 @@ def setup_invitations(load, save, login_required):
         invitations = get_invitations(db)
 
         for invitation in invitations:
+
             invitation.setdefault("rsvp_responses", [])
 
             invitation["rsvp_count"] = len(
@@ -79,9 +74,7 @@ def setup_invitations(load, save, login_required):
             invitations=invitations
         )
 
-    # --------------------------------
-    # CREATE NEW INVITATION
-    # --------------------------------
+    # CREATE INVITATION
 
     @invitation_bp.route("/invitations/new")
     @login_required
@@ -109,7 +102,15 @@ def setup_invitations(load, save, login_required):
                 "wedding": {},
                 "events": {},
                 "story": {},
-                "family": {}
+                "family": {},
+                "design": {
+                    "orientation": "horizontal",
+                    "template": "royal_gold",
+                    "background_color": "#faf6ed",
+                    "text_color": "#413123",
+                    "accent_color": "#966c30",
+                    "music_enabled": True
+                }
             }
         }
 
@@ -125,9 +126,108 @@ def setup_invitations(load, save, login_required):
             )
         )
 
-    # --------------------------------
-    # INVITATION STEP FORM
-    # --------------------------------
+    # ADMIN DESIGN EDITOR
+
+    @invitation_bp.route(
+        "/invitations/<invitation_id>/design",
+        methods=["GET", "POST"]
+    )
+    @login_required
+    def invitation_design(invitation_id):
+
+        db = load()
+
+        invitation = find_invitation(
+            db,
+            invitation_id
+        )
+
+        if not invitation:
+            abort(404)
+
+        invitation.setdefault("data", {})
+        invitation["data"].setdefault("design", {})
+
+        design = invitation["data"]["design"]
+
+        if request.method == "POST":
+
+            design["orientation"] = request.form.get(
+                "orientation",
+                "horizontal"
+            )
+
+            if design["orientation"] not in [
+                "horizontal",
+                "vertical"
+            ]:
+                design["orientation"] = "horizontal"
+
+            design["template"] = request.form.get(
+                "template",
+                "royal_gold"
+            )
+
+            allowed_templates = [
+                "royal_gold",
+                "floral",
+                "traditional",
+                "luxury_maroon",
+                "minimal_ivory"
+            ]
+
+            if design["template"] not in allowed_templates:
+                design["template"] = "royal_gold"
+
+            for field, default in [
+                ("background_color", "#faf6ed"),
+                ("text_color", "#413123"),
+                ("accent_color", "#966c30")
+            ]:
+
+                value = request.form.get(field, default)
+
+                if (
+                    len(value) == 7
+                    and value.startswith("#")
+                ):
+                    try:
+                        int(value[1:], 16)
+                        design[field] = value
+                    except ValueError:
+                        design[field] = default
+                else:
+                    design[field] = default
+
+            design["music_enabled"] = (
+                request.form.get("music_enabled") == "on"
+            )
+
+            invitation["data"]["design"] = design
+
+            invitation["music"] = (
+                "on" if design["music_enabled"] else "off"
+            )
+
+            save(db)
+
+            flash("Invitation design saved successfully!")
+
+            return redirect(
+                url_for(
+                    "invitations.invitation_step",
+                    invitation_id=invitation_id,
+                    step=6
+                )
+            )
+
+        return render_template(
+            "invitation_designer.html",
+            invitation=invitation,
+            design=design
+        )
+
+    # INVITATION STEPS
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/step/<int:step>",
@@ -182,13 +282,6 @@ def setup_invitations(load, save, login_required):
                     request.form.get("rsvp_enabled") == "on"
                 )
 
-                invitation["music"] = request.form.get(
-                    "music",
-                    ""
-                )
-
-                # PUBLISH AND GENERATE VIDEO
-
                 if request.form.get("publish") == "yes":
 
                     try:
@@ -224,19 +317,18 @@ def setup_invitations(load, save, login_required):
                         )
 
                         invitation["published"] = False
-
                         invitation["status"] = "Draft"
 
                         invitation["video_error"] = (
                             "Video could not be generated. "
-                            "Please try again."
+                            "Please check Render logs."
                         )
 
                         save(db)
 
                         flash(
                             "Video could not be generated. "
-                            "Please check the Render logs."
+                            "Please check Render logs."
                         )
 
                         return redirect(
@@ -250,17 +342,12 @@ def setup_invitations(load, save, login_required):
                 else:
 
                     invitation["published"] = False
-
                     invitation["status"] = "Draft"
-
-            # UPDATE CURRENT STEP
 
             invitation["current_step"] = min(
                 step + 1,
                 6
             )
-
-            # UPDATE INVITATION TITLE
 
             if step == 1:
 
@@ -306,9 +393,7 @@ def setup_invitations(load, save, login_required):
             step_title=STEPS[step]
         )
 
-    # --------------------------------
     # DELETE INVITATION
-    # --------------------------------
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/delete",
@@ -332,9 +417,7 @@ def setup_invitations(load, save, login_required):
             url_for("invitations.invitation_list")
         )
 
-    # --------------------------------
-    # PUBLIC CLIENT INVITATION
-    # --------------------------------
+    # PUBLIC INVITATION
 
     @invitation_bp.route("/invite/<token>")
     def public_invitation(token):
@@ -354,9 +437,7 @@ def setup_invitations(load, save, login_required):
             invitation=invitation
         )
 
-    # --------------------------------
-    # CLIENT VIDEO DOWNLOAD
-    # --------------------------------
+    # VIDEO DOWNLOAD
 
     @invitation_bp.route("/invite/<token>/video")
     def public_invitation_video(token):
@@ -371,10 +452,7 @@ def setup_invitations(load, save, login_required):
         if not invitation:
             abort(404)
 
-        video_url = invitation.get(
-            "video_url",
-            ""
-        )
+        video_url = invitation.get("video_url", "")
 
         if not video_url:
             abort(404)
@@ -387,9 +465,7 @@ def setup_invitations(load, save, login_required):
 
         return redirect(download_url)
 
-    # --------------------------------
-    # GUEST RSVP SUBMISSION
-    # --------------------------------
+    # RSVP SUBMISSION
 
     @invitation_bp.route(
         "/invite/<token>/rsvp",
@@ -411,34 +487,27 @@ def setup_invitations(load, save, login_required):
             abort(404)
 
         guest_name = request.form.get(
-            "guest_name",
-            ""
+            "guest_name", ""
         ).strip()
 
         guest_phone = request.form.get(
-            "guest_phone",
-            ""
+            "guest_phone", ""
         ).strip()
 
         attendance = request.form.get(
-            "attendance",
-            ""
+            "attendance", ""
         ).strip()
 
         guests = request.form.get(
-            "guests",
-            "1"
+            "guests", "1"
         ).strip()
 
         message = request.form.get(
-            "message",
-            ""
+            "message", ""
         ).strip()
 
         if not guest_name or attendance not in [
-            "yes",
-            "no",
-            "maybe"
+            "yes", "no", "maybe"
         ]:
 
             flash(
@@ -453,39 +522,23 @@ def setup_invitations(load, save, login_required):
             )
 
         try:
-
-            guest_count = int(guests)
-
             guest_count = max(
                 1,
-                min(guest_count, 20)
+                min(int(guests), 20)
             )
-
         except (ValueError, TypeError):
-
             guest_count = 1
 
-        invitation.setdefault(
-            "rsvp_responses",
-            []
-        )
+        invitation.setdefault("rsvp_responses", [])
 
         invitation["rsvp_responses"].append({
-
             "id": uuid.uuid4().hex,
-
             "guest_name": guest_name[:100],
-
             "guest_phone": guest_phone[:30],
-
             "attendance": attendance,
-
             "guests": guest_count,
-
             "message": message[:1000],
-
             "submitted_at": datetime.utcnow().isoformat()
-
         })
 
         save(db)
@@ -501,9 +554,7 @@ def setup_invitations(load, save, login_required):
             )
         )
 
-    # --------------------------------
     # ADMIN RSVP LIST
-    # --------------------------------
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/rsvp"
@@ -559,9 +610,5 @@ def setup_invitations(load, save, login_required):
             maybe=maybe,
             total_guests=total_guests
         )
-
-    # --------------------------------
-    # REGISTER BLUEPRINT
-    # --------------------------------
 
     return invitation_bp
