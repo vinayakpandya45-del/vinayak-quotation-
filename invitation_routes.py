@@ -36,6 +36,8 @@ def find_invitation(db, invitation_id):
             return invitation
     return None
 
+# ---------------- INVITATION LIST ----------------
+
 @invitation_bp.route("/invitations")
 @login_required
 def invitation_list():
@@ -44,14 +46,17 @@ def invitation_list():
     invitations = get_invitations(db)
 
     for invitation in invitations:
+        invitation.setdefault("rsvp_responses", [])
         invitation["rsvp_count"] = len(
-            invitation.get("rsvp_responses", [])
+            invitation["rsvp_responses"]
         )
 
     return render_template(
         "invitations.html",
         invitations=invitations
     )
+
+# ---------------- CREATE INVITATION ----------------
 
 @invitation_bp.route("/invitations/new")
 @login_required
@@ -90,6 +95,8 @@ def invitation_new():
             step=1
         )
     )
+
+# ---------------- INVITATION STEPS ----------------
 
 @invitation_bp.route(
     "/invitations/<invitation_id>/step/<int:step>",
@@ -136,11 +143,15 @@ def invitation_step(invitation_id, step):
                 request.form.get("rsvp_enabled") == "on"
             )
 
-            invitation["music"] = request.form.get("music", "")
+            invitation["music"] = request.form.get(
+                "music", ""
+            )
 
             if request.form.get("publish") == "yes":
+
                 invitation["published"] = True
                 invitation["status"] = "Published"
+
                 invitation["published_at"] = (
                     datetime.utcnow().isoformat()
                 )
@@ -152,6 +163,7 @@ def invitation_step(invitation_id, step):
         invitation["current_step"] = min(step + 1, 6)
 
         if step == 1:
+
             couple = invitation["data"]["couple"]
 
             groom = " ".join(
@@ -164,7 +176,8 @@ def invitation_step(invitation_id, step):
 
             if groom or bride:
                 invitation["title"] = (
-                    (groom or "Groom") + " & " +
+                    (groom or "Groom") +
+                    " & " +
                     (bride or "Bride")
                 )
 
@@ -191,6 +204,8 @@ def invitation_step(invitation_id, step):
         step_title=STEPS[step]
     )
 
+# ---------------- DELETE INVITATION ----------------
+
 @invitation_bp.route(
     "/invitations/<invitation_id>/delete",
     methods=["POST"]
@@ -211,6 +226,8 @@ def invitation_delete(invitation_id):
     return redirect(
         url_for("invitations.invitation_list")
     )
+
+# ---------------- PUBLIC INVITATION ----------------
 
 @invitation_bp.route("/invite/<token>")
 def public_invitation(token):
@@ -234,7 +251,7 @@ def public_invitation(token):
         invitation=invitation
     )
 
-# ---------------- RSVP SUBMISSION ----------------
+# ---------------- GUEST RSVP SUBMISSION ----------------
 
 @invitation_bp.route(
     "/invite/<token>/rsvp",
@@ -282,9 +299,9 @@ def invitation_rsvp(token):
     if not guest_name or attendance not in [
         "yes", "no", "maybe"
     ]:
+
         flash(
-            "Please enter your name and RSVP response.",
-            "error"
+            "Please enter your name and RSVP response."
         )
 
         return redirect(
@@ -300,8 +317,7 @@ def invitation_rsvp(token):
     except (ValueError, TypeError):
         guest_count = 1
 
-    if "rsvp_responses" not in invitation:
-        invitation["rsvp_responses"] = []
+    invitation.setdefault("rsvp_responses", [])
 
     invitation["rsvp_responses"].append({
         "id": uuid.uuid4().hex,
@@ -316,8 +332,7 @@ def invitation_rsvp(token):
     save(db)
 
     flash(
-        "Thank you! Your RSVP has been submitted.",
-        "success"
+        "Thank you! Your RSVP has been submitted."
     )
 
     return redirect(
@@ -325,6 +340,58 @@ def invitation_rsvp(token):
             "invitations.public_invitation",
             token=token
         )
+    )
+
+# ---------------- ADMIN RSVP LIST ----------------
+
+@invitation_bp.route(
+    "/invitations/<invitation_id>/rsvp"
+)
+@login_required
+def invitation_rsvp_list(invitation_id):
+
+    db = load()
+    invitation = find_invitation(db, invitation_id)
+
+    if not invitation:
+        abort(404)
+
+    responses = invitation.get(
+        "rsvp_responses", []
+    )
+
+    total = len(responses)
+
+    attending = sum(
+        1 for item in responses
+        if item.get("attendance") == "yes"
+    )
+
+    not_attending = sum(
+        1 for item in responses
+        if item.get("attendance") == "no"
+    )
+
+    maybe = sum(
+        1 for item in responses
+        if item.get("attendance") == "maybe"
+    )
+
+    total_guests = sum(
+        item.get("guests", 1)
+        for item in responses
+        if item.get("attendance") == "yes"
+    )
+
+    return render_template(
+        "invitation_rsvps.html",
+        invitation=invitation,
+        responses=responses,
+        total=total,
+        attending=attending,
+        not_attending=not_attending,
+        maybe=maybe,
+        total_guests=total_guests
     )
 
 return invitation_bp
