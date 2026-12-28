@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+{% block body %}
+
+<style>
+.designer {
+    max-width: 950px;
+    margin: 20px auto;
+    padding: 15px;
+}
+
+.designer h2 {
+    color: #98713b;
+    margin-bottom: 8px;
+}
+
+.designer-card {
+    background: #fffdf8;
+    border: 1px solid #eadcc5;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.04);
+}
+
+.designer label {
+    display: block;
+    font-weight: bold;
+    margin: 15px 0 8px;
+    color: #60452e;
+}
+
+.designer select,
+.designer input[type="color"] {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddc9a8;
+    border-radius: 9px;
+    background: white;
+}
+
+.designer input[type="color"] {
+    height: 55px;
+    cursor: pointer;
+}
+
+.format-grid,
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.format-option,
+.template-option {
+    border: 2px solid #e5d5bb;
+    padding: 15px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+    background: white;
+}
+
+.format-option:has(input:checked),
+.template-option:has(input:checked) {
+    border-color: #a77b35;
+    background: #fff8e9;
+}
+
+.format-option input,
+.template-option input {
+    margin-right: 5px;
+}
+
+.template-box {
+    height: 100px;
+    border-radius: 9px;
+    margin-bottom: 10px;
+}
+
+.gold {
+    background: linear-gradient(135deg,#fff8e8,#b58a43);
+}
+
+.floral {
+    background: linear-gradient(135deg,#fff0f4,#d99bad);
+}
+
+.traditional {
+    background: linear-gradient(135deg,#f8dca9,#a94d20);
+}
+
+.maroon {
+    background: linear-gradient(135deg,#3e0d20,#c29a50);
+}
+
+.ivory {
+    background: linear-gradient(135deg,#fffdf5,#d9d0bd);
+}
+
+.music-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: #fff8e9;
+    border-radius: 10px;
+    margin-top: 15px;
+}
+
+.music-box input {
+    width: 20px;
+    height: 20px;
+}
+
+.save-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background: #98713b;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.back-btn {
+    display: inline-block;
+    padding: 11px 18px;
+    background: #eee4d5;
+    color: #60452e;
+    text-decoration: none;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+@media(max-width:550px) {
+    .template-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div class="designer">
+
+    <a class="back-btn"
+       href="{{ url_for('invitations.invitation_step',
+       invitation_id=invitation.id, step=6) }}">
+       ← Back to Invitation
+    </a>
+
+    <h2>Wedding Invitation Designer</h2>
+
+    <p>Design your wedding invitation video.</p>
+
+    <form method="POST">
+
+        <div class="designer-card">
+
+            <h3>1. Video Format</h3>
+
+            <div class="format-grid">
+
+                <label class="format-option">
+
+                    <input type="radio"
+                           name="orientation"
+                           value="vertical"
+                           {% if design.get('orientation') == 'vertical' %}checked{% endif %}>
+
+                    📱 Vertical 9:16
+
+                    <br>
+                    <small>WhatsApp Status / Reels</small>
+
+                </label>
+
+                <label class="format-option">
+
+                    <input type="radio"
+                           name="orientation"
+                           value="horizontal"
+                           {% if design.get('orientation', 'horizontal') == 'horizontal' %}checked{% endif %}>
+
+                    🖥 Horizontal 16:9
+
+                    <br>
+                    <small>YouTube / TV</small>
+
+                </label>
+
+            </div>
+
+        </div>
+
+
+        <div class="designer-card">
+
+            <h3>2. Choose Wedding Template</h3>
+
+            <div class="template-grid">
+
+                <label class="template-option">
+
+                    <div class="template-box gold"></div>
+
+                    <input type="radio"
+                           name="template"
+                           value="royal_gold"
+                           {% if design.get('template', 'royal_gold') == 'royal_gold' %}checked{% endif %}>
+
+                    Royal Gold
+
+                </label>
+
+
+                <label class="template-option">
+
+                    <div class="template-box floral"></div>
+
+                    <input type="radio"
+                           name="template"
+                           value="floral"
+                           {% if design.get('template') == 'floral' %}checked{% endif %}>
+
+                    Floral Pink
+
+                </label>
+
+
+                <label class="template-option">
+
+                    <div class="template-box traditional"></div>
+
+                    <input type="radio"
+                           name="template"
+                           value="traditional"
+                           {% if design.get('template') == 'traditional' %}checked{% endif %}>
+
+                    Traditional Indian
+
+                </label>
+
+
+                <label class="template-option">
+
+                    <div class="template-box maroon"></div>
+
+                    <input type="radio"
+                           name="template"
+                           value="luxury_maroon"
+                           {% if design.get('template') == 'luxury_maroon' %}checked{% endif %}>
+
+                    Luxury Maroon
+
+                </label>
+
+
+                <label class="template-option">
+
+                    <div class="template-box ivory"></div>
+
+                    <input type="radio"
+                           name="template"
+                           value="minimal_ivory"
+                           {% if design.get('template') == 'minimal_ivory' %}checked{% endif %}>
+
+                    Minimal Ivory
+
+                </label>
+
+            </div>
+
+        </div>
+
+
+        <div class="designer-card">
+
+            <h3>3. Customize Colors</h3>
+
+            <label>Background Color</label>
+
+            <input type="color"
+                   name="background_color"
+                   value="{{ design.get('background_color', '#faf6ed') }}">
+
+            <label>Text Color</label>
+
+            <input type="color"
+                   name="text_color"
+                   value="{{ design.get('text_color', '#413123') }}">
+
+            <label>Border / Accent Color</label>
+
+            <input type="color"
+                   name="accent_color"
+                   value="{{ design.get('accent_color', '#966c30') }}">
+
+        </div>
+
+
+        <div class="designer-card">
+
+            <h3>4. Wedding Music</h3>
+
+            <div class="music-box">
+
+                <input type="checkbox"
+                       name="music_enabled"
+                       id="music_enabled"
+                       {% if design.get('music_enabled', True) %}checked{% endif %}>
+
+                <label for="music_enabled" style="margin:0">
+                    Include Wedding Background Music
+                </label>
+
+            </div>
+
+            <p style="font-size:13px;color:#777">
+                Music file: static/wedding_music.mp3
+            </p>
+
+        </div>
+
+
+        <button type="submit" class="save-btn">
+            Save Design
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}
