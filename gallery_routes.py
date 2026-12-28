@@ -14,9 +14,6 @@ from flask import (
     redirect, url_for, flash, abort
 )
 
-
-# ---------------- CONFIGURATION ----------------
-
 logging.basicConfig(level=logging.INFO)
 
 gallery_bp = Blueprint("gallery", __name__)
@@ -28,19 +25,12 @@ MAX_LOGO_SIZE = 5 * 1024 * 1024
 
 MAX_BATCH_PHOTOS = 5
 MAX_GALLERY_PHOTOS = 5000
-
 PHOTOS_PER_PAGE = 50
 
 POSITIONS = [
-    "top_left",
-    "top_center",
-    "top_right",
-    "center_left",
-    "center",
-    "center_right",
-    "bottom_left",
-    "bottom_center",
-    "bottom_right"
+    "top_left", "top_center", "top_right",
+    "center_left", "center", "center_right",
+    "bottom_left", "bottom_center", "bottom_right"
 ]
 
 SIZES = {
@@ -66,6 +56,28 @@ def setup_gallery(load, save, login_required):
             ),
             None
         )
+
+    def get_folder_names(gallery):
+        names = []
+
+        for name in gallery.get("folders", []):
+            if isinstance(name, str) and name.strip():
+                if name.strip() not in names:
+                    names.append(name.strip())
+
+        # Include folders from photos uploaded before this update.
+        for photo in gallery.get("photos", []):
+            name = photo.get("folder", "").strip()
+            if name and name not in names:
+                names.append(name)
+
+        return names
+
+    def clean_folder_name(name):
+        name = " ".join((name or "").split())
+        if not name or len(name) > 50:
+            return None
+        return name
 
     # ---------------- WATERMARK URL ----------------
 
@@ -93,18 +105,15 @@ def setup_gallery(load, save, login_required):
             return original_url
 
         position = gallery.get(
-            "watermark_position",
-            "bottom_right"
+            "watermark_position", "bottom_right"
         )
 
         size = gallery.get(
-            "watermark_size",
-            "medium"
+            "watermark_size", "medium"
         )
 
         opacity = gallery.get(
-            "watermark_opacity",
-            75
+            "watermark_opacity", 75
         )
 
         gravity = {
@@ -213,12 +222,10 @@ def setup_gallery(load, save, login_required):
 
             flash("Event Gallery created successfully.")
 
-            return redirect(
-                url_for(
-                    "gallery.gallery_detail",
-                    gallery_id=gallery["id"]
-                )
-            )
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery["id"]
+            ))
 
         return render_template("gallery_new.html")
 
@@ -233,6 +240,9 @@ def setup_gallery(load, save, login_required):
 
         if not gallery:
             abort(404)
+
+        gallery.setdefault("folders", [])
+        folders = get_folder_names(gallery)
 
         public_url = ""
         qr_image_url = ""
@@ -253,9 +263,150 @@ def setup_gallery(load, save, login_required):
         return render_template(
             "gallery_detail.html",
             gallery=gallery,
+            folders=folders,
             public_url=public_url,
             qr_image_url=qr_image_url
         )
+
+    # ---------------- CREATE FOLDER ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/folder/create",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_folder_create(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        name = clean_folder_name(request.form.get("folder_name"))
+
+        if not name:
+            flash("Please enter a valid folder name (maximum 50 characters).")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        folders = get_folder_names(gallery)
+
+        if name.casefold() in [x.casefold() for x in folders]:
+            flash("This folder already exists.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        gallery["folders"] = folders
+        gallery["folders"].append(name)
+
+        save(db)
+        flash(name + " folder created successfully.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
+
+    # ---------------- RENAME FOLDER ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/folder/rename",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_folder_rename(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        old_name = request.form.get("old_name", "").strip()
+        new_name = clean_folder_name(
+            request.form.get("new_name")
+        )
+
+        folders = get_folder_names(gallery)
+
+        if old_name not in folders or not new_name:
+            flash("Invalid folder name.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        if new_name.casefold() != old_name.casefold():
+            if new_name.casefold() in [x.casefold() for x in folders]:
+                flash("A folder with this name already exists.")
+                return redirect(url_for(
+                    "gallery.gallery_detail",
+                    gallery_id=gallery_id
+                ))
+
+        gallery["folders"] = [
+            new_name if x == old_name else x
+            for x in folders
+        ]
+
+        for photo in gallery.get("photos", []):
+            if photo.get("folder", "").strip() == old_name:
+                photo["folder"] = new_name
+
+        save(db)
+        flash("Folder renamed successfully.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
+
+    # ---------------- DELETE FOLDER ----------------
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/folder/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def gallery_folder_delete(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        name = request.form.get("folder_name", "").strip()
+        folders = get_folder_names(gallery)
+
+        if name not in folders:
+            flash("Folder not found.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
+
+        # Photos are kept safely and moved out of this folder.
+        for photo in gallery.get("photos", []):
+            if photo.get("folder", "").strip() == name:
+                photo["folder"] = ""
+
+        gallery["folders"] = [
+            x for x in folders if x != name
+        ]
+
+        save(db)
+        flash("Folder deleted. Its photos are safe and have not been deleted.")
+
+        return redirect(url_for(
+            "gallery.gallery_detail",
+            gallery_id=gallery_id
+        ))
 
     # ---------------- PHOTO UPLOAD ----------------
 
@@ -274,6 +425,15 @@ def setup_gallery(load, save, login_required):
 
         files = request.files.getlist("photos")
         folder_name = request.form.get("folder", "").strip()
+
+        folders = get_folder_names(gallery)
+
+        if folder_name and folder_name not in folders:
+            flash("Please select a valid folder.")
+            return redirect(url_for(
+                "gallery.gallery_detail",
+                gallery_id=gallery_id
+            ))
 
         selected_files = [
             photo for photo in files
@@ -360,7 +520,6 @@ def setup_gallery(load, save, login_required):
 
                 failed += 1
                 logging.exception("PHOTO UPLOAD FAILED")
-
                 flash(filename + " upload failed.")
 
         if uploaded:
@@ -434,7 +593,6 @@ def setup_gallery(load, save, login_required):
             gallery["watermark_logo_url"] = result["secure_url"]
 
             save(db)
-
             flash("Watermark Logo uploaded successfully.")
 
         except Exception:
@@ -484,7 +642,6 @@ def setup_gallery(load, save, login_required):
         gallery["watermark_opacity"] = opacity
 
         save(db)
-
         flash("Watermark settings saved.")
 
         return redirect(url_for(
@@ -717,12 +874,17 @@ def setup_gallery(load, save, login_required):
 
         all_photos = gallery.get("photos", [])
 
-        # Select gallery view
+        folders = get_folder_names(gallery)
 
         view = request.args.get("view", "all")
 
         if view not in ("all", "highlights"):
             view = "all"
+
+        selected_folder = request.args.get("folder", "").strip()
+
+        if selected_folder and selected_folder not in folders:
+            selected_folder = ""
 
         if view == "highlights":
             filtered_photos = [
@@ -730,9 +892,7 @@ def setup_gallery(load, save, login_required):
                 if photo.get("highlight", False)
             ]
         else:
-            filtered_photos = all_photos
-
-        # Count photos
+            filtered_photos = list(all_photos)
 
         all_count = len(all_photos)
 
@@ -741,7 +901,19 @@ def setup_gallery(load, save, login_required):
             if photo.get("highlight", False)
         )
 
-        # Pagination
+        folder_counts = {
+            name: sum(
+                1 for photo in all_photos
+                if photo.get("folder", "").strip() == name
+            )
+            for name in folders
+        }
+
+        if selected_folder:
+            filtered_photos = [
+                photo for photo in filtered_photos
+                if photo.get("folder", "").strip() == selected_folder
+            ]
 
         total_photos = len(filtered_photos)
 
@@ -760,34 +932,23 @@ def setup_gallery(load, save, login_required):
         start = (page - 1) * PHOTOS_PER_PAGE
         end = start + PHOTOS_PER_PAGE
 
-        page_photos = filtered_photos[start:end]
-
-        # Prepare watermark and download URLs
-
-        prepared_photos = []
+        page_photos = [
+            dict(photo)
+            for photo in filtered_photos[start:end]
+        ]
 
         for photo in page_photos:
 
-            photo_copy = dict(photo)
-
-            photo_copy["display_url"] = watermark_url(
-                photo_copy,
-                gallery,
-                download=False
+            photo["display_url"] = watermark_url(
+                photo, gallery, download=False
             )
 
-            photo_copy["download_url"] = watermark_url(
-                photo_copy,
-                gallery,
-                download=True
+            photo["download_url"] = watermark_url(
+                photo, gallery, download=True
             )
-
-            prepared_photos.append(photo_copy)
-
-        # Do not modify saved gallery data
 
         page_gallery = dict(gallery)
-        page_gallery["photos"] = prepared_photos
+        page_gallery["photos"] = page_photos
 
         return render_template(
             "gallery_public.html",
@@ -796,7 +957,14 @@ def setup_gallery(load, save, login_required):
             total_pages=total_pages,
             all_count=all_count,
             highlight_count=highlight_count,
-            view=view
+            view=view,
+            folders=folders,
+            folder_counts=folder_counts,
+            selected_folder=selected_folder
         )
 
     return gallery_bp
+
+ध्यान दें: अभी सिर्फ "gallery_routes.py" बदलने से Folder के पीछे का सिस्टम तैयार होगा। Admin और Client पेज पर Folder के बटन और चयन दिखाने के लिए अगला बदलाव "gallery_detail.html" और "gallery_public.html" में करना होगा।
+
+पहले इस कोड को GitHub में Commit कर दीजिए। फिर बताइए हो गया।
