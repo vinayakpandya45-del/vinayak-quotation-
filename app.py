@@ -79,7 +79,6 @@ def ensure_database():
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -102,7 +101,6 @@ def load():
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
 
             cur.execute(
@@ -122,12 +120,10 @@ def load():
                 if DB.exists():
 
                     try:
-
                         with open(DB, "r", encoding="utf-8") as f:
                             data = json.load(f)
 
                     except Exception:
-
                         data = default_db()
 
                 defaults = default_db()
@@ -174,7 +170,6 @@ def save(data):
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -239,9 +234,7 @@ def repair_quote_numbers(db):
             )
 
             if quote:
-
                 booking["quote_number"] = quote.get("number", "")
-
                 changed = True
 
     if changed:
@@ -268,12 +261,21 @@ def login_required(fn):
 def number(value, default=0):
 
     try:
-
         return float(value or default)
 
     except (ValueError, TypeError):
-
         return float(default)
+
+
+def quantity(value, default=1):
+
+    try:
+        result = int(float(value))
+
+        return max(1, min(result, 10000))
+
+    except (ValueError, TypeError):
+        return default
 
 
 def find_quote(db, token):
@@ -291,8 +293,14 @@ def render_quote(db, quote, public):
         db=db,
         q=quote,
         public=public,
-        packages=db["packages"],
-        addons=db["addons"]
+        packages=quote.get(
+            "package_catalog",
+            db.get("packages", [])
+        ),
+        addons=quote.get(
+            "addon_catalog",
+            db.get("addons", [])
+        )
     )
 
 
@@ -374,7 +382,6 @@ def login():
     if request.method == "POST":
 
         username = os.environ.get("ADMIN_USER", "admin")
-
         password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
 
         if (
@@ -472,7 +479,7 @@ def quote_new():
 
         quotation_number = submitted_number
 
-    # ---------------- PHOTO UPLOAD ----------------
+    # PHOTO UPLOAD
 
     photo_data = ""
 
@@ -517,7 +524,7 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
-    # ---------------- EVENT SCHEDULE ----------------
+    # EVENT SCHEDULE
 
     event_dates = request.form.getlist("event_date[]")
 
@@ -574,7 +581,7 @@ def quote_new():
 
         })
 
-    # ---------------- MANUAL QUOTATION ITEMS ----------------
+    # QUOTATION ITEMS
 
     names = request.form.getlist("item_name[]")
 
@@ -596,13 +603,14 @@ def quote_new():
             1
         )
 
-        rate = number(
-            rates[index] if index < len(rates) else 0
-        )
-
         qty = max(0, qty)
 
-        rate = max(0, rate)
+        rate = max(
+            0,
+            number(
+                rates[index] if index < len(rates) else 0
+            )
+        )
 
         items.append({
 
@@ -614,7 +622,7 @@ def quote_new():
 
         })
 
-    # ---------------- ADD-ON QUANTITY ----------------
+    # ADMIN ADD-ON QUANTITY
 
     selected_addon_ids = request.form.getlist(
         "selected_addons"
@@ -639,34 +647,22 @@ def quote_new():
         if not addon:
             continue
 
-        quantity_field = "addon_qty_" + str(addon_id)
-
-        addon_quantity = request.form.get(
-            quantity_field, "1"
-        )
-
-        try:
-
-            addon_quantity = int(
-                float(addon_quantity)
+        addon_qty = quantity(
+            request.form.get(
+                f"addon_qty_{addon_id}", 1
             )
-
-        except (ValueError, TypeError):
-
-            addon_quantity = 1
-
-        addon_quantity = max(1, addon_quantity)
+        )
 
         addon_rate = max(
             0,
-            number(addon.get("price", 0))
+            number(addon.get("price"))
         )
 
         items.append({
 
             "name": addon.get("name", "Add-on"),
 
-            "qty": addon_quantity,
+            "qty": addon_qty,
 
             "rate": addon_rate
 
@@ -676,22 +672,23 @@ def quote_new():
             addon.get("name", "Add-on")
         )
 
-    # ---------------- TOTAL CALCULATION ----------------
-
     subtotal = sum(
         x["qty"] * x["rate"] for x in items
     )
 
-    discount = number(
-        request.form.get("discount")
+    discount = max(
+        0,
+        number(request.form.get("discount"))
     )
 
-    gst_rate = number(
-        request.form.get("gst_rate")
+    gst_rate = max(
+        0,
+        number(request.form.get("gst_rate"))
     )
 
-    advance = number(
-        request.form.get("advance")
+    advance = max(
+        0,
+        number(request.form.get("advance"))
     )
 
     taxable = max(0, subtotal - discount)
@@ -701,8 +698,6 @@ def quote_new():
     total = taxable + gst
 
     balance = total - advance
-
-    # ---------------- CREATE QUOTATION ----------------
 
     quote_id = uuid.uuid4().hex
 
@@ -866,7 +861,7 @@ def client_choose(token):
         selected_package = next(
             (
                 p for p in package_catalog
-                if p.get("id") == package_id
+                if str(p.get("id")) == str(package_id)
             ),
             None
         )
@@ -876,20 +871,9 @@ def client_choose(token):
 
     selected_addons = []
 
-    for addon_id in addon_ids:
-
-        addon = next(
-            (
-                a for a in addon_catalog
-                if a.get("id") == addon_id
-            ),
-            None
-        )
-
-        if addon:
-            selected_addons.append(addon)
-
     items = []
+
+    # SELECTED PACKAGE
 
     if selected_package:
 
@@ -903,27 +887,68 @@ def client_choose(token):
 
         })
 
-    for addon in selected_addons:
+    # SELECTED ADD-ONS WITH QUANTITY
+
+    for addon_id in addon_ids:
+
+        addon = next(
+            (
+                a for a in addon_catalog
+                if str(a.get("id")) == str(addon_id)
+            ),
+            None
+        )
+
+        if not addon:
+            continue
+
+        addon_qty = quantity(
+            request.form.get(
+                f"addon_qty_{addon_id}", 1
+            )
+        )
+
+        addon_rate = max(
+            0,
+            number(addon.get("price"))
+        )
 
         items.append({
 
-            "name": addon["name"],
+            "name": addon.get("name", "Add-on"),
 
-            "qty": 1,
+            "qty": addon_qty,
 
-            "rate": number(addon["price"])
+            "rate": addon_rate
 
         })
 
+        selected_addons.append(
+            addon.get("name", "Add-on")
+        )
+
+    # TOTAL CALCULATION
+
     subtotal = sum(
-        x["qty"] * x["rate"] for x in items
+        number(x.get("qty", 1)) *
+        number(x.get("rate", 0))
+        for x in items
     )
 
-    discount = number(quote.get("discount"))
+    discount = max(
+        0,
+        number(quote.get("discount"))
+    )
 
-    gst_rate = number(quote.get("gst_rate"))
+    gst_rate = max(
+        0,
+        number(quote.get("gst_rate"))
+    )
 
-    advance = number(quote.get("advance"))
+    advance = max(
+        0,
+        number(quote.get("advance"))
+    )
 
     taxable = max(0, subtotal - discount)
 
@@ -931,15 +956,15 @@ def client_choose(token):
 
     total = taxable + gst
 
+    # SAVE CLIENT SELECTION
+
     quote["items"] = items
 
     quote["selected_package"] = (
         selected_package["name"] if selected_package else ""
     )
 
-    quote["selected_addons"] = [
-        x["name"] for x in selected_addons
-    ]
+    quote["selected_addons"] = selected_addons
 
     quote["subtotal"] = round(subtotal, 2)
 
@@ -951,7 +976,7 @@ def client_choose(token):
 
     save(db)
 
-    flash("Your package selection has been saved.")
+    flash("Your package and add-on quantities have been saved.")
 
     return redirect(
         url_for("public_quote", token=token)
