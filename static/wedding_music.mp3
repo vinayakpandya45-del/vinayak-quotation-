@@ -19,7 +19,9 @@ GOLD = (150, 108, 48)
 DARK = (65, 49, 35)
 
 BASE_DIR = Path(__file__).resolve().parent
-MUSIC_FILE = BASE_DIR / "static" / "music" / "wedding_music.mp3"
+
+# Wedding Music File
+MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
 
 
 def get_value(data, key, default=""):
@@ -32,12 +34,14 @@ def get_value(data, key, default=""):
 
 
 def get_font(size):
+
     font_paths = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     ]
 
     for path in font_paths:
+
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
 
@@ -45,9 +49,11 @@ def get_font(size):
 
 
 def draw_center(draw, text, y, font, fill):
+
     text = str(text)
 
     box = draw.textbbox((0, 0), text, font=font)
+
     text_width = box[2] - box[0]
 
     draw.text(
@@ -113,10 +119,11 @@ def create_slide(lines, path):
 
 def generate_invitation_video(invitation):
 
-    if not MUSIC_FILE.exists():
+    # Check music file
+    if not MUSIC_FILE.is_file():
+
         raise FileNotFoundError(
-            "Wedding music file not found: "
-            + str(MUSIC_FILE)
+            f"Wedding music not found: {MUSIC_FILE}"
         )
 
     cloudinary.config(secure=True)
@@ -147,6 +154,7 @@ def generate_invitation_video(invitation):
 
     slides = []
 
+    # Couple Introduction
     slides.append([
         ("You Are Invited", 48),
         (groom or "Groom", 65),
@@ -154,12 +162,14 @@ def generate_invitation_video(invitation):
         (bride or "Bride", 65)
     ])
 
+    # Family Invitation
     slides.append([
         ("Together With Their Families", 42),
         ("Request The Pleasure", 38),
         ("Of Your Company", 38)
     ])
 
+    # Wedding Details
     slides.append([
         ("Wedding Celebration", 48),
         (wedding_date, 42),
@@ -168,6 +178,7 @@ def generate_invitation_video(invitation):
         (address[:65], 25)
     ])
 
+    # Events
     event_names = events.get("event_name[]", [])
     event_dates = events.get("event_date[]", [])
     event_times = events.get("event_time[]", [])
@@ -209,14 +220,17 @@ def generate_invitation_video(invitation):
             (str(place), 32)
         ])
 
+    # Our Story
     story_text = get_value(story, "story_text")
 
     if story_text:
+
         slides.append([
             ("Our Story", 48),
             (story_text[:75], 30)
         ])
 
+    # Final Slide
     slides.append([
         ("We Look Forward", 45),
         ("To Celebrating With You", 42),
@@ -227,6 +241,7 @@ def generate_invitation_video(invitation):
 
         with tempfile.TemporaryDirectory() as temp_dir:
 
+            # Create slides
             for index, lines in enumerate(slides):
 
                 slide_path = os.path.join(
@@ -247,27 +262,34 @@ def generate_invitation_video(invitation):
 
             fade_start = max(duration - 3, 0)
 
+            # Video + Wedding Music
             command = [
                 ffmpeg,
                 "-y",
 
+                # Video input
                 "-framerate", "1/4",
-                "-i", os.path.join(
-                    temp_dir,
-                    "slide_%03d.png"
-                ),
+                "-i",
+                os.path.join(temp_dir, "slide_%03d.png"),
 
+                # Music input (loop)
                 "-stream_loop", "-1",
                 "-i", str(MUSIC_FILE),
 
-                "-vf", "scale=1280:720,format=yuv420p",
+                # Select video and audio
+                "-map", "0:v:0",
+                "-map", "1:a:0",
 
+                # Video settings
+                "-vf", "scale=1280:720,format=yuv420p",
                 "-c:v", "libx264",
                 "-pix_fmt", "yuv420p",
 
+                # Audio settings
                 "-c:a", "aac",
                 "-b:a", "192k",
 
+                # Music volume and fade
                 "-af",
                 (
                     "volume=0.22,"
@@ -275,7 +297,9 @@ def generate_invitation_video(invitation):
                     f"afade=t=out:st={fade_start}:d=3"
                 ),
 
+                # Video duration
                 "-t", str(duration),
+
                 "-movflags", "+faststart",
 
                 output_path
@@ -288,12 +312,17 @@ def generate_invitation_video(invitation):
                 stderr=subprocess.PIPE
             )
 
+            # Upload MP4 to Cloudinary
             result = cloudinary.uploader.upload(
                 output_path,
                 resource_type="video",
                 folder="vinayak-photography/invitations",
                 public_id="invitation_" + invitation["id"],
                 overwrite=True
+            )
+
+            logging.info(
+                "INVITATION VIDEO WITH MUSIC CREATED"
             )
 
             return {
