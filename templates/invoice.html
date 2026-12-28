@@ -95,10 +95,16 @@ body {
     color: #8a6334;
 }
 
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 12px;
+    min-width: 650px;
 }
 
 th {
@@ -136,6 +142,7 @@ tr:nth-child(even) {
 .summary-row {
     display: flex;
     justify-content: space-between;
+    gap: 15px;
     padding: 9px 0;
     border-bottom: 1px solid #eee6dc;
     font-size: 14px;
@@ -256,14 +263,6 @@ tr:nth-child(even) {
         gap: 12px;
     }
 
-    table {
-        min-width: 650px;
-    }
-
-    .table-wrap {
-        overflow-x: auto;
-    }
-
     .summary {
         width: 100%;
     }
@@ -307,7 +306,10 @@ tr:nth-child(even) {
         <h2>INVOICE</h2>
         <p><strong>Invoice No:</strong> {{ invoice.number }}</p>
         <p><strong>Date:</strong> {{ invoice.created }}</p>
-        <span class="status">{{ invoice.status|default('Pending') }}</span>
+
+        <span class="status">
+            {{ invoice.status|default('Pending') }}
+        </span>
     </div>
 
 </div>
@@ -349,6 +351,7 @@ tr:nth-child(even) {
 <h3 class="section-title">Invoice Details</h3>
 
 <div class="table-wrap">
+
 <table>
 
 <thead>
@@ -364,27 +367,29 @@ tr:nth-child(even) {
 
 <tbody>
 
-{% for item in invoice.items %}
+{% for item in invoice['items']|default([], true) %}
 
-{% set qty = item.qty|default(1)|int %}
-{% set days = item.days|default(1)|int %}
-{% set rate = item.rate|default(0)|float %}
+{% set qty = item.get('qty', 1)|int %}
+{% set days = item.get('days', 1)|int %}
+{% set rate = item.get('rate', 0)|float %}
+{% set pricing_type = item.get('pricing_type', 'fixed') %}
 
-{% if item.amount is defined %}
-    {% set amount = item.amount|float %}
-{% elif item.pricing_type|default('fixed') == 'per_day' %}
+{% if item.get('amount') is not none %}
+    {% set amount = item.get('amount')|float %}
+{% elif pricing_type == 'per_day' %}
     {% set amount = qty * rate * days %}
 {% else %}
     {% set amount = qty * rate %}
 {% endif %}
 
 <tr>
+
     <td>{{ loop.index }}</td>
 
     <td>
-        <strong>{{ item.name }}</strong>
+        <strong>{{ item.get('name', 'Service') }}</strong>
 
-        {% if item.pricing_type|default('fixed') == 'per_day' %}
+        {% if pricing_type == 'per_day' %}
         <br>
         <small style="color:#888;">Per Day Service</small>
         {% endif %}
@@ -394,10 +399,21 @@ tr:nth-child(even) {
 
     <td class="center">{{ days }}</td>
 
-    <td class="right">₹{{ "%.2f"|format(rate) }}</td>
+    <td class="right">
+        ₹{{ "%.2f"|format(rate) }}
+    </td>
 
     <td class="right">
         <strong>₹{{ "%.2f"|format(amount) }}</strong>
+    </td>
+
+</tr>
+
+{% else %}
+
+<tr>
+    <td colspan="6" class="center">
+        No invoice items found.
     </td>
 </tr>
 
@@ -405,40 +421,53 @@ tr:nth-child(even) {
 
 </tbody>
 </table>
+
 </div>
 
 <div class="summary">
 
     <div class="summary-row">
         <span>Subtotal</span>
-        <strong>₹{{ "%.2f"|format(invoice.subtotal|default(0)|float) }}</strong>
+        <strong>
+            ₹{{ "%.2f"|format(invoice.get('subtotal', 0)|float) }}
+        </strong>
     </div>
 
-    {% if invoice.discount|default(0)|float > 0 %}
+    {% if invoice.get('discount', 0)|float > 0 %}
     <div class="summary-row">
         <span>Discount</span>
-        <strong>- ₹{{ "%.2f"|format(invoice.discount|float) }}</strong>
+        <strong>
+            - ₹{{ "%.2f"|format(invoice.get('discount', 0)|float) }}
+        </strong>
     </div>
     {% endif %}
 
     <div class="summary-row">
-        <span>GST ({{ invoice.gst_rate|default(0) }}%)</span>
-        <strong>₹{{ "%.2f"|format(invoice.gst|default(0)|float) }}</strong>
+        <span>GST ({{ invoice.get('gst_rate', 0) }}%)</span>
+        <strong>
+            ₹{{ "%.2f"|format(invoice.get('gst', 0)|float) }}
+        </strong>
     </div>
 
     <div class="summary-row total">
         <span>Grand Total</span>
-        <span>₹{{ "%.2f"|format(invoice.total|default(0)|float) }}</span>
+        <span>
+            ₹{{ "%.2f"|format(invoice.get('total', 0)|float) }}
+        </span>
     </div>
 
     <div class="summary-row">
         <span>Paid Amount</span>
-        <strong>₹{{ "%.2f"|format(invoice.paid|default(invoice.advance, true)|default(0)|float) }}</strong>
+        <strong>
+            ₹{{ "%.2f"|format(invoice.get('paid', invoice.get('advance', 0))|float) }}
+        </strong>
     </div>
 
     <div class="summary-row balance">
         <span>Balance Due</span>
-        <span>₹{{ "%.2f"|format(invoice.balance|default(0)|float) }}</span>
+        <span>
+            ₹{{ "%.2f"|format(invoice.get('balance', 0)|float) }}
+        </span>
     </div>
 
 </div>
@@ -461,15 +490,10 @@ tr:nth-child(even) {
 
 <div class="actions">
 
-    {% if public %}
-    <a class="btn" href="{{ url_for('public_invoice_pdf', token=invoice.share_token) }}">
+    <a class="btn"
+       href="{{ url_for('public_invoice_pdf', token=invoice.get('share_token', '')) }}">
         Download PDF
     </a>
-    {% else %}
-    <a class="btn" href="{{ url_for('public_invoice_pdf', token=invoice.share_token) }}">
-        Download PDF
-    </a>
-    {% endif %}
 
     <button class="btn dark" onclick="window.print()">
         Print Invoice
@@ -487,15 +511,17 @@ tr:nth-child(even) {
 
     <h3>Update Payment</h3>
 
-    <form method="POST" action="{{ url_for('invoice_payment', invoice_id=invoice.id) }}">
+    <form method="POST"
+          action="{{ url_for('invoice_payment', invoice_id=invoice.get('id')) }}">
 
         <input
             type="number"
             name="paid"
             min="0"
             step="0.01"
+            max="{{ invoice.get('total', 0) }}"
             placeholder="Enter total paid amount"
-            value="{{ invoice.paid|default(invoice.advance, true)|default(0) }}"
+            value="{{ invoice.get('paid', invoice.get('advance', 0)) }}"
             required
         >
 
@@ -515,15 +541,15 @@ tr:nth-child(even) {
 function shareInvoice() {
 
     const invoiceUrl = window.location.origin +
-        "{{ url_for('public_invoice', token=invoice.share_token) }}";
+        "{{ url_for('public_invoice', token=invoice.get('share_token', '')) }}";
 
     const message =
-        "Hello {{ invoice.client|e }},\n\n" +
+        "Hello {{ invoice.get('client', '')|e }},\n\n" +
         "Your invoice from VINAYAK PHOTOGRAPHY is ready.\n\n" +
-        "Invoice No: {{ invoice.number|e }}\n" +
-        "Total Amount: ₹{{ invoice.total|default(0) }}\n" +
-        "Paid Amount: ₹{{ invoice.paid|default(invoice.advance, true)|default(0) }}\n" +
-        "Balance: ₹{{ invoice.balance|default(0) }}\n\n" +
+        "Invoice No: {{ invoice.get('number', '')|e }}\n" +
+        "Total Amount: ₹{{ invoice.get('total', 0) }}\n" +
+        "Paid Amount: ₹{{ invoice.get('paid', invoice.get('advance', 0)) }}\n" +
+        "Balance: ₹{{ invoice.get('balance', 0) }}\n\n" +
         "View Invoice:\n" + invoiceUrl;
 
     const whatsappUrl =
