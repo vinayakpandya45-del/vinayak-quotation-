@@ -4,7 +4,6 @@ import tempfile
 import subprocess
 import urllib.request
 from pathlib import Path
-from fractions import Fraction
 
 import av
 import numpy as np
@@ -13,11 +12,15 @@ import cloudinary.uploader
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+---------------- BASIC CONFIGURATION ----------------
+
 BASE_DIR = Path(file).resolve().parent
 MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
 
 FPS = 12
 SLIDE_DURATION = 3
+
+---------------- WEDDING THEMES ----------------
 
 THEMES = {
 "royal_gold": {
@@ -47,6 +50,8 @@ THEMES = {
 }
 }
 
+---------------- DATA HELPERS ----------------
+
 def get_value(data, key, default=""):
 if not isinstance(data, dict):
 return default
@@ -60,18 +65,6 @@ if value is None:
     return default
 
 return str(value)
-
-def get_font(size):
-paths = [
-"/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-]
-
-for path in paths:
-    if os.path.exists(path):
-        return ImageFont.truetype(path, size)
-
-return ImageFont.load_default()
 
 def get_design(invitation, data):
 design = invitation.get("design", {})
@@ -87,6 +80,18 @@ if not isinstance(design, dict):
 
 return design
 
+def get_font(size):
+paths = [
+"/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+]
+
+for path in paths:
+    if os.path.exists(path):
+        return ImageFont.truetype(path, size)
+
+return ImageFont.load_default()
+
 def get_color(value, default):
 try:
 value = str(value).strip().lstrip("#")
@@ -96,6 +101,7 @@ value = str(value).strip().lstrip("#")
             int(value[i:i + 2], 16)
             for i in (0, 2, 4)
         )
+
 except Exception:
     pass
 
@@ -114,6 +120,7 @@ for word in words:
     else:
         if current:
             lines.append(current)
+
         current = word
 
 if current:
@@ -139,6 +146,8 @@ for line in lines:
 
 return y
 
+---------------- COUPLE PHOTO ----------------
+
 def download_photo(url, destination):
 if not url:
 return False
@@ -155,8 +164,8 @@ try:
     if len(content) > 10 * 1024 * 1024:
         return False
 
-    with open(destination, "wb") as file:
-        file.write(content)
+    with open(destination, "wb") as photo_file:
+        photo_file.write(content)
 
     return True
 
@@ -164,7 +173,9 @@ except Exception:
     logging.exception("COUPLE PHOTO DOWNLOAD FAILED")
     return False
 
-def create_slide(lines, path, width, height, theme, photo_path=None):
+---------------- CREATE VIDEO SLIDE ----------------
+
+def create_slide(lines, width, height, theme, photo_path=None):
 image = Image.new(
 "RGB",
 (width, height),
@@ -226,17 +237,23 @@ if photo_path and os.path.exists(photo_path):
     except Exception:
         logging.exception("COUPLE PHOTO DISPLAY FAILED")
 
-available_height = int(height * 0.68)
+available_height = int(height * 0.82)
 total_lines = max(len(lines), 1)
 
 for text, size in lines:
     if not text:
         continue
 
-    actual_size = max(20, int(size * width / 1280))
+    actual_size = max(
+        20,
+        int(size * width / 1280)
+    )
 
     if total_lines > 4:
-        actual_size = max(20, int(actual_size * 0.8))
+        actual_size = max(
+            20,
+            int(actual_size * 0.8)
+        )
 
     font = get_font(actual_size)
 
@@ -249,7 +266,10 @@ for text, size in lines:
         width
     )
 
-    current_y += max(8, int(height * 0.012))
+    current_y += max(
+        8,
+        int(height * 0.012)
+    )
 
     if current_y > available_height:
         break
@@ -263,9 +283,9 @@ draw_center(
     width
 )
 
-image.save(path, format="PNG")
-
 return image
+
+---------------- PREPARE SLIDES ----------------
 
 def make_slides(data, design):
 couple = data.get("couple", {})
@@ -362,6 +382,8 @@ slides.append([
 
 return slides
 
+---------------- VIDEO ENCODING ----------------
+
 def encode_video(slides, output_path, width, height, theme, photo_path):
 container = av.open(output_path, mode="w")
 
@@ -373,6 +395,7 @@ stream = container.add_stream(
 stream.width = width
 stream.height = height
 stream.pix_fmt = "yuv420p"
+
 stream.options = {
     "preset": "ultrafast",
     "crf": "26"
@@ -382,14 +405,8 @@ frame_number = 0
 
 try:
     for lines in slides:
-        slide_path = os.path.join(
-            tempfile.gettempdir(),
-            "invitation_slide_temp.png"
-        )
-
         image = create_slide(
             lines,
-            slide_path,
             width,
             height,
             theme,
@@ -407,7 +424,6 @@ try:
             )
 
             frame.pts = frame_number
-            frame.time_base = Fraction(1, FPS)
 
             for packet in stream.encode(frame):
                 container.mux(packet)
@@ -420,26 +436,19 @@ try:
 finally:
     container.close()
 
-    try:
-        os.remove(
-            os.path.join(
-                tempfile.gettempdir(),
-                "invitation_slide_temp.png"
-            )
-        )
-    except OSError:
-        pass
+---------------- ADD BACKGROUND MUSIC ----------------
 
 def add_music(video_path, music_path, duration):
 if not os.path.isfile(music_path):
+logging.warning("MUSIC FILE NOT FOUND - SILENT VIDEO")
 return False
+
+temp_output = video_path + ".audio.mp4"
 
 try:
     import imageio_ffmpeg
 
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-
-    temp_output = video_path + ".audio.mp4"
 
     command = [
         ffmpeg,
@@ -484,6 +493,8 @@ except Exception:
         pass
 
     return False
+
+---------------- MAIN VIDEO GENERATOR ----------------
 
 def generate_invitation_video(invitation):
 cloudinary.config(secure=True)
@@ -543,6 +554,8 @@ if isinstance(music_enabled, str):
 slides = make_slides(data, design)
 
 duration = len(slides) * SLIDE_DURATION
+
+logging.info("INVITATION VIDEO GENERATION STARTED")
 
 try:
     with tempfile.TemporaryDirectory() as temp_dir:
