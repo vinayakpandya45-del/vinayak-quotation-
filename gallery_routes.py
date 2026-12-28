@@ -3,6 +3,7 @@ import os
 import uuid
 import logging
 import math
+
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -18,8 +19,7 @@ from flask import (
     redirect,
     url_for,
     flash,
-    abort,
-    session
+    abort
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -76,27 +76,6 @@ def setup_gallery(load, save, login_required):
             None
         )
 
-    def has_gallery_access(token):
-        allowed = session.get("gallery_access_tokens", [])
-
-        if not isinstance(allowed, list):
-            allowed = []
-
-        return token in allowed
-
-    def grant_gallery_access(token):
-        allowed = session.get("gallery_access_tokens", [])
-
-        if not isinstance(allowed, list):
-            allowed = []
-
-        if token not in allowed:
-            allowed.append(token)
-
-        # Keep session cookie reasonably small.
-        session["gallery_access_tokens"] = allowed[-50:]
-        session.modified = True
-
     def get_folder_names(gallery):
         names = []
 
@@ -120,17 +99,18 @@ def setup_gallery(load, save, login_required):
 
         return name
 
-    # ---------------- INSTAGRAM GATE ----------------
+    # ---------------- INSTAGRAM AUTO RETURN PAGE ----------------
 
     FOLLOW_PAGE = """
     <!DOCTYPE html>
     <html lang="en">
+
     <head>
         <meta charset="UTF-8">
         <meta name="viewport"
               content="width=device-width, initial-scale=1">
 
-        <title>Unlock Gallery | VINAYAK PHOTOGRAPHY</title>
+        <title>Instagram | VINAYAK PHOTOGRAPHY</title>
 
         <style>
             * {
@@ -201,12 +181,12 @@ def setup_gallery(load, save, login_required):
                 color: #c1b5aa;
                 font-size: 14px;
                 line-height: 1.7;
-                margin: 15px 0 25px;
+                margin: 20px 0 25px;
             }
 
             .instagram {
                 display: block;
-                padding: 15px;
+                padding: 16px;
                 border-radius: 12px;
                 color: white;
                 text-decoration: none;
@@ -219,19 +199,6 @@ def setup_gallery(load, save, login_required):
                         #bc1888,
                         #515bd4
                     );
-            }
-
-            .confirm {
-                width: 100%;
-                margin-top: 15px;
-                padding: 15px;
-                border: 0;
-                border-radius: 12px;
-                background: #b38b55;
-                color: #17120f;
-                font-size: 15px;
-                font-weight: bold;
-                cursor: pointer;
             }
 
             .note {
@@ -255,7 +222,7 @@ def setup_gallery(load, save, login_required):
 
             <div class="logo">V</div>
 
-            <h1>Unlock Your Gallery</h1>
+            <h1>Welcome to Our Event</h1>
 
             <div class="brand">
                 VINAYAK PHOTOGRAPHY
@@ -266,35 +233,23 @@ def setup_gallery(load, save, login_required):
             </div>
 
             <p class="description">
-                Follow our Instagram page to support our work
-                and enjoy your event memories.
-                <br><br>
-                Step 1: Follow our Instagram page.
-                <br>
-                Step 2: Come back here.
-                <br>
-                Step 3: Confirm to open your Gallery.
+                Follow our Instagram page and come back here.
+                Your Event Gallery will open automatically.
             </p>
 
             <a class="instagram"
+               id="instagramLink"
                href="{{ instagram_url }}"
                target="_blank"
                rel="noopener noreferrer">
-                📷 FOLLOW ON INSTAGRAM
+
+                📷 OPEN INSTAGRAM PROFILE
+
             </a>
 
-            <form method="POST"
-                  action="{{ confirm_url }}">
-
-                <button class="confirm" type="submit">
-                    I HAVE FOLLOWED — OPEN GALLERY
-                </button>
-
-            </form>
-
             <p class="note">
-                By continuing, you confirm that you have
-                followed our Instagram page.
+                After visiting Instagram, return to this page.
+                Your Event Gallery will open automatically.
                 Instagram does not provide automatic
                 follow verification on this page.
             </p>
@@ -304,6 +259,51 @@ def setup_gallery(load, save, login_required):
             </footer>
 
         </div>
+
+        <script>
+            let instagramClicked = false;
+            let redirectStarted = false;
+
+            const galleryUrl = {{ gallery_url | tojson }};
+
+            const instagramLink =
+                document.getElementById("instagramLink");
+
+            instagramLink.addEventListener("click", function () {
+                instagramClicked = true;
+            });
+
+            function openGalleryAfterReturn() {
+
+                if (!instagramClicked || redirectStarted) {
+                    return;
+                }
+
+                redirectStarted = true;
+
+                setTimeout(function () {
+                    window.location.href = galleryUrl;
+                }, 1000);
+            }
+
+            window.addEventListener(
+                "focus",
+                openGalleryAfterReturn
+            );
+
+            document.addEventListener(
+                "visibilitychange",
+                function () {
+
+                    if (
+                        document.visibilityState === "visible"
+                    ) {
+                        openGalleryAfterReturn();
+                    }
+
+                }
+            );
+        </script>
 
     </body>
     </html>
@@ -318,41 +318,18 @@ def setup_gallery(load, save, login_required):
         if not gallery or gallery.get("status") != "Published":
             abort(404)
 
-        if has_gallery_access(token):
-            return redirect(url_for(
-                "gallery.public_gallery",
-                token=token
-            ))
-
         return render_template_string(
             FOLLOW_PAGE,
-            gallery_name=gallery.get("name", "Event Gallery"),
+            gallery_name=gallery.get(
+                "name",
+                "Event Gallery"
+            ),
             instagram_url=INSTAGRAM_URL,
-            confirm_url=url_for(
-                "gallery.gallery_follow_confirm",
+            gallery_url=url_for(
+                "gallery.public_gallery",
                 token=token
             )
         )
-
-    @gallery_bp.route(
-        "/gallery/<token>/follow/confirm",
-        methods=["POST"]
-    )
-    def gallery_follow_confirm(token):
-
-        db = load()
-        gallery = find_gallery_by_token(db, token)
-
-        if not gallery or gallery.get("status") != "Published":
-            abort(404)
-
-        # This is a visitor confirmation, not Instagram verification.
-        grant_gallery_access(token)
-
-        return redirect(url_for(
-            "gallery.public_gallery",
-            token=token
-        ))
 
     # ---------------- WATERMARK URL ----------------
 
@@ -380,15 +357,18 @@ def setup_gallery(load, save, login_required):
             return original_url
 
         position = gallery.get(
-            "watermark_position", "bottom_right"
+            "watermark_position",
+            "bottom_right"
         )
 
         size = gallery.get(
-            "watermark_size", "medium"
+            "watermark_size",
+            "medium"
         )
 
         opacity = gallery.get(
-            "watermark_opacity", 75
+            "watermark_opacity",
+            75
         )
 
         gravity = {
@@ -427,7 +407,8 @@ def setup_gallery(load, save, login_required):
 
         return original_url.replace(
             "/upload/",
-            "/upload/c_limit,w_4500,h_4500/" + transformation + "/",
+            "/upload/c_limit,w_4500,h_4500/"
+            + transformation + "/",
             1
         )
 
@@ -453,19 +434,33 @@ def setup_gallery(load, save, login_required):
 
     # ---------------- CREATE GALLERY ----------------
 
-    @gallery_bp.route("/galleries/new", methods=["GET", "POST"])
+    @gallery_bp.route(
+        "/galleries/new",
+        methods=["GET", "POST"]
+    )
     @login_required
     def gallery_new():
 
         if request.method == "POST":
 
-            name = request.form.get("name", "").strip()
-            event_date = request.form.get("event_date", "").strip()
-            location = request.form.get("location", "").strip()
+            name = request.form.get(
+                "name", ""
+            ).strip()
+
+            event_date = request.form.get(
+                "event_date", ""
+            ).strip()
+
+            location = request.form.get(
+                "location", ""
+            ).strip()
 
             if not name:
                 flash("Please enter event name.")
-                return redirect(url_for("gallery.gallery_new"))
+
+                return redirect(url_for(
+                    "gallery.gallery_new"
+                ))
 
             db = load()
             db.setdefault("galleries", [])
@@ -517,6 +512,7 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         gallery.setdefault("folders", [])
+
         folders = get_folder_names(gallery)
 
         public_url = ""
@@ -524,10 +520,12 @@ def setup_gallery(load, save, login_required):
 
         if gallery.get("status") == "Published":
 
-            # QR now opens Instagram Follow Gate first.
-            public_url = request.url_root.rstrip("/") + url_for(
-                "gallery.gallery_follow_gate",
-                token=gallery["token"]
+            public_url = (
+                request.url_root.rstrip("/")
+                + url_for(
+                    "gallery.gallery_follow_gate",
+                    token=gallery["token"]
+                )
             )
 
             qr_image_url = (
@@ -565,6 +563,7 @@ def setup_gallery(load, save, login_required):
 
         if not name:
             flash("Please enter a valid folder name.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -572,8 +571,11 @@ def setup_gallery(load, save, login_required):
 
         folders = get_folder_names(gallery)
 
-        if name.casefold() in [x.casefold() for x in folders]:
+        if name.casefold() in [
+            x.casefold() for x in folders
+        ]:
             flash("This folder already exists.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -606,7 +608,9 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        old_name = request.form.get("old_name", "").strip()
+        old_name = request.form.get(
+            "old_name", ""
+        ).strip()
 
         new_name = clean_folder_name(
             request.form.get("new_name")
@@ -616,6 +620,7 @@ def setup_gallery(load, save, login_required):
 
         if old_name not in folders or not new_name:
             flash("Invalid folder name.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -623,8 +628,11 @@ def setup_gallery(load, save, login_required):
 
         if new_name.casefold() != old_name.casefold():
 
-            if new_name.casefold() in [x.casefold() for x in folders]:
+            if new_name.casefold() in [
+                x.casefold() for x in folders
+            ]:
                 flash("A folder with this name already exists.")
+
                 return redirect(url_for(
                     "gallery.gallery_detail",
                     gallery_id=gallery_id
@@ -636,6 +644,7 @@ def setup_gallery(load, save, login_required):
         ]
 
         for photo in gallery.get("photos", []):
+
             if photo.get("folder", "").strip() == old_name:
                 photo["folder"] = new_name
 
@@ -663,17 +672,22 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        name = request.form.get("folder_name", "").strip()
+        name = request.form.get(
+            "folder_name", ""
+        ).strip()
+
         folders = get_folder_names(gallery)
 
         if name not in folders:
             flash("Folder not found.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
             ))
 
         for photo in gallery.get("photos", []):
+
             if photo.get("folder", "").strip() == name:
                 photo["folder"] = ""
 
@@ -708,12 +722,16 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         files = request.files.getlist("photos")
-        folder_name = request.form.get("folder", "").strip()
+
+        folder_name = request.form.get(
+            "folder", ""
+        ).strip()
 
         folders = get_folder_names(gallery)
 
         if folder_name and folder_name not in folders:
             flash("Please select a valid folder.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -726,6 +744,7 @@ def setup_gallery(load, save, login_required):
 
         if not selected_files:
             flash("Please select at least one photo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -733,6 +752,7 @@ def setup_gallery(load, save, login_required):
 
         if len(selected_files) > MAX_BATCH_PHOTOS:
             flash("You can upload maximum 5 photos at a time.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -744,6 +764,7 @@ def setup_gallery(load, save, login_required):
 
         if remaining <= 0 or len(selected_files) > remaining:
             flash("Gallery photo limit reached.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -781,7 +802,10 @@ def setup_gallery(load, save, login_required):
 
                 result = cloudinary.uploader.upload(
                     photo.stream,
-                    folder="vinayak-photography/" + gallery["token"],
+                    folder=(
+                        "vinayak-photography/"
+                        + gallery["token"]
+                    ),
                     resource_type="image",
                     overwrite=False,
                     unique_filename=True
@@ -797,7 +821,9 @@ def setup_gallery(load, save, login_required):
                     "uploaded": datetime.now().isoformat()
                 }
 
-                gallery.setdefault("photos", []).append(photo_data)
+                gallery.setdefault(
+                    "photos", []
+                ).append(photo_data)
 
                 uploaded += 1
 
@@ -811,10 +837,17 @@ def setup_gallery(load, save, login_required):
 
         if uploaded:
             save(db)
-            flash(str(uploaded) + " photo(s) uploaded successfully.")
+
+            flash(
+                str(uploaded)
+                + " photo(s) uploaded successfully."
+            )
 
         if failed:
-            flash(str(failed) + " photo(s) could not be uploaded.")
+            flash(
+                str(failed)
+                + " photo(s) could not be uploaded."
+            )
 
         return redirect(url_for(
             "gallery.gallery_detail",
@@ -840,6 +873,7 @@ def setup_gallery(load, save, login_required):
 
         if not logo or not logo.filename:
             flash("Please select a Logo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -849,6 +883,7 @@ def setup_gallery(load, save, login_required):
 
         if extension != ".png":
             flash("Please upload a transparent PNG Logo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -860,6 +895,7 @@ def setup_gallery(load, save, login_required):
 
         if size <= 0 or size > MAX_LOGO_SIZE:
             flash("Logo size must be under 5 MB.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -909,11 +945,18 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        position = request.form.get("position", "bottom_right")
-        size = request.form.get("size", "medium")
+        position = request.form.get(
+            "position", "bottom_right"
+        )
+
+        size = request.form.get(
+            "size", "medium"
+        )
 
         try:
-            opacity = int(request.form.get("opacity", 75))
+            opacity = int(
+                request.form.get("opacity", 75)
+            )
         except (TypeError, ValueError):
             opacity = 75
 
@@ -1045,13 +1088,17 @@ def setup_gallery(load, save, login_required):
 
             save(db)
 
-            flash("Event and its photos deleted successfully.")
+            flash(
+                "Event and its photos deleted successfully."
+            )
 
         except Exception:
 
             logging.exception("EVENT DELETE FAILED")
 
-            flash("Event deletion failed. Please check Cloudinary.")
+            flash(
+                "Event deletion failed. Please check Cloudinary."
+            )
 
         return redirect(url_for("gallery.gallery_list"))
 
@@ -1081,7 +1128,9 @@ def setup_gallery(load, save, login_required):
         if not photo:
             abort(404)
 
-        photo["highlight"] = not photo.get("highlight", False)
+        photo["highlight"] = not photo.get(
+            "highlight", False
+        )
 
         save(db)
 
@@ -1126,8 +1175,13 @@ def setup_gallery(load, save, login_required):
                     resource_type="image"
                 )
 
-                if result.get("result") not in ("ok", "not found"):
-                    raise Exception("Cloudinary could not delete photo.")
+                if result.get("result") not in (
+                    "ok",
+                    "not found"
+                ):
+                    raise Exception(
+                        "Cloudinary could not delete photo."
+                    )
 
             except Exception:
 
@@ -1165,13 +1219,6 @@ def setup_gallery(load, save, login_required):
 
         if not gallery or gallery.get("status") != "Published":
             abort(404)
-
-        # Block direct gallery access without confirmation.
-        if not has_gallery_access(token):
-            return redirect(url_for(
-                "gallery.gallery_follow_gate",
-                token=token
-            ))
 
         all_photos = gallery.get("photos", [])
 
@@ -1219,7 +1266,8 @@ def setup_gallery(load, save, login_required):
 
             filtered_photos = [
                 photo for photo in filtered_photos
-                if photo.get("folder", "").strip() == selected_folder
+                if photo.get("folder", "").strip()
+                == selected_folder
             ]
 
         total_photos = len(filtered_photos)
