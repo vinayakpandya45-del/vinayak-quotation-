@@ -42,6 +42,10 @@ body {
     background: #30251d;
 }
 
+.green {
+    background: #198754;
+}
+
 .invoice {
     max-width: 850px;
     margin: auto;
@@ -103,6 +107,12 @@ body {
 .detail-box p {
     margin: 7px 0;
     font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
 }
 
 table {
@@ -131,12 +141,14 @@ td {
 
 .summary {
     width: 320px;
+    max-width: 100%;
     margin: 25px 0 25px auto;
 }
 
 .row {
     display: flex;
     justify-content: space-between;
+    gap: 15px;
     padding: 9px 0;
     border-bottom: 1px solid #eee;
     font-size: 14px;
@@ -187,6 +199,10 @@ td {
     border-radius: 8px;
 }
 
+.payment-form h3 {
+    margin-top: 0;
+}
+
 .payment-form input {
     padding: 11px;
     border: 1px solid #ddd;
@@ -195,8 +211,17 @@ td {
     max-width: 100%;
 }
 
-@media(max-width: 600px) {
+.status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    background: #f8f0df;
+    color: #76552d;
+}
 
+@media(max-width: 600px) {
     body {
         padding: 10px;
     }
@@ -225,14 +250,9 @@ td {
     table {
         min-width: 550px;
     }
-
-    .table-wrap {
-        overflow-x: auto;
-    }
 }
 
 @media print {
-
     @page {
         size: A4;
         margin: 12mm;
@@ -253,6 +273,14 @@ td {
         padding: 15px;
         box-shadow: none;
     }
+
+    .table-wrap {
+        overflow: visible;
+    }
+
+    table {
+        min-width: 100%;
+    }
 }
 </style>
 </head>
@@ -266,3 +294,306 @@ td {
     </a>
 
     <button class="btn" onclick="window.print()">
+        Print / Save PDF
+    </button>
+
+    <button class="btn green" onclick="shareInvoice()">
+        WhatsApp Share
+    </button>
+
+</div>
+
+<div class="invoice" id="invoice">
+
+    <div class="top">
+
+        <div class="studio">
+            <h1>VINAYAK PHOTOGRAPHY</h1>
+            <p>Professional Photography & Cinematography</p>
+
+            {% if s is defined %}
+                {% if s.get('phone') %}
+                    <p>Phone: {{ s.get('phone') }}</p>
+                {% endif %}
+
+                {% if s.get('email') %}
+                    <p>Email: {{ s.get('email') }}</p>
+                {% endif %}
+
+                {% if s.get('address') %}
+                    <p>{{ s.get('address') }}</p>
+                {% endif %}
+
+                {% if s.get('gstin') %}
+                    <p>GSTIN: {{ s.get('gstin') }}</p>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="invoice-title">
+            <h2>INVOICE</h2>
+
+            <p>
+                <strong>Invoice No:</strong>
+                {{ invoice.get('invoice_number', invoice.get('number', '')) }}
+            </p>
+
+            <p>
+                <strong>Date:</strong>
+                {{ invoice.get('date', invoice.get('created_at', '') ) }}
+            </p>
+
+            <span class="status">
+                {{ invoice.get('status', 'Generated') }}
+            </span>
+        </div>
+
+    </div>
+
+    <div class="details">
+
+        <div class="detail-box">
+            <h3>Bill To</h3>
+
+            <p>
+                <strong>
+                    {{ invoice.get('client_name', invoice.get('name', 'Client')) }}
+                </strong>
+            </p>
+
+            {% if invoice.get('client_phone') %}
+                <p>Phone: {{ invoice.get('client_phone') }}</p>
+            {% elif invoice.get('phone') %}
+                <p>Phone: {{ invoice.get('phone') }}</p>
+            {% endif %}
+
+            {% if invoice.get('client_email') %}
+                <p>Email: {{ invoice.get('client_email') }}</p>
+            {% endif %}
+
+            {% if invoice.get('client_address') %}
+                <p>{{ invoice.get('client_address') }}</p>
+            {% endif %}
+
+            {% if invoice.get('client_gstin') %}
+                <p>GSTIN: {{ invoice.get('client_gstin') }}</p>
+            {% endif %}
+        </div>
+
+        <div class="detail-box">
+            <h3>Event Details</h3>
+
+            {% if invoice.get('event_name') %}
+                <p>{{ invoice.get('event_name') }}</p>
+            {% endif %}
+
+            {% if invoice.get('event_date') %}
+                <p>Event Date: {{ invoice.get('event_date') }}</p>
+            {% endif %}
+
+            {% if invoice.get('event_venue') %}
+                <p>Venue: {{ invoice.get('event_venue') }}</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <h3>Invoice Items</h3>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Description</th>
+                    <th class="right">Qty</th>
+                    <th class="right">Rate</th>
+                    <th class="right">Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in invoice.get('items', []) %}
+
+                <tr>
+                    <td>{{ loop.index }}</td>
+
+                    <td>
+                        {{ item.get('description', item.get('name', 'Service')) }}
+                    </td>
+
+                    <td class="right">
+                        {{ item.get('quantity', item.get('qty', 1)) }}
+                    </td>
+
+                    <td class="right">
+                        ₹{{ "%.2f"|format(item.get('rate', item.get('price', 0))|float) }}
+                    </td>
+
+                    <td class="right">
+                        ₹{{ "%.2f"|format(item.get('amount', (item.get('quantity', item.get('qty', 1))|float * item.get('rate', item.get('price', 0))|float))|float) }}
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="5" style="text-align:center;">
+                        No invoice items found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="summary">
+
+        <div class="row">
+            <span>Subtotal</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('subtotal', 0)|float) }}
+            </strong>
+        </div>
+
+        <div class="row">
+            <span>Discount</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('discount', 0)|float) }}
+            </strong>
+        </div>
+
+        <div class="row">
+            <span>GST</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('gst', 0)|float) }}
+            </strong>
+        </div>
+
+        <div class="row grand">
+            <span>Grand Total</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('total', invoice.get('grand_total', 0))|float) }}
+            </strong>
+        </div>
+
+        <div class="row">
+            <span>Amount Paid</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('paid', invoice.get('amount_paid', 0))|float) }}
+            </strong>
+        </div>
+
+        <div class="row balance">
+            <span>Balance Due</span>
+            <strong>
+                ₹{{ "%.2f"|format(invoice.get('balance', invoice.get('total', 0)|float - invoice.get('paid', invoice.get('amount_paid', 0))|float)|float) }}
+            </strong>
+        </div>
+
+    </div>
+
+    <div class="payment">
+
+        <h3>Payment Information</h3>
+
+        <p>
+            Thank you for choosing VINAYAK PHOTOGRAPHY.
+        </p>
+
+        <p>
+            Please clear the outstanding balance as per the agreed payment terms.
+        </p>
+
+        {% if invoice.get('payment_note') %}
+            <p>{{ invoice.get('payment_note') }}</p>
+        {% endif %}
+
+    </div>
+
+    <div class="footer">
+
+        <p>Thank you for your business!</p>
+
+        <strong>VINAYAK PHOTOGRAPHY</strong>
+
+        <p>Capturing Your Beautiful Memories</p>
+
+    </div>
+
+</div>
+
+<div class="payment-form">
+
+    <h3>Update Payment</h3>
+
+    <form method="POST"
+          action="{{ url_for('invoice_payment', invoice_id=invoice.get('id')) }}">
+
+        <label>
+            Payment Amount:
+        </label>
+
+        <input
+            type="number"
+            name="amount"
+            step="0.01"
+            min="0"
+            placeholder="Enter amount"
+            required
+        >
+
+        <button type="submit" class="btn">
+            Update Payment
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+function shareInvoice() {
+
+    const invoiceNo =
+        {{ invoice.get('invoice_number', invoice.get('number', 'Invoice'))|tojson }};
+
+    const clientName =
+        {{ invoice.get('client_name', invoice.get('name', 'Client'))|tojson }};
+
+    const total =
+        {{ invoice.get('total', invoice.get('grand_total', 0))|tojson }};
+
+    const paid =
+        {{ invoice.get('paid', invoice.get('amount_paid', 0))|tojson }};
+
+    const balance =
+        {{ invoice.get('balance', 0)|tojson }};
+
+    const message =
+        "Hello " + clientName + ",\n\n" +
+        "Your invoice from VINAYAK PHOTOGRAPHY.\n\n" +
+        "Invoice No: " + invoiceNo + "\n" +
+        "Total Amount: ₹" + total + "\n" +
+        "Paid Amount: ₹" + paid + "\n" +
+        "Balance Due: ₹" + balance + "\n\n" +
+        "Thank you!";
+
+    const url =
+        "https://wa.me/?text=" + encodeURIComponent(message);
+
+    window.open(url, "_blank");
+
+}
+
+</script>
+
+</body>
+</html>
