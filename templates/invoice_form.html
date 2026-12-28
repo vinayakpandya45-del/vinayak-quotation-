@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Invoice | VINAYAK PHOTOGRAPHY</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f6f4f0;
+    color: #302820;
+}
+
+.header {
+    background: #30251d;
+    color: white;
+    padding: 22px;
+}
+
+.header h2 {
+    margin: 0;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+.box {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+}
+
+h3 {
+    margin-top: 0;
+    color: #79582c;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd5ca;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #9c753c;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.field {
+    margin-bottom: 15px;
+}
+
+.item {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+.remove {
+    background: #c14c43;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.btn {
+    background: #9c753c;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-dark {
+    background: #30251d;
+}
+
+.summary {
+    max-width: 400px;
+    margin-left: auto;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.total {
+    font-size: 21px;
+    font-weight: bold;
+    color: #9c753c;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+@media(max-width: 650px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .item {
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 15px;
+    }
+
+    .item .name-field {
+        grid-column: 1 / -1;
+    }
+
+    .summary {
+        max-width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>VINAYAK PHOTOGRAPHY</h2>
+    <p style="color:#d7c5a5;margin-bottom:0;">
+        Create Professional Invoice
+    </p>
+</div>
+
+<div class="container">
+
+    <div style="margin-bottom:18px;">
+        <a href="{{ url_for('invoices') }}" class="btn btn-dark">
+            ← Back to Invoices
+        </a>
+    </div>
+
+    <form method="POST">
+
+        <div class="box">
+
+            <h3>Client Details</h3>
+
+            <div class="grid">
+
+                <div class="field">
+                    <label>Client Name *</label>
+                    <input type="text" name="client" required>
+                </div>
+
+                <div class="field">
+                    <label>Mobile Number</label>
+                    <input type="text" name="mobile">
+                </div>
+
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" name="email">
+                </div>
+
+                <div class="field">
+                    <label>Event Name</label>
+                    <input type="text" name="event">
+                </div>
+
+                <div class="field">
+                    <label>Venue</label>
+                    <input type="text" name="venue">
+                </div>
+
+                <div class="field">
+                    <label>Event Date</label>
+                    <input type="text" name="dates" placeholder="e.g. 20-12-2026">
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="box">
+
+            <h3>Invoice Items</h3>
+
+            <div id="items">
+
+                <div class="item">
+
+                    <div class="field name-field">
+                        <label>Item / Service</label>
+                        <input
+                            type="text"
+                            name="item_name[]"
+                            placeholder="Wedding Photography"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label>Quantity</label>
+                        <input
+                            type="number"
+                            name="item_qty[]"
+                            value="1"
+                            min="1"
+                            oninput="calculateTotal()"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label>Rate ₹</label>
+                        <input
+                            type="number"
+                            name="item_rate[]"
+                            value="0"
+                            min="0"
+                            step="0.01"
+                            oninput="calculateTotal()"
+                            required
+                        >
+                    </div>
+
+                    <button
+                        type="button"
+                        class="remove"
+                        onclick="removeItem(this)"
+                    >
+                        X
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button type="button" class="btn" onclick="addItem()">
+                + Add Item
+            </button>
+
+        </div>
+
+        <div class="box">
+
+            <h3>Tax & Payment</h3>
+
+            <div class="grid">
+
+                <div class="field">
+                    <label>Discount ₹</label>
+                    <input
+                        type="number"
+                        name="discount"
+                        id="discount"
+                        value="0"
+                        min="0"
+                        step="0.01"
+                        oninput="calculateTotal()"
+                    >
+                </div>
+
+                <div class="field">
+                    <label>GST Rate %</label>
+                    <input
+                        type="number"
+                        name="gst_rate"
+                        id="gst_rate"
+                        value="0"
+                        min="0"
+                        step="0.01"
+                        oninput="calculateTotal()"
+                    >
+                </div>
+
+                <div class="field">
+                    <label>Amount Received ₹</label>
+                    <input
+                        type="number"
+                        name="paid"
+                        id="paid"
+                        value="0"
+                        min="0"
+                        step="0.01"
+                        oninput="calculateTotal()"
+                    >
+                </div>
+
+            </div>
+
+            <div class="summary">
+
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <strong id="subtotal">₹0.00</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Discount</span>
+                    <strong id="discount_view">₹0.00</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>GST</span>
+                    <strong id="gst_view">₹0.00</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Total</span>
+                    <strong class="total" id="total">₹0.00</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Balance</span>
+                    <strong id="balance">₹0.00</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button type="submit" class="btn">
+                Create Invoice
+            </button>
+
+            <a href="{{ url_for('invoices') }}" class="btn btn-dark">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+
+function money(value) {
+    return "₹" + Number(value || 0).toFixed(2);
+}
+
+function addItem() {
+
+    const container = document.getElementById("items");
+
+    const row = document.createElement("div");
+
+    row.className = "item";
+
+    row.innerHTML = `
+        <div class="field name-field">
+            <label>Item / Service</label>
+            <input type="text" name="item_name[]" placeholder="Service name" required>
+        </div>
+
+        <div class="field">
+            <label>Quantity</label>
+            <input type="number" name="item_qty[]" value="1" min="1" oninput="calculateTotal()" required>
+        </div>
+
+        <div class="field">
+            <label>Rate ₹</label>
+            <input type="number" name="item_rate[]" value="0" min="0" step="0.01" oninput="calculateTotal()" required>
+        </div>
+
+        <button type="button" class="remove" onclick="removeItem(this)">X</button>
+    `;
+
+    container.appendChild(row);
+
+    calculateTotal();
+}
+
+function removeItem(button) {
+
+    const rows = document.querySelectorAll(".item");
+
+    if (rows.length <= 1) {
+        alert("At least one item is required.");
+        return;
+    }
+
+    button.closest(".item").remove();
+
+    calculateTotal();
+}
+
+function calculateTotal() {
+
+    let subtotal = 0;
+
+    document.querySelectorAll(".item").forEach(row => {
+
+        const qty = Number(
+            row.querySelector('[name="item_qty[]"]').value
+        ) || 0;
+
+        const rate = Number(
+            row.querySelector('[name="item_rate[]"]').value
+        ) || 0;
+
+        subtotal += qty * rate;
+
+    });
+
+    const discount = Math.max(
+        0,
+        Number(document.getElementById("discount").value) || 0
+    );
+
+    const gstRate = Math.max(
+        0,
+        Number(document.getElementById("gst_rate").value) || 0
+    );
+
+    const paid = Math.max(
+        0,
+        Number(document.getElementById("paid").value) || 0
+    );
+
+    const taxable = Math.max(
+        0,
+        subtotal - discount
+    );
+
+    const gst = taxable * gstRate / 100;
+
+    const total = taxable + gst;
+
+    const balance = total - Math.min(paid, total);
+
+    document.getElementById("subtotal").textContent = money(subtotal);
+
+    document.getElementById("discount_view").textContent = money(discount);
+
+    document.getElementById("gst_view").textContent = money(gst);
+
+    document.getElementById("total").textContent = money(total);
+
+    document.getElementById("balance").textContent = money(balance);
+
+}
+
+calculateTotal();
+
+</script>
+
+</body>
+</html>
