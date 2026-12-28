@@ -1,195 +1,463 @@
+
 {% extends 'base.html' %}
 {% block body %}
 
 <style>
+.dashboard {
+    color: #40372b;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
 .dashboard-title {
     color: #8b6b35;
-    margin-bottom: 22px;
+    font-size: 27px;
+    margin: 0 0 5px;
+}
+
+.dashboard-subtitle {
+    color: #888;
+    font-size: 13px;
+    margin: 0;
 }
 
 .dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
     margin-bottom: 25px;
 }
 
 .dashboard-card {
     background: #fffdf8;
     border: 1px solid #e5d8bd;
-    border-radius: 12px;
-    padding: 22px;
+    border-radius: 13px;
+    padding: 19px;
+    min-width: 0;
+    transition: 0.2s;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 18px rgba(139,107,53,0.10);
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.stat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #f3ead9;
+    color: #98743a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
 }
 
 .dashboard-card .muted {
     color: #888;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .dashboard-card .stat {
-    font-size: 30px;
+    font-size: 29px;
     font-weight: bold;
     color: #98743a;
-    margin-top: 8px;
+    margin-top: 12px;
+}
+
+.section-heading {
+    color: #8b6b35;
+    font-size: 19px;
+    margin: 0 0 16px;
+}
+
+.dashboard-main-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 18px;
+    margin-bottom: 23px;
+}
+
+.dashboard-panel {
+    background: #fffdf8;
+    border: 1px solid #e5d8bd;
+    border-radius: 13px;
+    padding: 21px;
+    min-width: 0;
 }
 
 .dashboard-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.action-link {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 12px;
-    margin-bottom: 25px;
+    padding: 14px;
+    background: #fffaf0;
+    border: 1px solid #e5d8bd;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #5a4930;
+    transition: 0.2s;
+    min-width: 0;
+}
+
+.action-link:hover {
+    background: #f5ecd9;
+    border-color: #c7a66b;
+    color: #8b6b35;
+}
+
+.action-icon {
+    font-size: 22px;
+}
+
+.action-link strong {
+    display: block;
+    font-size: 13px;
+}
+
+.action-link small {
+    display: block;
+    color: #888;
+    font-size: 11px;
+    margin-top: 3px;
 }
 
 .booking-btn {
-    background: #23834b !important;
-    color: white !important;
-}
-
-.booking-btn:hover {
-    background: #176638 !important;
+    background: #f0f8f1;
 }
 
 .gallery-btn {
-    background: #8b5cf6 !important;
-    color: white !important;
-}
-
-.gallery-btn:hover {
-    background: #7040d0 !important;
+    background: #f5f0ff;
 }
 
 .invitation-btn {
-    background: #b38b55 !important;
-    color: white !important;
-}
-
-.invitation-btn:hover {
-    background: #98713e !important;
+    background: #fff5eb;
 }
 
 .invoice-btn {
-    background: #167c83 !important;
-    color: white !important;
-}
-
-.invoice-btn:hover {
-    background: #105d63 !important;
+    background: #eef8f8;
 }
 
 .table-wrap {
     overflow-x: auto;
 }
 
-@media(max-width:600px) {
-    .table-wrap table {
-        min-width: 650px;
+.table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-wrap th {
+    background: #f5eedf;
+    color: #80602e;
+    font-size: 12px;
+    text-align: left;
+    padding: 12px 10px;
+    white-space: nowrap;
+}
+
+.table-wrap td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #eee6d8;
+    font-size: 13px;
+}
+
+.table-wrap td a {
+    color: #98743a;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.status-text {
+    color: #98743a;
+    font-weight: bold;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 25px 10px;
+    color: #888;
+    font-size: 13px;
+}
+
+@media(max-width:1000px) {
+    .dashboard-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media(max-width:700px) {
+    .dashboard-main-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .dashboard-card {
+        padding: 14px;
+    }
+
+    .dashboard-card .stat {
+        font-size: 25px;
+    }
+
+    .dashboard-title {
+        font-size: 23px;
+    }
+
+    .dashboard-panel {
+        padding: 15px;
+    }
+
+    .dashboard-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .action-link {
+        padding: 11px 9px;
+        gap: 8px;
+    }
+
+    .action-icon {
+        font-size: 19px;
+    }
+
+    .action-link strong {
+        font-size: 11px;
+    }
+
+    .action-link small {
+        font-size: 10px;
+    }
+}
+
+@media(max-width:380px) {
+    .dashboard-actions {
+        grid-template-columns: 1fr;
     }
 }
 </style>
 
-<h1 class="dashboard-title">Business Dashboard</h1>
+<div class="dashboard">
 
-<div class="dashboard-grid">
-
-    <div class="dashboard-card">
-        <div class="muted">Total Quotations</div>
-        <div class="stat">{{ quotes|length }}</div>
+    <div class="dashboard-header">
+        <div>
+            <h1 class="dashboard-title">Business Dashboard</h1>
+            <p class="dashboard-subtitle">
+                Welcome back! Manage your photography business.
+            </p>
+        </div>
     </div>
 
-    <div class="dashboard-card">
-        <div class="muted">Packages</div>
-        <div class="stat">{{ db.packages|length }}</div>
-    </div>
+    <!-- BUSINESS STATISTICS -->
 
-    <div class="dashboard-card">
-        <div class="muted">Add-ons</div>
-        <div class="stat">{{ db.addons|length }}</div>
-    </div>
+    <div class="dashboard-grid">
 
-    <div class="dashboard-card">
-        <div class="muted">Total Bookings</div>
-        <div class="stat">{{ bookings|length }}</div>
-    </div>
+        <div class="dashboard-card">
+            <div class="stat-top">
+                <span class="muted">Total Quotations</span>
+                <span class="stat-icon">📄</span>
+            </div>
+            <div class="stat">{{ quotes|length }}</div>
+        </div>
 
-    <div class="dashboard-card">
-        <div class="muted">Total Invoices</div>
-        <div class="stat">{{ db.invoices|length }}</div>
-    </div>
+        <div class="dashboard-card">
+            <div class="stat-top">
+                <span class="muted">Packages</span>
+                <span class="stat-icon">📦</span>
+            </div>
+            <div class="stat">{{ db.packages|length }}</div>
+        </div>
 
-</div>
+        <div class="dashboard-card">
+            <div class="stat-top">
+                <span class="muted">Add-ons</span>
+                <span class="stat-icon">➕</span>
+            </div>
+            <div class="stat">{{ db.addons|length }}</div>
+        </div>
 
-<div class="dashboard-actions">
+        <div class="dashboard-card">
+            <div class="stat-top">
+                <span class="muted">Total Bookings</span>
+                <span class="stat-icon">📅</span>
+            </div>
+            <div class="stat">{{ bookings|length }}</div>
+        </div>
 
-    <a class="btn" href="/quotes/new">
-        ＋ Create New Quotation
-    </a>
-
-    <a class="btn dark" href="/packages">
-        Manage Packages & Add-ons
-    </a>
-
-    <a class="btn booking-btn" href="/bookings">
-        ✓ View Bookings ({{ bookings|length }})
-    </a>
-
-    <a class="btn gallery-btn" href="/galleries">
-        📸 Live Gallery / Events
-    </a>
-
-    <a class="btn invitation-btn" href="/invitations">
-        💌 Wedding Invitations
-    </a>
-
-    <a class="btn invoice-btn" href="{{ url_for('invoices') }}">
-        🧾 Invoice Management
-    </a>
-
-</div>
-
-<div class="card">
-
-    <h2>Recent Quotations</h2>
-
-    {% if quotes %}
-
-    <div class="table-wrap">
-
-        <table>
-            <tr>
-                <th>Quote</th>
-                <th>Client</th>
-                <th>Event</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th></th>
-            </tr>
-
-            {% for q in quotes %}
-
-            <tr>
-                <td>{{ q.number }}</td>
-                <td>{{ q.client }}</td>
-                <td>{{ q.event }}</td>
-                <td>₹{{ '%.2f'|format(q.total) }}</td>
-                <td>{{ q.status }}</td>
-                <td>
-                    <a href="/quotes/{{ q.id }}">Open</a>
-                </td>
-            </tr>
-
-            {% endfor %}
-
-        </table>
+        <div class="dashboard-card">
+            <div class="stat-top">
+                <span class="muted">Total Invoices</span>
+                <span class="stat-icon">🧾</span>
+            </div>
+            <div class="stat">{{ db.invoices|length }}</div>
+        </div>
 
     </div>
 
-    {% else %}
+    <!-- MAIN DASHBOARD -->
 
-    <p class="muted">
-        No quotations yet. Create your first quote.
-    </p>
+    <div class="dashboard-main-grid">
 
-    {% endif %}
+        <div class="dashboard-panel">
+            <h2 class="section-heading">Quick Actions</h2>
+
+            <div class="dashboard-actions">
+
+                <a class="action-link" href="/quotes/new">
+                    <span class="action-icon">＋</span>
+                    <span>
+                        <strong>New Quotation</strong>
+                        <small>Create client quotation</small>
+                    </span>
+                </a>
+
+                <a class="action-link" href="/packages">
+                    <span class="action-icon">📦</span>
+                    <span>
+                        <strong>Packages & Add-ons</strong>
+                        <small>Manage your services</small>
+                    </span>
+                </a>
+
+                <a class="action-link booking-btn" href="/bookings">
+                    <span class="action-icon">✓</span>
+                    <span>
+                        <strong>Bookings</strong>
+                        <small>{{ bookings|length }} total bookings</small>
+                    </span>
+                </a>
+
+                <a class="action-link gallery-btn" href="/galleries">
+                    <span class="action-icon">📸</span>
+                    <span>
+                        <strong>Live Gallery</strong>
+                        <small>Manage photo events</small>
+                    </span>
+                </a>
+
+                <a class="action-link invitation-btn" href="/invitations">
+                    <span class="action-icon">💌</span>
+                    <span>
+                        <strong>Wedding Invitations</strong>
+                        <small>Manage invitations</small>
+                    </span>
+                </a>
+
+                <a class="action-link invoice-btn"
+                   href="{{ url_for('invoices') }}">
+                    <span class="action-icon">🧾</span>
+                    <span>
+                        <strong>Invoice Management</strong>
+                        <small>Manage client invoices</small>
+                    </span>
+                </a>
+
+            </div>
+        </div>
+
+        <div class="dashboard-panel">
+            <h2 class="section-heading">Business Overview</h2>
+
+            <div style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee6d8;">
+                <span class="muted">Quotations Created</span>
+                <strong>{{ quotes|length }}</strong>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee6d8;">
+                <span class="muted">Confirmed Bookings</span>
+                <strong>{{ bookings|length }}</strong>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #eee6d8;">
+                <span class="muted">Available Packages</span>
+                <strong>{{ db.packages|length }}</strong>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;padding:13px 0;">
+                <span class="muted">Invoices Created</span>
+                <strong>{{ db.invoices|length }}</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RECENT QUOTATIONS -->
+
+    <div class="dashboard-panel">
+
+        <h2 class="section-heading">Recent Quotations</h2>
+
+        {% if quotes %}
+
+        <div class="table-wrap">
+
+            <table>
+                <tr>
+                    <th>Quote</th>
+                    <th>Client</th>
+                    <th>Event</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+
+                {% for q in quotes %}
+
+                <tr>
+                    <td>{{ q.number }}</td>
+                    <td>{{ q.client }}</td>
+                    <td>{{ q.event }}</td>
+                    <td>₹{{ '%.2f'|format(q.total) }}</td>
+                    <td>
+                        <span class="status-text">{{ q.status }}</span>
+                    </td>
+                    <td>
+                        <a href="/quotes/{{ q.id }}">Open →</a>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+            <div style="font-size:32px;margin-bottom:8px;">📄</div>
+            No quotations yet. Create your first quotation.
+        </div>
+
+        {% endif %}
+
+    </div>
 
 </div>
 
