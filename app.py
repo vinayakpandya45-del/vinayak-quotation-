@@ -1615,3 +1615,761 @@ def quote_status(quote_id):
     return redirect(
         url_for("quote_view", quote_id=quote_id)
     )
+
+# =====================================================
+# BOOKINGS
+# =====================================================
+
+@app.route("/bookings")
+@login_required
+def bookings():
+
+    db = load()
+
+    booking_list = sorted(
+        db.get("bookings", []),
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
+    return render_template(
+        "bookings.html",
+        db=db,
+        bookings=booking_list
+    )
+
+
+@app.route("/bookings/<booking_id>/edit", methods=["GET", "POST"])
+@login_required
+def booking_edit(booking_id):
+
+    db = load()
+
+    booking = next(
+        (
+            b for b in db.get("bookings", [])
+            if b.get("id") == booking_id
+        ),
+        None
+    )
+
+    if not booking:
+        abort(404)
+
+    if request.method == "POST":
+
+        booking.update({
+
+            "client": request.form.get("client", "").strip(),
+
+            "mobile": request.form.get("mobile", "").strip(),
+
+            "email": request.form.get("email", "").strip(),
+
+            "event": request.form.get("event", "").strip(),
+
+            "venue": request.form.get("venue", "").strip(),
+
+            "dates": request.form.get("dates", "").strip(),
+
+            "status": request.form.get(
+                "status",
+                booking.get("status", "Confirmed")
+            )
+
+        })
+
+        save(db)
+
+        flash("Booking updated successfully.")
+
+        return redirect(url_for("bookings"))
+
+    return render_template(
+        "booking_edit.html",
+        booking=booking,
+        db=db
+    )
+
+
+@app.route("/bookings/<booking_id>/status", methods=["POST"])
+@login_required
+def booking_status(booking_id):
+
+    db = load()
+
+    booking = next(
+        (
+            b for b in db.get("bookings", [])
+            if b.get("id") == booking_id
+        ),
+        None
+    )
+
+    if not booking:
+        abort(404)
+
+    allowed = [
+        "Confirmed",
+        "Pending",
+        "Completed",
+        "Cancelled"
+    ]
+
+    status = request.form.get("status")
+
+    if status in allowed:
+
+        booking["status"] = status
+
+        save(db)
+
+        flash("Booking status updated.")
+
+    return redirect(url_for("bookings"))
+
+
+# =====================================================
+# PACKAGES
+# =====================================================
+
+@app.route("/packages", methods=["GET", "POST"])
+@login_required
+def packages():
+
+    db = load()
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+
+        if not name:
+
+            flash("Package name is required.")
+
+            return redirect(url_for("packages"))
+
+        package = {
+
+            "id": uuid.uuid4().hex,
+
+            "name": name,
+
+            "price": max(
+                0,
+                number(request.form.get("price"))
+            ),
+
+            "details": request.form.get(
+                "details",
+                request.form.get("description", "")
+            ).strip(),
+
+            "features": request.form.get(
+                "features",
+                ""
+            ).strip(),
+
+            "created": datetime.now().isoformat()
+
+        }
+
+        db.setdefault("packages", []).append(package)
+
+        save(db)
+
+        flash("Package added successfully.")
+
+        return redirect(url_for("packages"))
+
+    return render_template(
+        "packages.html",
+        db=db,
+        packages=db.get("packages", [])
+    )
+
+
+@app.route("/packages/<package_id>/delete", methods=["POST"])
+@login_required
+def package_delete(package_id):
+
+    db = load()
+
+    db["packages"] = [
+        p for p in db.get("packages", [])
+        if p.get("id") != package_id
+    ]
+
+    save(db)
+
+    flash("Package deleted.")
+
+    return redirect(url_for("packages"))
+
+
+# =====================================================
+# ADD-ONS
+# =====================================================
+
+@app.route("/addons", methods=["GET", "POST"])
+@login_required
+def addons():
+
+    db = load()
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+
+        if not name:
+
+            flash("Add-on name is required.")
+
+            return redirect(url_for("addons"))
+
+        addon = {
+
+            "id": uuid.uuid4().hex,
+
+            "name": name,
+
+            "price": max(
+                0,
+                number(request.form.get("price"))
+            ),
+
+            "details": request.form.get(
+                "details",
+                ""
+            ).strip(),
+
+            "created": datetime.now().isoformat()
+
+        }
+
+        db.setdefault("addons", []).append(addon)
+
+        save(db)
+
+        flash("Add-on added successfully.")
+
+        return redirect(url_for("addons"))
+
+    return render_template(
+        "addons.html",
+        db=db,
+        addons=db.get("addons", [])
+    )
+
+
+@app.route("/addons/<addon_id>/delete", methods=["POST"])
+@login_required
+def addon_delete(addon_id):
+
+    db = load()
+
+    db["addons"] = [
+        a for a in db.get("addons", [])
+        if a.get("id") != addon_id
+    ]
+
+    save(db)
+
+    flash("Add-on deleted.")
+
+    return redirect(url_for("addons"))
+
+
+# =====================================================
+# INVOICE ITEM BUILDER
+# =====================================================
+
+def build_invoice_items(form, db):
+
+    items = []
+
+    # PACKAGE PRICE IS FIXED - NOT MULTIPLIED BY DAYS
+
+    package_id = form.get("package_id", "").strip()
+
+    package_days = safe_days(
+        form.get("package_days", 1)
+    )
+
+    package = next(
+        (
+            p for p in db.get("packages", [])
+            if str(p.get("id")) == package_id
+        ),
+        None
+    )
+
+    if package:
+
+        items.append({
+
+            "name": package.get("name", "Package"),
+
+            "package_id": package.get("id"),
+
+            "qty": 1,
+
+            "rate": max(
+                0,
+                number(package.get("price"))
+            ),
+
+            "days": package_days,
+
+            "pricing_type": "fixed",
+
+            "amount": round(
+                number(package.get("price")),
+                2
+            )
+
+        })
+
+    # ALL ADD-ONS ARE CALCULATED PER DAY
+
+    addon_ids = form.getlist("addon_ids")
+
+    for addon_id in addon_ids:
+
+        addon = next(
+            (
+                a for a in db.get("addons", [])
+                if str(a.get("id")) == str(addon_id)
+            ),
+            None
+        )
+
+        if not addon:
+            continue
+
+        qty = quantity(
+            form.get(f"addon_qty_{addon_id}", 1)
+        )
+
+        days = safe_days(
+            form.get(f"addon_days_{addon_id}", 1)
+        )
+
+        rate = max(
+            0,
+            number(addon.get("price"))
+        )
+
+        amount = qty * rate * days
+
+        items.append({
+
+            "name": addon.get("name", "Add-on"),
+
+            "addon_id": addon.get("id"),
+
+            "qty": qty,
+
+            "rate": rate,
+
+            "days": days,
+
+            "pricing_type": "per_day",
+
+            "amount": round(amount, 2)
+
+        })
+
+    # CUSTOM ITEMS
+
+    names = form.getlist("item_name[]")
+    quantities = form.getlist("item_qty[]")
+    rates = form.getlist("item_rate[]")
+    days_list = form.getlist("item_days[]")
+    pricing_types = form.getlist("item_pricing_type[]")
+
+    for index, name in enumerate(names):
+
+        name = name.strip()
+
+        if not name:
+            continue
+
+        qty = quantity(
+            quantities[index]
+            if index < len(quantities)
+            else 1
+        )
+
+        rate = max(
+            0,
+            number(
+                rates[index]
+                if index < len(rates)
+                else 0
+            )
+        )
+
+        days = safe_days(
+            days_list[index]
+            if index < len(days_list)
+            else 1
+        )
+
+        pricing_type = (
+            pricing_types[index]
+            if index < len(pricing_types)
+            else "fixed"
+        )
+
+        if pricing_type not in ["fixed", "per_day"]:
+            pricing_type = "fixed"
+
+        amount = qty * rate
+
+        if pricing_type == "per_day":
+            amount *= days
+
+        items.append({
+
+            "name": name,
+
+            "qty": qty,
+
+            "rate": rate,
+
+            "days": days,
+
+            "pricing_type": pricing_type,
+
+            "amount": round(amount, 2)
+
+        })
+
+    return items
+
+
+# =====================================================
+# INVOICE TOTAL CALCULATION
+# =====================================================
+
+def calculate_invoice_totals(form, items):
+
+    subtotal = sum(
+        number(item.get("amount"))
+        for item in items
+    )
+
+    discount = max(
+        0,
+        number(form.get("discount"))
+    )
+
+    gst_rate = max(
+        0,
+        number(form.get("gst_rate"))
+    )
+
+    taxable = max(
+        0,
+        subtotal - discount
+    )
+
+    gst = taxable * gst_rate / 100
+
+    total = taxable + gst
+
+    paid = max(
+        0,
+        number(form.get("paid"))
+    )
+
+    paid = min(paid, total)
+
+    balance = max(
+        0,
+        total - paid
+    )
+
+    return {
+
+        "subtotal": round(subtotal, 2),
+
+        "discount": round(discount, 2),
+
+        "gst_rate": round(gst_rate, 2),
+
+        "gst": round(gst, 2),
+
+        "total": round(total, 2),
+
+        "paid": round(paid, 2),
+
+        "balance": round(balance, 2),
+
+        "status": "Paid" if balance <= 0 else "Unpaid"
+
+    }
+
+
+# =====================================================
+# INVOICES LIST
+# =====================================================
+
+@app.route("/invoices")
+@login_required
+def invoices():
+
+    db = load()
+
+    repair_invoice_tokens(db)
+
+    invoice_list = sorted(
+        db.get("invoices", []),
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
+    return render_template(
+        "invoices.html",
+        db=db,
+        invoices=invoice_list
+    )
+
+
+# =====================================================
+# CREATE INVOICE FROM QUOTATION
+# =====================================================
+
+@app.route(
+    "/quotes/<quote_id>/invoice",
+    methods=["GET", "POST"]
+)
+@login_required
+def invoice_from_quote(quote_id):
+
+    db = load()
+
+    quote = find_quote_by_id(db, quote_id)
+
+    if not quote:
+        abort(404)
+
+    repair_invoice_tokens(db)
+
+    existing = next(
+        (
+            inv for inv in db.get("invoices", [])
+            if inv.get("quote_id") == quote_id
+        ),
+        None
+    )
+
+    if existing:
+
+        flash("Invoice already exists for this quotation.")
+
+        return redirect(
+            url_for(
+                "invoice_view",
+                invoice_id=existing.get("id")
+            )
+        )
+
+    invoice = create_invoice_from_quote(db, quote)
+
+    save(db)
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice.get("id")
+        )
+    )
+
+
+# =====================================================
+# CREATE MANUAL INVOICE
+# =====================================================
+
+@app.route("/invoices/new", methods=["GET", "POST"])
+@login_required
+def invoice_new():
+
+    db = load()
+
+    repair_invoice_tokens(db)
+
+    if request.method == "GET":
+
+        return render_template(
+            "invoice_form.html",
+            db=db,
+            s=db.get("settings", {}),
+            packages=db.get("packages", []),
+            addons=db.get("addons", []),
+            invoice={},
+            edit_mode=False
+        )
+
+    items = build_invoice_items(
+        request.form,
+        db
+    )
+
+    totals = calculate_invoice_totals(
+        request.form,
+        items
+    )
+
+    invoice = {
+
+        "id": uuid.uuid4().hex,
+
+        "number": generate_invoice_number(db),
+
+        "share_token": generate_invoice_token(db),
+
+        "quote_id": "",
+
+        "quote_number": "",
+
+        "client": request.form.get("client", "").strip(),
+
+        "mobile": request.form.get("mobile", "").strip(),
+
+        "email": request.form.get("email", "").strip(),
+
+        "event": request.form.get("event", "").strip(),
+
+        "venue": request.form.get("venue", "").strip(),
+
+        "dates": request.form.get("dates", "").strip(),
+
+        "items": items,
+
+        **totals,
+
+        "created": datetime.now().isoformat()
+
+    }
+
+    db.setdefault("invoices", []).append(invoice)
+
+    save(db)
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice["id"]
+        )
+    )
+
+
+# =====================================================
+# EDIT INVOICE
+# =====================================================
+
+@app.route(
+    "/invoices/<invoice_id>/edit",
+    methods=["GET", "POST"]
+)
+@login_required
+def invoice_edit(invoice_id):
+
+    db = load()
+
+    invoice = find_invoice(db, invoice_id)
+
+    if not invoice:
+        abort(404)
+
+    repair_invoice_tokens(db)
+
+    if request.method == "GET":
+
+        return render_template(
+            "invoice_form.html",
+            db=db,
+            s=db.get("settings", {}),
+            packages=db.get("packages", []),
+            addons=db.get("addons", []),
+            invoice=invoice,
+            edit_mode=True
+        )
+
+    items = build_invoice_items(
+        request.form,
+        db
+    )
+
+    totals = calculate_invoice_totals(
+        request.form,
+        items
+    )
+
+    # Keep original invoice ID, number, share token,
+    # quotation link and creation date unchanged.
+
+    invoice.update({
+
+        "client": request.form.get("client", "").strip(),
+
+        "mobile": request.form.get("mobile", "").strip(),
+
+        "email": request.form.get("email", "").strip(),
+
+        "event": request.form.get("event", "").strip(),
+
+        "venue": request.form.get("venue", "").strip(),
+
+        "dates": request.form.get("dates", "").strip(),
+
+        "items": items,
+
+        **totals
+
+    })
+
+    save(db)
+
+    flash("Invoice updated successfully.")
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice_id
+        )
+    )
+
+
+# =====================================================
+# DELETE INVOICE
+# =====================================================
+
+@app.route(
+    "/invoices/<invoice_id>/delete",
+    methods=["POST"]
+)
+@login_required
+def invoice_delete(invoice_id):
+
+    db = load()
+
+    invoice = find_invoice(db, invoice_id)
+
+    if not invoice:
+        abort(404)
+
+    db["invoices"] = [
+        inv for inv in db.get("invoices", [])
+        if inv.get("id") != invoice_id
+    ]
+
+    # Quotation and booking are not deleted.
+
+    save(db)
+
+    flash("Invoice deleted successfully.")
+
+    return redirect(url_for("invoices"))
