@@ -65,7 +65,6 @@ def setup_gallery(load, save, login_required):
                 if name.strip() not in names:
                     names.append(name.strip())
 
-        # Include folders from photos uploaded before this update.
         for photo in gallery.get("photos", []):
             name = photo.get("folder", "").strip()
             if name and name not in names:
@@ -75,8 +74,10 @@ def setup_gallery(load, save, login_required):
 
     def clean_folder_name(name):
         name = " ".join((name or "").split())
+
         if not name or len(name) > 50:
             return None
+
         return name
 
     # ---------------- WATERMARK URL ----------------
@@ -150,9 +151,12 @@ def setup_gallery(load, save, login_required):
         if download:
             transformation += "/f_jpg,fl_attachment"
 
+        # Resize large images before applying watermark.
+        # This helps avoid Cloudinary's 25 megapixel limit.
+
         return original_url.replace(
             "/upload/",
-            "/upload/" + transformation + "/",
+            "/upload/c_limit,w_4500,h_4500/" + transformation + "/",
             1
         )
 
@@ -283,10 +287,12 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        name = clean_folder_name(request.form.get("folder_name"))
+        name = clean_folder_name(
+            request.form.get("folder_name")
+        )
 
         if not name:
-            flash("Please enter a valid folder name (maximum 50 characters).")
+            flash("Please enter a valid folder name.")
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -305,6 +311,7 @@ def setup_gallery(load, save, login_required):
         gallery["folders"].append(name)
 
         save(db)
+
         flash(name + " folder created successfully.")
 
         return redirect(url_for(
@@ -328,6 +335,7 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         old_name = request.form.get("old_name", "").strip()
+
         new_name = clean_folder_name(
             request.form.get("new_name")
         )
@@ -342,6 +350,7 @@ def setup_gallery(load, save, login_required):
             ))
 
         if new_name.casefold() != old_name.casefold():
+
             if new_name.casefold() in [x.casefold() for x in folders]:
                 flash("A folder with this name already exists.")
                 return redirect(url_for(
@@ -359,6 +368,7 @@ def setup_gallery(load, save, login_required):
                 photo["folder"] = new_name
 
         save(db)
+
         flash("Folder renamed successfully.")
 
         return redirect(url_for(
@@ -391,7 +401,8 @@ def setup_gallery(load, save, login_required):
                 gallery_id=gallery_id
             ))
 
-        # Photos are kept safely and moved out of this folder.
+        # Keep photos safe when deleting a folder.
+
         for photo in gallery.get("photos", []):
             if photo.get("folder", "").strip() == name:
                 photo["folder"] = ""
@@ -401,7 +412,10 @@ def setup_gallery(load, save, login_required):
         ]
 
         save(db)
-        flash("Folder deleted. Its photos are safe and have not been deleted.")
+
+        flash(
+            "Folder deleted. Its photos have not been deleted."
+        )
 
         return redirect(url_for(
             "gallery.gallery_detail",
@@ -514,12 +528,15 @@ def setup_gallery(load, save, login_required):
                 }
 
                 gallery.setdefault("photos", []).append(photo_data)
+
                 uploaded += 1
 
             except Exception:
 
                 failed += 1
+
                 logging.exception("PHOTO UPLOAD FAILED")
+
                 flash(filename + " upload failed.")
 
         if uploaded:
@@ -593,11 +610,13 @@ def setup_gallery(load, save, login_required):
             gallery["watermark_logo_url"] = result["secure_url"]
 
             save(db)
+
             flash("Watermark Logo uploaded successfully.")
 
         except Exception:
 
             logging.exception("WATERMARK LOGO UPLOAD FAILED")
+
             flash("Logo upload failed. Please try again.")
 
         return redirect(url_for(
@@ -642,6 +661,7 @@ def setup_gallery(load, save, login_required):
         gallery["watermark_opacity"] = opacity
 
         save(db)
+
         flash("Watermark settings saved.")
 
         return redirect(url_for(
@@ -665,13 +685,17 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         if not gallery.get("watermark_logo_id"):
+
             flash("Please upload a Logo first.")
+
         else:
+
             gallery["watermark"] = not gallery.get(
                 "watermark", False
             )
 
             save(db)
+
             flash("Watermark setting updated.")
 
         return redirect(url_for(
@@ -701,6 +725,7 @@ def setup_gallery(load, save, login_required):
         )
 
         save(db)
+
         flash("Gallery status updated.")
 
         return redirect(url_for(
@@ -749,11 +774,13 @@ def setup_gallery(load, save, login_required):
             ]
 
             save(db)
+
             flash("Event and its photos deleted successfully.")
 
         except Exception:
 
             logging.exception("EVENT DELETE FAILED")
+
             flash("Event deletion failed. Please check Cloudinary.")
 
         return redirect(url_for("gallery.gallery_list"))
@@ -823,6 +850,7 @@ def setup_gallery(load, save, login_required):
 
         if public_id:
             try:
+
                 result = cloudinary.uploader.destroy(
                     public_id,
                     resource_type="image"
@@ -834,6 +862,7 @@ def setup_gallery(load, save, login_required):
             except Exception:
 
                 logging.exception("PHOTO DELETE FAILED")
+
                 flash("Cloudinary photo deletion failed.")
 
                 return redirect(url_for(
@@ -847,6 +876,7 @@ def setup_gallery(load, save, login_required):
         ]
 
         save(db)
+
         flash("Photo deleted.")
 
         return redirect(url_for(
@@ -881,17 +911,22 @@ def setup_gallery(load, save, login_required):
         if view not in ("all", "highlights"):
             view = "all"
 
-        selected_folder = request.args.get("folder", "").strip()
+        selected_folder = request.args.get(
+            "folder", ""
+        ).strip()
 
         if selected_folder and selected_folder not in folders:
             selected_folder = ""
 
         if view == "highlights":
+
             filtered_photos = [
                 photo for photo in all_photos
                 if photo.get("highlight", False)
             ]
+
         else:
+
             filtered_photos = list(all_photos)
 
         all_count = len(all_photos)
@@ -910,6 +945,7 @@ def setup_gallery(load, save, login_required):
         }
 
         if selected_folder:
+
             filtered_photos = [
                 photo for photo in filtered_photos
                 if photo.get("folder", "").strip() == selected_folder
@@ -940,11 +976,15 @@ def setup_gallery(load, save, login_required):
         for photo in page_photos:
 
             photo["display_url"] = watermark_url(
-                photo, gallery, download=False
+                photo,
+                gallery,
+                download=False
             )
 
             photo["download_url"] = watermark_url(
-                photo, gallery, download=True
+                photo,
+                gallery,
+                download=True
             )
 
         page_gallery = dict(gallery)
@@ -964,7 +1004,3 @@ def setup_gallery(load, save, login_required):
         )
 
     return gallery_bp
-
-ध्यान दें: अभी सिर्फ "gallery_routes.py" बदलने से Folder के पीछे का सिस्टम तैयार होगा। Admin और Client पेज पर Folder के बटन और चयन दिखाने के लिए अगला बदलाव "gallery_detail.html" और "gallery_public.html" में करना होगा।
-
-पहले इस कोड को GitHub में Commit कर दीजिए। फिर बताइए हो गया।
