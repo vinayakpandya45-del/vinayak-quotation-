@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Create Invoice | VINAYAK PHOTOGRAPHY</title>
 
 <style>
@@ -12,58 +13,49 @@
 
 body {
     margin: 0;
+    padding: 20px;
+    background: #f3efe9;
     font-family: Arial, sans-serif;
-    background: #f6f4f0;
     color: #302820;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
 }
 
 .header {
     background: #30251d;
     color: white;
-    padding: 22px;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 22px;
 }
 
-.header h2 {
+.header h1 {
+    margin: 0 0 7px;
+    font-size: 25px;
+}
+
+.header p {
     margin: 0;
+    color: #dfc9a5;
 }
 
-.container {
-    max-width: 1000px;
-    margin: auto;
-    padding: 20px;
-}
-
-.box {
+.card {
     background: white;
     padding: 22px;
     border-radius: 12px;
     margin-bottom: 20px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
+    box-shadow: 0 3px 15px rgba(0,0,0,0.05);
 }
 
-h3 {
-    margin-top: 0;
-    color: #79582c;
-}
-
-label {
-    display: block;
-    font-size: 13px;
-    font-weight: bold;
-    margin-bottom: 7px;
-}
-
-input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #ddd5ca;
-    border-radius: 7px;
-    font-size: 14px;
-    outline: none;
-}
-
-input:focus {
-    border-color: #9c753c;
+.card h2 {
+    margin: 0 0 18px;
+    font-size: 19px;
+    color: #79582f;
+    border-bottom: 1px solid #eee5d9;
+    padding-bottom: 12px;
 }
 
 .grid {
@@ -73,44 +65,147 @@ input:focus {
 }
 
 .field {
-    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
 }
 
-.item {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr auto;
-    gap: 10px;
+.field label {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd2c4;
+    border-radius: 7px;
+    font-size: 14px;
+    background: #fff;
+    color: #302820;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #a77b3e;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+.package-box {
+    border: 1px solid #e5d9c8;
+    border-radius: 9px;
+    padding: 15px;
     margin-bottom: 12px;
-    align-items: end;
 }
 
-.remove {
-    background: #c14c43;
+.package-box select {
+    margin-top: 8px;
+}
+
+.price-info {
+    color: #806139;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+.addon-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.addon-card {
+    border: 1px solid #e6ded2;
+    padding: 14px;
+    border-radius: 9px;
+}
+
+.addon-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.addon-top input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+}
+
+.addon-name {
+    font-weight: bold;
+}
+
+.addon-price {
+    color: #8a673b;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.addon-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 13px;
+}
+
+.addon-controls label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.addon-controls input {
+    padding: 9px;
+}
+
+.item-row {
+    display: grid;
+    grid-template-columns: 2fr 0.8fr 1fr 0.8fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 12px;
+    padding: 12px;
+    background: #faf8f5;
+    border-radius: 8px;
+}
+
+.item-row label {
+    display: block;
+    font-size: 11px;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.item-row input,
+.item-row select {
+    padding: 10px 7px;
+}
+
+.remove-btn {
+    background: #a83232;
     color: white;
     border: none;
-    padding: 12px;
-    border-radius: 7px;
+    padding: 11px;
+    border-radius: 6px;
     cursor: pointer;
 }
 
-.btn {
-    background: #9c753c;
-    color: white;
+.add-btn {
+    background: #eee4d6;
+    color: #503a23;
     border: none;
     padding: 12px 18px;
     border-radius: 7px;
+    font-weight: bold;
     cursor: pointer;
-    font-size: 14px;
-    text-decoration: none;
-    display: inline-block;
-}
-
-.btn-dark {
-    background: #30251d;
 }
 
 .summary {
-    max-width: 400px;
+    max-width: 430px;
     margin-left: auto;
 }
 
@@ -119,37 +214,66 @@ input:focus {
     justify-content: space-between;
     padding: 10px 0;
     border-bottom: 1px solid #eee;
+    gap: 15px;
 }
 
-.total {
-    font-size: 21px;
+.summary-row.total {
+    font-size: 20px;
     font-weight: bold;
-    color: #9c753c;
+    color: #79582f;
 }
 
-.actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+.submit-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 8px;
+    background: #30251d;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 20px;
 }
 
-@media(max-width: 650px) {
-    .grid {
+.submit-btn:hover {
+    background: #59412d;
+}
+
+.note {
+    background: #faf5eb;
+    border-left: 4px solid #a77b3e;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+@media(max-width: 700px) {
+
+    body {
+        padding: 10px;
+    }
+
+    .grid,
+    .addon-list {
         grid-template-columns: 1fr;
     }
 
-    .item {
+    .item-row {
         grid-template-columns: 1fr 1fr;
-        border-bottom: 1px solid #eee;
-        padding-bottom: 15px;
     }
 
-    .item .name-field {
+    .item-row .item-name {
         grid-column: 1 / -1;
     }
 
-    .summary {
-        max-width: 100%;
+    .remove-btn {
+        width: 100%;
+    }
+
+    .card {
+        padding: 15px;
     }
 }
 </style>
@@ -157,26 +281,18 @@ input:focus {
 
 <body>
 
-<div class="header">
-    <h2>VINAYAK PHOTOGRAPHY</h2>
-    <p style="color:#d7c5a5;margin-bottom:0;">
-        Create Professional Invoice
-    </p>
-</div>
-
 <div class="container">
 
-    <div style="margin-bottom:18px;">
-        <a href="{{ url_for('invoices') }}" class="btn btn-dark">
-            ← Back to Invoices
-        </a>
+    <div class="header">
+        <h1>VINAYAK PHOTOGRAPHY</h1>
+        <p>Create New Invoice</p>
     </div>
 
-    <form method="POST">
+    <form method="POST" action="{{ url_for('invoice_new') }}">
 
-        <div class="box">
+        <div class="card">
 
-            <h3>Client Details</h3>
+            <h2>Client Details</h2>
 
             <div class="grid">
 
@@ -206,83 +322,202 @@ input:focus {
                 </div>
 
                 <div class="field">
-                    <label>Event Date</label>
-                    <input type="text" name="dates" placeholder="e.g. 20-12-2026">
+                    <label>Event Dates</label>
+                    <input type="text" name="dates" placeholder="Example: 10-12 January 2027">
                 </div>
 
             </div>
 
         </div>
 
-        <div class="box">
 
-            <h3>Invoice Items</h3>
+        <div class="card">
 
-            <div id="items">
+            <h2>Select Package</h2>
 
-                <div class="item">
+            <div class="package-box">
 
-                    <div class="field name-field">
-                        <label>Item / Service</label>
-                        <input
-                            type="text"
-                            name="item_name[]"
-                            placeholder="Wedding Photography"
-                            required
-                        >
-                    </div>
+                <label><b>Photography Package</b></label>
 
-                    <div class="field">
-                        <label>Quantity</label>
-                        <input
-                            type="number"
-                            name="item_qty[]"
-                            value="1"
-                            min="1"
-                            oninput="calculateTotal()"
-                            required
-                        >
-                    </div>
+                <select name="package_id" id="package_id">
 
-                    <div class="field">
-                        <label>Rate ₹</label>
-                        <input
-                            type="number"
-                            name="item_rate[]"
-                            value="0"
-                            min="0"
-                            step="0.01"
-                            oninput="calculateTotal()"
-                            required
-                        >
-                    </div>
+                    <option value="">-- Select Package --</option>
 
-                    <button
-                        type="button"
-                        class="remove"
-                        onclick="removeItem(this)"
+                    {% for p in packages %}
+
+                    <option
+                        value="{{ p.id }}"
+                        data-price="{{ p.price }}"
                     >
-                        X
-                    </button>
+                        {{ p.name }} - ₹{{ "%.2f"|format(p.price|float) }}
+                    </option>
 
+                    {% endfor %}
+
+                </select>
+
+                <div class="field" style="margin-top:12px; max-width:220px;">
+
+                    <label>Package Days</label>
+
+                    <input
+                        type="number"
+                        name="package_days"
+                        id="package_days"
+                        value="1"
+                        min="1"
+                        max="365"
+                    >
+
+                </div>
+
+                <div class="note">
+                    Package की कीमत एक बार लगेगी। Days सिर्फ Invoice में दिखेंगे।
                 </div>
 
             </div>
 
-            <button type="button" class="btn" onclick="addItem()">
-                + Add Item
+        </div>
+
+
+        <div class="card">
+
+            <h2>Select Add-ons</h2>
+
+            {% if addons %}
+
+            <div class="addon-list">
+
+                {% for a in addons %}
+
+                <div class="addon-card">
+
+                    <div class="addon-top">
+
+                        <input
+                            type="checkbox"
+                            name="addon_ids"
+                            value="{{ a.id }}"
+                            class="addon-check"
+                            data-id="{{ a.id }}"
+                            data-price="{{ a.price }}"
+                            data-type="{{ a.get('pricing_type', 'fixed') }}"
+                        >
+
+                        <div>
+
+                            <div class="addon-name">
+                                {{ a.name }}
+                            </div>
+
+                            <div class="addon-price">
+
+                                ₹{{ "%.2f"|format(a.price|float) }}
+
+                                {% if a.get('pricing_type', 'fixed') == 'per_day' %}
+                                    / Day
+                                {% else %}
+                                    / Fixed
+                                {% endif %}
+
+                            </div>
+
+                            {% if a.details %}
+                            <div class="price-info">
+                                {{ a.details }}
+                            </div>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <div class="addon-controls">
+
+                        <div>
+                            <label>Quantity</label>
+
+                            <input
+                                type="number"
+                                name="addon_qty_{{ a.id }}"
+                                class="addon-qty"
+                                data-id="{{ a.id }}"
+                                value="1"
+                                min="1"
+                                max="10000"
+                            >
+                        </div>
+
+                        <div>
+                            <label>Days</label>
+
+                            <input
+                                type="number"
+                                name="addon_days_{{ a.id }}"
+                                class="addon-days"
+                                data-id="{{ a.id }}"
+                                value="1"
+                                min="1"
+                                max="365"
+                            >
+                        </div>
+
+                    </div>
+
+                    <div class="price-info" id="addon_total_{{ a.id }}">
+                        Amount: ₹0.00
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <p>No Add-ons available. Please add Add-ons from Packages section.</p>
+
+            {% endif %}
+
+            <div class="note">
+                Per Day Add-on: Rate × Quantity × Days.<br>
+                Fixed Add-on: Rate × Quantity. Days केवल दिखाने के लिए हैं।
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Additional Services</h2>
+
+            <div id="custom-items"></div>
+
+            <button
+                type="button"
+                class="add-btn"
+                onclick="addItem()"
+            >
+                + Add Custom Service
             </button>
 
+            <div class="note">
+                यहाँ आप Album, Drone, Extra Photographer या कोई दूसरी Service जोड़ सकते हैं।
+                हर Service को Fixed या Per Day चुन सकते हैं।
+            </div>
+
         </div>
 
-        <div class="box">
 
-            <h3>Tax & Payment</h3>
+        <div class="card">
+
+            <h2>Payment Details</h2>
 
             <div class="grid">
 
                 <div class="field">
-                    <label>Discount ₹</label>
+                    <label>Discount (₹)</label>
                     <input
                         type="number"
                         name="discount"
@@ -290,12 +525,11 @@ input:focus {
                         value="0"
                         min="0"
                         step="0.01"
-                        oninput="calculateTotal()"
                     >
                 </div>
 
                 <div class="field">
-                    <label>GST Rate %</label>
+                    <label>GST (%)</label>
                     <input
                         type="number"
                         name="gst_rate"
@@ -303,12 +537,11 @@ input:focus {
                         value="0"
                         min="0"
                         step="0.01"
-                        oninput="calculateTotal()"
                     >
                 </div>
 
-                <div class="field">
-                    <label>Amount Received ₹</label>
+                <div class="field full">
+                    <label>Amount Paid / Advance (₹)</label>
                     <input
                         type="number"
                         name="paid"
@@ -316,11 +549,17 @@ input:focus {
                         value="0"
                         min="0"
                         step="0.01"
-                        oninput="calculateTotal()"
                     >
                 </div>
 
             </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h2>Invoice Summary</h2>
 
             <div class="summary">
 
@@ -331,37 +570,39 @@ input:focus {
 
                 <div class="summary-row">
                     <span>Discount</span>
-                    <strong id="discount_view">₹0.00</strong>
+                    <strong id="discount_display">₹0.00</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Taxable Amount</span>
+                    <strong id="taxable">₹0.00</strong>
                 </div>
 
                 <div class="summary-row">
                     <span>GST</span>
-                    <strong id="gst_view">₹0.00</strong>
+                    <strong id="gst_display">₹0.00</strong>
+                </div>
+
+                <div class="summary-row total">
+                    <span>Grand Total</span>
+                    <strong id="grand_total">₹0.00</strong>
                 </div>
 
                 <div class="summary-row">
-                    <span>Total</span>
-                    <strong class="total" id="total">₹0.00</strong>
+                    <span>Paid</span>
+                    <strong id="paid_display">₹0.00</strong>
                 </div>
 
-                <div class="summary-row">
-                    <span>Balance</span>
+                <div class="summary-row total">
+                    <span>Balance Due</span>
                     <strong id="balance">₹0.00</strong>
                 </div>
 
             </div>
 
-        </div>
-
-        <div class="actions">
-
-            <button type="submit" class="btn">
-                Create Invoice
+            <button type="submit" class="submit-btn">
+                CREATE INVOICE
             </button>
-
-            <a href="{{ url_for('invoices') }}" class="btn btn-dark">
-                Cancel
-            </a>
 
         </div>
 
@@ -369,89 +610,280 @@ input:focus {
 
 </div>
 
+
 <script>
 
+let customItemCount = 0;
+
+
 function money(value) {
+
     return "₹" + Number(value || 0).toFixed(2);
+
 }
+
+
+function getNumber(value, fallback = 0) {
+
+    let result = Number(value);
+
+    if (!Number.isFinite(result)) {
+        return fallback;
+    }
+
+    return Math.max(0, result);
+
+}
+
 
 function addItem() {
 
-    const container = document.getElementById("items");
+    const container = document.getElementById("custom-items");
+
+    const id = customItemCount++;
 
     const row = document.createElement("div");
 
-    row.className = "item";
+    row.className = "item-row";
 
     row.innerHTML = `
-        <div class="field name-field">
-            <label>Item / Service</label>
-            <input type="text" name="item_name[]" placeholder="Service name" required>
+
+        <div class="item-name">
+
+            <label>Service Name</label>
+
+            <input
+                type="text"
+                name="item_name[]"
+                placeholder="Service name"
+            >
+
         </div>
 
-        <div class="field">
+        <div>
+
             <label>Quantity</label>
-            <input type="number" name="item_qty[]" value="1" min="1" oninput="calculateTotal()" required>
+
+            <input
+                type="number"
+                name="item_qty[]"
+                value="1"
+                min="1"
+                max="10000"
+                class="custom-qty"
+            >
+
         </div>
 
-        <div class="field">
-            <label>Rate ₹</label>
-            <input type="number" name="item_rate[]" value="0" min="0" step="0.01" oninput="calculateTotal()" required>
+        <div>
+
+            <label>Rate (₹)</label>
+
+            <input
+                type="number"
+                name="item_rate[]"
+                value="0"
+                min="0"
+                step="0.01"
+                class="custom-rate"
+            >
+
         </div>
 
-        <button type="button" class="remove" onclick="removeItem(this)">X</button>
+        <div>
+
+            <label>Days</label>
+
+            <input
+                type="number"
+                name="item_days[]"
+                value="1"
+                min="1"
+                max="365"
+                class="custom-days"
+            >
+
+        </div>
+
+        <div>
+
+            <label>Price Type</label>
+
+            <select
+                name="item_pricing_type[]"
+                class="custom-type"
+            >
+
+                <option value="fixed">Fixed</option>
+
+                <option value="per_day">Per Day</option>
+
+            </select>
+
+        </div>
+
+        <button
+            type="button"
+            class="remove-btn"
+            onclick="this.parentElement.remove(); calculate();"
+        >
+            X
+        </button>
+
     `;
 
     container.appendChild(row);
 
-    calculateTotal();
-}
+    row.querySelectorAll("input, select").forEach(input => {
 
-function removeItem(button) {
+        input.addEventListener("input", calculate);
 
-    const rows = document.querySelectorAll(".item");
-
-    if (rows.length <= 1) {
-        alert("At least one item is required.");
-        return;
-    }
-
-    button.closest(".item").remove();
-
-    calculateTotal();
-}
-
-function calculateTotal() {
-
-    let subtotal = 0;
-
-    document.querySelectorAll(".item").forEach(row => {
-
-        const qty = Number(
-            row.querySelector('[name="item_qty[]"]').value
-        ) || 0;
-
-        const rate = Number(
-            row.querySelector('[name="item_rate[]"]').value
-        ) || 0;
-
-        subtotal += qty * rate;
+        input.addEventListener("change", calculate);
 
     });
 
-    const discount = Math.max(
-        0,
-        Number(document.getElementById("discount").value) || 0
-    );
+    calculate();
 
-    const gstRate = Math.max(
-        0,
-        Number(document.getElementById("gst_rate").value) || 0
-    );
+}
 
-    const paid = Math.max(
-        0,
-        Number(document.getElementById("paid").value) || 0
+
+function calculate() {
+
+    let subtotal = 0;
+
+
+    // PACKAGE
+
+    const packageSelect = document.getElementById("package_id");
+
+    const selectedPackage = packageSelect.options[
+        packageSelect.selectedIndex
+    ];
+
+    if (packageSelect.value) {
+
+        subtotal += getNumber(
+            selectedPackage.dataset.price
+        );
+
+    }
+
+
+    // ADD-ONS
+
+    document.querySelectorAll(".addon-check").forEach(check => {
+
+        const id = check.dataset.id;
+
+        const qtyInput = document.querySelector(
+            `.addon-qty[data-id="${id}"]`
+        );
+
+        const daysInput = document.querySelector(
+            `.addon-days[data-id="${id}"]`
+        );
+
+        const qty = Math.max(
+            1,
+            getNumber(qtyInput.value, 1)
+        );
+
+        const days = Math.max(
+            1,
+            getNumber(daysInput.value, 1)
+        );
+
+        const rate = getNumber(check.dataset.price);
+
+        const type = check.dataset.type;
+
+        let amount = 0;
+
+        if (type === "per_day") {
+
+            amount = rate * qty * days;
+
+        } else {
+
+            amount = rate * qty;
+
+        }
+
+        const amountBox = document.getElementById(
+            "addon_total_" + id
+        );
+
+        if (check.checked) {
+
+            subtotal += amount;
+
+            amountBox.textContent = "Amount: " + money(amount);
+
+        } else {
+
+            amountBox.textContent = "Amount: " + money(0);
+
+        }
+
+    });
+
+
+    // CUSTOM SERVICES
+
+    document.querySelectorAll(".item-row").forEach(row => {
+
+        const qty = Math.max(
+            1,
+            getNumber(
+                row.querySelector(".custom-qty").value,
+                1
+            )
+        );
+
+        const rate = getNumber(
+            row.querySelector(".custom-rate").value
+        );
+
+        const days = Math.max(
+            1,
+            getNumber(
+                row.querySelector(".custom-days").value,
+                1
+            )
+        );
+
+        const type = row.querySelector(
+            ".custom-type"
+        ).value;
+
+        let amount = qty * rate;
+
+        if (type === "per_day") {
+
+            amount = qty * rate * days;
+
+        }
+
+        const name = row.querySelector(
+            'input[name="item_name[]"]'
+        ).value.trim();
+
+        if (name) {
+
+            subtotal += amount;
+
+        }
+
+    });
+
+
+    // DISCOUNT
+
+    const discount = Math.min(
+        subtotal,
+        getNumber(
+            document.getElementById("discount").value
+        )
     );
 
     const taxable = Math.max(
@@ -459,25 +891,77 @@ function calculateTotal() {
         subtotal - discount
     );
 
+
+    // GST
+
+    const gstRate = getNumber(
+        document.getElementById("gst_rate").value
+    );
+
     const gst = taxable * gstRate / 100;
+
+
+    // TOTAL
 
     const total = taxable + gst;
 
-    const balance = total - Math.min(paid, total);
 
-    document.getElementById("subtotal").textContent = money(subtotal);
+    // PAID
 
-    document.getElementById("discount_view").textContent = money(discount);
+    const paid = Math.min(
+        total,
+        getNumber(
+            document.getElementById("paid").value
+        )
+    );
 
-    document.getElementById("gst_view").textContent = money(gst);
 
-    document.getElementById("total").textContent = money(total);
+    // BALANCE
 
-    document.getElementById("balance").textContent = money(balance);
+    const balance = Math.max(
+        0,
+        total - paid
+    );
+
+
+    // DISPLAY
+
+    document.getElementById("subtotal").textContent =
+        money(subtotal);
+
+    document.getElementById("discount_display").textContent =
+        money(discount);
+
+    document.getElementById("taxable").textContent =
+        money(taxable);
+
+    document.getElementById("gst_display").textContent =
+        money(gst);
+
+    document.getElementById("grand_total").textContent =
+        money(total);
+
+    document.getElementById("paid_display").textContent =
+        money(paid);
+
+    document.getElementById("balance").textContent =
+        money(balance);
 
 }
 
-calculateTotal();
+
+document.querySelectorAll(
+    "input, select"
+).forEach(element => {
+
+    element.addEventListener("input", calculate);
+
+    element.addEventListener("change", calculate);
+
+});
+
+
+calculate();
 
 </script>
 
