@@ -1,23 +1,24 @@
 import os
-import subprocess
-import tempfile
 import logging
+import tempfile
 import urllib.request
 
 from pathlib import Path
-from urllib.parse import urlparse
+from fractions import Fraction
 
+import av
+import numpy as np
 import cloudinary
 import cloudinary.uploader
-import imageio_ffmpeg
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 BASE_DIR = Path(__file__).resolve().parent
-
 MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
 
+FPS = 25
+SLIDE_SECONDS = 4
 
 THEMES = {
     "royal_gold": {
@@ -25,15 +26,15 @@ THEMES = {
         "text": (65, 49, 35),
         "accent": (150, 108, 48)
     },
-    "floral": {
-        "background": (255, 244, 247),
-        "text": (105, 58, 75),
-        "accent": (190, 115, 140)
-    },
     "traditional": {
         "background": (250, 235, 210),
         "text": (110, 45, 25),
         "accent": (175, 95, 30)
+    },
+    "floral": {
+        "background": (255, 244, 247),
+        "text": (105, 58, 75),
+        "accent": (190, 115, 140)
     },
     "luxury_maroon": {
         "background": (65, 15, 30),
@@ -47,10 +48,6 @@ THEMES = {
     }
 }
 
-
-# --------------------------------------------------
-# BASIC HELPERS
-# --------------------------------------------------
 
 def get_value(data, key, default=""):
 
@@ -73,7 +70,6 @@ def get_font(size):
     ]
 
     for path in paths:
-
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
 
@@ -83,32 +79,22 @@ def get_font(size):
 def get_color(value, default):
 
     try:
-
         if isinstance(value, str) and len(value) == 7:
-
             if value.startswith("#"):
-
                 return tuple(
                     int(value[i:i + 2], 16)
                     for i in (1, 3, 5)
                 )
-
     except (ValueError, TypeError):
         pass
 
     return default
 
 
-# --------------------------------------------------
-# TEXT HELPERS
-# --------------------------------------------------
-
 def wrap_text(draw, text, font, max_width):
 
     words = str(text).split()
-
     lines = []
-
     current = ""
 
     for word in words:
@@ -122,14 +108,10 @@ def wrap_text(draw, text, font, max_width):
         )
 
         if box[2] - box[0] <= max_width:
-
             current = test
-
         else:
-
             if current:
                 lines.append(current)
-
             current = word
 
     if current:
@@ -138,24 +120,9 @@ def wrap_text(draw, text, font, max_width):
     return lines
 
 
-def draw_center(
-    draw,
-    text,
-    y,
-    font,
-    fill,
-    width,
-    max_width
-):
+def draw_center(draw, text, y, font, fill, width, max_width):
 
-    lines = wrap_text(
-        draw,
-        text,
-        font,
-        max_width
-    )
-
-    for line in lines:
+    for line in wrap_text(draw, text, font, max_width):
 
         box = draw.textbbox(
             (0, 0),
@@ -164,7 +131,6 @@ def draw_center(
         )
 
         text_width = box[2] - box[0]
-
         text_height = box[3] - box[1]
 
         draw.text(
@@ -179,40 +145,31 @@ def draw_center(
     return y
 
 
-# --------------------------------------------------
-# COUPLE PHOTO DOWNLOAD
-# --------------------------------------------------
+def download_photo(url, destination):
 
-def download_couple_photo(photo_url, destination):
-
-    if not photo_url:
+    if not url:
         return False
 
     try:
 
-        parsed = urlparse(photo_url)
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
 
         if (
             parsed.scheme != "https"
             or parsed.hostname != "res.cloudinary.com"
         ):
-
-            logging.warning(
-                "Invalid couple photo URL"
-            )
-
             return False
 
         request = urllib.request.Request(
-            photo_url,
-            headers={
-                "User-Agent": "Mozilla/5.0"
-            }
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
         )
 
         with urllib.request.urlopen(
             request,
-            timeout=20
+            timeout=25
         ) as response:
 
             content = response.read(
@@ -220,11 +177,6 @@ def download_couple_photo(photo_url, destination):
             )
 
         if len(content) > 15 * 1024 * 1024:
-
-            logging.warning(
-                "Couple photo exceeds 15 MB"
-            )
-
             return False
 
         with open(destination, "wb") as file:
@@ -237,51 +189,29 @@ def download_couple_photo(photo_url, destination):
 
     except Exception:
 
-        logging.exception(
-            "COUPLE PHOTO DOWNLOAD ERROR"
-        )
-
+        logging.exception("COUPLE PHOTO DOWNLOAD FAILED")
         return False
 
 
-# --------------------------------------------------
-# COUPLE PHOTO DESIGN
-# --------------------------------------------------
+def draw_photo(image, photo_path, accent):
 
-def draw_couple_photo(
-    image,
-    photo_path,
-    width,
-    height,
-    accent
-):
-
-    if not photo_path:
-        return
-
-    if not os.path.exists(photo_path):
+    if not photo_path or not os.path.exists(photo_path):
         return
 
     try:
 
+        width, height = image.size
         size = int(min(width, height) * 0.30)
-
-        photo_size = (size, size)
 
         with Image.open(photo_path) as original:
 
             photo = ImageOps.fit(
                 original.convert("RGB"),
-                photo_size,
+                (size, size),
                 method=Image.Resampling.LANCZOS
             )
 
-        mask = Image.new(
-            "L",
-            photo_size,
-            0
-        )
-
+        mask = Image.new("L", (size, size), 0)
         mask_draw = ImageDraw.Draw(mask)
 
         mask_draw.ellipse(
@@ -290,59 +220,30 @@ def draw_couple_photo(
         )
 
         x = (width - size) // 2
+        y = int(height * 0.19)
 
-        y = int(height * 0.20)
-
-        image.paste(
-            photo,
-            (x, y),
-            mask
-        )
+        image.paste(photo, (x, y), mask)
 
         draw = ImageDraw.Draw(image)
 
         draw.ellipse(
-            (
-                x - 5,
-                y - 5,
-                x + size + 5,
-                y + size + 5
-            ),
+            (x - 5, y - 5, x + size + 5, y + size + 5),
             outline=accent,
-            width=max(3, int(width * 0.004))
+            width=5
         )
 
     except Exception:
 
-        logging.exception(
-            "COUPLE PHOTO RENDER ERROR"
-        )
+        logging.exception("COUPLE PHOTO RENDER FAILED")
 
 
-# --------------------------------------------------
-# CREATE VIDEO SLIDE
-# --------------------------------------------------
-
-def create_slide(
-    lines,
-    path,
-    width,
-    height,
-    theme,
-    photo_path=None,
-    show_photo=False
-):
-
-    background = theme["background"]
-
-    text_color = theme["text"]
-
-    accent = theme["accent"]
+def create_slide(lines, path, width, height, theme,
+                 photo_path=None, show_photo=False):
 
     image = Image.new(
         "RGB",
         (width, height),
-        background
+        theme["background"]
     )
 
     draw = ImageDraw.Draw(image)
@@ -350,70 +251,40 @@ def create_slide(
     margin = int(width * 0.045)
 
     draw.rounded_rectangle(
-        (
-            margin,
-            margin,
-            width - margin,
-            height - margin
-        ),
+        (margin, margin, width - margin, height - margin),
         radius=25,
-        outline=accent,
+        outline=theme["accent"],
         width=max(2, int(width * 0.003))
-    )
-
-    title_size = max(
-        22,
-        int(width * 0.032)
     )
 
     draw_center(
         draw,
         "WEDDING INVITATION",
-        int(height * 0.10),
-        get_font(title_size),
-        accent,
+        int(height * 0.09),
+        get_font(max(22, int(width * 0.032))),
+        theme["accent"],
         width,
         width - margin * 4
     )
 
-    if show_photo and photo_path:
-
-        draw_couple_photo(
-            image,
-            photo_path,
-            width,
-            height,
-            accent
-        )
+    if show_photo:
+        draw_photo(image, photo_path, theme["accent"])
 
     draw = ImageDraw.Draw(image)
 
-    if show_photo and photo_path:
-
-        y = int(height * 0.57)
-
-    else:
-
-        y = int(height * 0.30)
+    y = int(height * 0.56) if show_photo else int(height * 0.30)
 
     for text, size in lines:
 
         if not text:
             continue
 
-        actual_size = max(
-            18,
-            int(size * width / 1280)
-        )
-
-        font = get_font(actual_size)
-
         y = draw_center(
             draw,
             text,
             y,
-            font,
-            text_color,
+            get_font(max(18, int(size * width / 1280))),
+            theme["text"],
             width,
             width - margin * 4
         )
@@ -425,213 +296,349 @@ def create_slide(
         "With Love & Blessings",
         int(height * 0.90),
         get_font(max(18, int(width * 0.022))),
-        accent,
+        theme["accent"],
         width,
         width - margin * 4
     )
 
-    image.save(
-        path,
-        format="PNG"
-    )
+    image.save(path, "PNG")
 
 
-# --------------------------------------------------
-# FFMPEG DIAGNOSTIC
-# --------------------------------------------------
+def get_events(events):
 
-def test_ffmpeg(ffmpeg):
+    if isinstance(events, list):
+        return events[:6]
 
-    logging.info(
-        "Starting FFmpeg diagnostic test"
-    )
+    if not isinstance(events, dict):
+        return []
 
-    version = subprocess.run(
-        [ffmpeg, "-version"],
-        capture_output=True,
-        text=True,
-        timeout=30
-    )
+    names = events.get("event_name[]", [])
+    dates = events.get("event_date[]", [])
+    times = events.get("event_time[]", [])
+    venues = events.get("event_venue[]", [])
 
-    logging.info(
-        "FFMPEG VERSION:\n%s",
-        version.stdout[:2000]
-    )
+    if not isinstance(names, list):
+        names = [names]
 
-    encoder = subprocess.run(
+    if not isinstance(dates, list):
+        dates = [dates]
+
+    if not isinstance(times, list):
+        times = [times]
+
+    if not isinstance(venues, list):
+        venues = [venues]
+
+    result = []
+
+    for index, name in enumerate(names[:6]):
+
+        result.append({
+            "name": str(name),
+            "date": str(dates[index]) if index < len(dates) else "",
+            "time": str(times[index]) if index < len(times) else "",
+            "venue": str(venues[index]) if index < len(venues) else ""
+        })
+
+    return result
+
+
+def build_slides(data):
+
+    couple = data.get("couple", {})
+    wedding = data.get("wedding", {})
+    story = data.get("story", {})
+    events = data.get("events", {})
+
+    groom = (
+        get_value(couple, "groom_first_name")
+        + " "
+        + get_value(couple, "groom_last_name")
+    ).strip()
+
+    bride = (
+        get_value(couple, "bride_first_name")
+        + " "
+        + get_value(couple, "bride_last_name")
+    ).strip()
+
+    slides = [
         [
-            ffmpeg,
-            "-hide_banner",
-            "-encoders"
+            ("You Are Invited", 48),
+            (groom or "Groom", 65),
+            ("&", 45),
+            (bride or "Bride", 65)
         ],
-        capture_output=True,
-        text=True,
-        timeout=30
-    )
-
-    encoder_output = (
-        encoder.stdout + "\n" + encoder.stderr
-    )
-
-    logging.info(
-        "FFMPEG ENCODER TEST CODE: %s",
-        encoder.returncode
-    )
-
-    logging.info(
-        "FFMPEG LIBX264 AVAILABLE: %s",
-        "libx264" in encoder_output
-    )
-
-    logging.info(
-        "FFMPEG MPEG4 AVAILABLE: %s",
-        "mpeg4" in encoder_output
-    )
-
-    if encoder.returncode != 0:
-
-        logging.error(
-            "FFMPEG ENCODER TEST ERROR:\n%s",
-            encoder.stderr[-5000:]
-        )
-
-    return encoder_output
-
-
-# --------------------------------------------------
-# FFMPEG VIDEO RENDERING
-# --------------------------------------------------
-
-def run_ffmpeg(command):
-
-    logging.info(
-        "Starting invitation video rendering"
-    )
-
-    ffmpeg = command[0]
-
-    encoder_output = test_ffmpeg(ffmpeg)
-
-    encoders = encoder_output
-
-    # FIRST TRY: LIBX264
-
-    attempts = []
-
-    if "libx264" in encoders:
-
-        attempts.append(
-            ("libx264", command)
-        )
-
-    # SECOND TRY: MPEG4
-
-    if "mpeg4" in encoders:
-
-        fallback = command.copy()
-
-        for index, value in enumerate(fallback):
-
-            if value == "libx264":
-                fallback[index] = "mpeg4"
-
-        fallback = [
-            value for index, value in enumerate(fallback)
-            if value != "-preset" and
-            not (
-                index > 0 and
-                fallback[index - 1] == "-preset"
-            )
+        [
+            ("Together With Their Families", 42),
+            ("Request The Pleasure", 38),
+            ("Of Your Company", 38)
+        ],
+        [
+            ("Wedding Celebration", 48),
+            (get_value(wedding, "wedding_date"), 42),
+            (get_value(wedding, "wedding_time"), 35),
+            (get_value(wedding, "wedding_venue"), 38),
+            (get_value(wedding, "wedding_address"), 25)
         ]
+    ]
 
-        attempts.append(
-            ("mpeg4", fallback)
+    for event in get_events(events):
+
+        slides.append([
+            (event["name"], 48),
+            (event["date"], 38),
+            (event["time"], 32),
+            (event["venue"], 32)
+        ])
+
+    story_text = get_value(story, "story_text")
+
+    if story_text:
+        slides.append([
+            ("Our Story", 48),
+            (story_text[:250], 30)
+        ])
+
+    slides.append([
+        ("We Look Forward", 45),
+        ("To Celebrating With You", 42),
+        ((groom + " & " + bride).strip(" &"), 50)
+    ])
+
+    return slides
+
+
+def load_music_samples(duration):
+
+    if not MUSIC_FILE.is_file():
+        logging.warning("WEDDING MUSIC FILE NOT FOUND")
+        return None
+
+    try:
+
+        container = av.open(str(MUSIC_FILE))
+
+        audio_stream = next(
+            (stream for stream in container.streams
+             if stream.type == "audio"),
+            None
         )
 
-    if not attempts:
+        if audio_stream is None:
+            container.close()
+            return None
 
-        raise RuntimeError(
-            "No supported video encoder found in FFmpeg"
+        resampler = av.AudioResampler(
+            format="fltp",
+            layout="stereo",
+            rate=44100
         )
 
-    last_error = None
+        chunks = []
 
-    for encoder_name, current_command in attempts:
+        for frame in container.decode(audio_stream):
 
-        logging.info(
-            "Trying video encoder: %s",
-            encoder_name
-        )
+            for converted in resampler.resample(frame):
+
+                array = converted.to_ndarray()
+
+                if array.ndim == 1:
+                    array = np.vstack([array, array])
+
+                chunks.append(array.astype(np.float32))
+
+        for converted in resampler.resample(None):
+
+            array = converted.to_ndarray()
+
+            if array.ndim == 1:
+                array = np.vstack([array, array])
+
+            chunks.append(array.astype(np.float32))
+
+        container.close()
+
+        if not chunks:
+            return None
+
+        samples = np.concatenate(chunks, axis=1)
+
+        required = int(duration * 44100)
+
+        if samples.shape[1] == 0:
+            return None
+
+        repeats = (required // samples.shape[1]) + 1
+
+        samples = np.tile(samples, (1, repeats))
+
+        return samples[:, :required]
+
+    except Exception:
+
+        logging.exception("MUSIC DECODING FAILED")
+        return None
+
+
+def add_video_frames(container, stream, slides, width, height,
+                     theme, photo_path):
+
+    frame_number = 0
+
+    for index, lines in enumerate(slides):
+
+        with tempfile.NamedTemporaryFile(
+            suffix=".png",
+            delete=False
+        ) as temporary:
+
+            slide_path = temporary.name
 
         try:
 
-            result = subprocess.run(
-                current_command,
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=600
+            create_slide(
+                lines,
+                slide_path,
+                width,
+                height,
+                theme,
+                photo_path,
+                show_photo=(index == 0 and bool(photo_path))
             )
 
-            logging.info(
-                "VIDEO CREATED USING: %s",
-                encoder_name
-            )
+            with Image.open(slide_path) as image:
+                array = np.asarray(
+                    image.convert("RGB")
+                ).copy()
 
-            return result
+            for _ in range(SLIDE_SECONDS * FPS):
 
-        except subprocess.CalledProcessError as error:
+                frame = av.VideoFrame.from_ndarray(
+                    array,
+                    format="rgb24"
+                )
 
-            last_error = error
+                frame.pts = frame_number
+                frame.time_base = Fraction(1, FPS)
 
-            logging.error(
-                "ENCODER FAILED: %s",
-                encoder_name
-            )
+                for packet in stream.encode(frame):
+                    container.mux(packet)
 
-            logging.error(
-                "FFMPEG RETURN CODE: %s",
-                error.returncode
-            )
+                frame_number += 1
 
-            logging.error(
-                "FFMPEG STDOUT:\n%s",
-                error.stdout or "EMPTY"
-            )
+        finally:
 
-            logging.error(
-                "FFMPEG STDERR:\n%s",
-                error.stderr or "EMPTY"
-            )
+            if os.path.exists(slide_path):
+                os.remove(slide_path)
 
-            logging.error(
-                "Trying next encoder if available"
-            )
+    for packet in stream.encode():
+        container.mux(packet)
 
-        except subprocess.TimeoutExpired:
 
-            logging.exception(
-                "FFMPEG TIMEOUT"
-            )
+def add_audio(container, audio_stream, samples):
 
-            raise RuntimeError(
-                "Video generation timed out"
-            )
+    if samples is None:
+        return
 
-    if last_error:
+    chunk_size = 1024
+    sample_position = 0
 
-        raise RuntimeError(
-            "All available FFmpeg encoders failed"
-        ) from last_error
+    while sample_position < samples.shape[1]:
 
-    raise RuntimeError(
-        "Video generation failed"
+        chunk = samples[
+            :,
+            sample_position:sample_position + chunk_size
+        ]
+
+        if chunk.shape[1] == 0:
+            break
+
+        frame = av.AudioFrame.from_ndarray(
+            np.ascontiguousarray(chunk),
+            format="fltp",
+            layout="stereo"
+        )
+
+        frame.sample_rate = 44100
+        frame.pts = sample_position
+        frame.time_base = Fraction(1, 44100)
+
+        for packet in audio_stream.encode(frame):
+            container.mux(packet)
+
+        sample_position += chunk.shape[1]
+
+    for packet in audio_stream.encode():
+        container.mux(packet)
+
+
+def render_mp4(output_path, slides, width, height,
+               theme, photo_path, music_enabled):
+
+    duration = len(slides) * SLIDE_SECONDS
+
+    music = None
+
+    if music_enabled:
+        music = load_music_samples(duration)
+
+    logging.info(
+        "PYAV VIDEO RENDER STARTED"
     )
 
+    with av.open(
+        output_path,
+        mode="w",
+        format="mp4"
+    ) as container:
 
-# --------------------------------------------------
-# MAIN VIDEO GENERATOR
-# --------------------------------------------------
+        video = container.add_stream(
+            "mpeg4",
+            rate=FPS
+        )
+
+        video.width = width
+        video.height = height
+        video.pix_fmt = "yuv420p"
+        video.bit_rate = 2500000
+
+        audio = None
+
+        if music is not None:
+
+            audio = container.add_stream(
+                "aac",
+                rate=44100
+            )
+
+            audio.layout = "stereo"
+            audio.bit_rate = 128000
+
+        add_video_frames(
+            container,
+            video,
+            slides,
+            width,
+            height,
+            theme,
+            photo_path
+        )
+
+        if audio is not None:
+            add_audio(container, audio, music)
+
+    if not os.path.exists(output_path):
+        raise RuntimeError("MP4 FILE WAS NOT CREATED")
+
+    if os.path.getsize(output_path) < 10000:
+        raise RuntimeError("GENERATED MP4 FILE IS TOO SMALL")
+
+    logging.info(
+        "PYAV VIDEO RENDER SUCCESSFUL: %s",
+        os.path.getsize(output_path)
+    )
+
 
 def generate_invitation_video(invitation):
 
@@ -642,20 +649,10 @@ def generate_invitation_video(invitation):
     if not isinstance(data, dict):
         data = {}
 
-    couple = data.get("couple", {})
-
-    wedding = data.get("wedding", {})
-
-    story = data.get("story", {})
-
-    events = data.get("events", {})
-
     design = data.get("design", {})
 
     if not isinstance(design, dict):
         design = {}
-
-    # VIDEO ORIENTATION
 
     orientation = get_value(
         design,
@@ -664,16 +661,9 @@ def generate_invitation_video(invitation):
     ).lower()
 
     if orientation == "vertical":
-
-        width = 720
-        height = 1280
-
+        width, height = 720, 1280
     else:
-
-        width = 1280
-        height = 720
-
-    # DESIGN THEME
+        width, height = 1280, 720
 
     theme_name = get_value(
         design,
@@ -685,8 +675,6 @@ def generate_invitation_video(invitation):
         theme_name,
         THEMES["royal_gold"]
     ).copy()
-
-    # CUSTOM COLORS
 
     theme["background"] = get_color(
         design.get("background_color"),
@@ -703,350 +691,48 @@ def generate_invitation_video(invitation):
         theme["accent"]
     )
 
-    # MUSIC
-
     music_enabled = (
         design.get("music_enabled") is True
     )
-
-    # PHOTO
 
     photo_url = design.get(
         "couple_photo_url",
         ""
     )
 
-    # COUPLE DETAILS
-
-    groom = (
-        get_value(couple, "groom_first_name")
-        + " "
-        + get_value(couple, "groom_last_name")
-    ).strip()
-
-    bride = (
-        get_value(couple, "bride_first_name")
-        + " "
-        + get_value(couple, "bride_last_name")
-    ).strip()
-
-    wedding_date = get_value(
-        wedding,
-        "wedding_date"
-    )
-
-    wedding_time = get_value(
-        wedding,
-        "wedding_time"
-    )
-
-    venue = get_value(
-        wedding,
-        "wedding_venue"
-    )
-
-    address = get_value(
-        wedding,
-        "wedding_address"
-    )
-
-    # VIDEO SLIDES
-
-    slides = [
-
-        [
-            ("You Are Invited", 48),
-            (groom or "Groom", 65),
-            ("&", 45),
-            (bride or "Bride", 65)
-        ],
-
-        [
-            ("Together With Their Families", 42),
-            ("Request The Pleasure", 38),
-            ("Of Your Company", 38)
-        ],
-
-        [
-            ("Wedding Celebration", 48),
-            (wedding_date, 42),
-            (wedding_time, 35),
-            (venue, 38),
-            (address, 25)
-        ]
-
-    ]
-
-    # EVENTS
-
-    event_names = events.get(
-        "event_name[]",
-        []
-    )
-
-    event_dates = events.get(
-        "event_date[]",
-        []
-    )
-
-    event_times = events.get(
-        "event_time[]",
-        []
-    )
-
-    event_venues = events.get(
-        "event_venue[]",
-        []
-    )
-
-    if not isinstance(event_names, list):
-        event_names = [event_names]
-
-    if not isinstance(event_dates, list):
-        event_dates = [event_dates]
-
-    if not isinstance(event_times, list):
-        event_times = [event_times]
-
-    if not isinstance(event_venues, list):
-        event_venues = [event_venues]
-
-    for index, name in enumerate(event_names[:6]):
-
-        date = (
-            event_dates[index]
-            if index < len(event_dates)
-            else ""
-        )
-
-        time = (
-            event_times[index]
-            if index < len(event_times)
-            else ""
-        )
-
-        place = (
-            event_venues[index]
-            if index < len(event_venues)
-            else ""
-        )
-
-        slides.append(
-            [
-                (str(name), 48),
-                (str(date), 38),
-                (str(time), 32),
-                (str(place), 32)
-            ]
-        )
-
-    # STORY
-
-    story_text = get_value(
-        story,
-        "story_text"
-    )
-
-    if story_text:
-
-        slides.append(
-            [
-                ("Our Story", 48),
-                (story_text[:250], 30)
-            ]
-        )
-
-    # FINAL SLIDE
-
-    slides.append(
-        [
-            ("We Look Forward", 45),
-            ("To Celebrating With You", 42),
-            (
-                (groom + " & " + bride).strip(" &"),
-                50
-            )
-        ]
-    )
+    slides = build_slides(data)
 
     try:
 
         with tempfile.TemporaryDirectory() as temp_dir:
-
-            # DOWNLOAD COUPLE PHOTO
 
             photo_path = os.path.join(
                 temp_dir,
                 "couple_photo.jpg"
             )
 
-            has_photo = download_couple_photo(
+            has_photo = download_photo(
                 photo_url,
                 photo_path
             )
 
-            # CREATE SLIDE IMAGES
-
-            for index, lines in enumerate(slides):
-
-                slide_path = os.path.join(
-                    temp_dir,
-                    f"slide_{index:03d}.png"
-                )
-
-                create_slide(
-                    lines,
-                    slide_path,
-                    width,
-                    height,
-                    theme,
-                    photo_path if has_photo else None,
-                    show_photo=(
-                        index == 0 and has_photo
-                    )
-                )
+            if not has_photo:
+                photo_path = None
 
             output_path = os.path.join(
                 temp_dir,
                 "invitation.mp4"
             )
 
-            # FFMPEG
-
-            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-
-            duration = len(slides) * 4
-
-            command = [
-
-                ffmpeg,
-                "-y",
-
-                "-hide_banner",
-
-                "-loglevel", "warning",
-
-                "-framerate", "1/4",
-
-                "-start_number", "0",
-
-                "-i",
-                os.path.join(
-                    temp_dir,
-                    "slide_%03d.png"
-                )
-
-            ]
-
-            # MUSIC FILE CHECK
-
-            has_music = (
+            render_mp4(
+                output_path,
+                slides,
+                width,
+                height,
+                theme,
+                photo_path,
                 music_enabled
-                and MUSIC_FILE.is_file()
-                and MUSIC_FILE.stat().st_size > 1000
             )
-
-            if has_music:
-
-                logging.info(
-                    "WEDDING MUSIC ENABLED"
-                )
-
-                command.extend(
-                    [
-                        "-stream_loop", "-1",
-                        "-i", str(MUSIC_FILE)
-                    ]
-                )
-
-            else:
-
-                logging.info(
-                    "WEDDING MUSIC DISABLED OR FILE MISSING"
-                )
-
-            # VIDEO STREAM
-
-            command.extend(
-                [
-                    "-map", "0:v:0"
-                ]
-            )
-
-            if has_music:
-
-                command.extend(
-                    [
-                        "-map", "1:a:0"
-                    ]
-                )
-
-            command.extend(
-                [
-                    "-vf",
-                    f"scale={width}:{height},format=yuv420p",
-
-                    "-c:v", "libx264",
-
-                    "-preset", "veryfast",
-
-                    "-pix_fmt", "yuv420p",
-
-                    "-r", "25"
-                ]
-            )
-
-            if has_music:
-
-                command.extend(
-                    [
-                        "-c:a", "aac",
-                        "-b:a", "192k",
-                        "-af",
-                        "volume=0.22,afade=t=in:st=0:d=2"
-                    ]
-                )
-
-            command.extend(
-                [
-                    "-t", str(duration),
-
-                    "-movflags", "+faststart",
-
-                    "-f", "mp4",
-
-                    output_path
-                ]
-            )
-
-            # RENDER VIDEO
-
-            run_ffmpeg(command)
-
-            # CHECK OUTPUT
-
-            if not os.path.exists(output_path):
-
-                raise RuntimeError(
-                    "MP4 file was not created"
-                )
-
-            file_size = os.path.getsize(
-                output_path
-            )
-
-            if file_size < 10000:
-
-                raise RuntimeError(
-                    "Generated MP4 file is too small"
-                )
-
-            logging.info(
-                "INVITATION VIDEO SIZE: %s",
-                file_size
-            )
-
-            # CLOUDINARY UPLOAD
 
             result = cloudinary.uploader.upload(
                 output_path,
@@ -1057,14 +743,11 @@ def generate_invitation_video(invitation):
                 timeout=180
             )
 
-            video_url = result.get(
-                "secure_url"
-            )
+            video_url = result.get("secure_url")
 
             if not video_url:
-
                 raise RuntimeError(
-                    "Cloudinary video URL missing"
+                    "CLOUDINARY VIDEO URL MISSING"
                 )
 
             logging.info(
