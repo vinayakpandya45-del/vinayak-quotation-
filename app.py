@@ -2373,3 +2373,262 @@ def invoice_delete(invoice_id):
     flash("Invoice deleted successfully.")
 
     return redirect(url_for("invoices"))
+
+# =====================================================
+# INVOICE VIEW
+# =====================================================
+
+@app.route("/invoices/<invoice_id>")
+@login_required
+def invoice_view(invoice_id):
+
+    db = load()
+
+    repair_invoice_tokens(db)
+
+    invoice = find_invoice(db, invoice_id)
+
+    if not invoice:
+        abort(404)
+
+    return render_template(
+        "invoice.html",
+        db=db,
+        invoice=invoice,
+        public=False
+    )
+
+
+# =====================================================
+# PUBLIC INVOICE
+# =====================================================
+
+@app.route("/i/<token>")
+def public_invoice(token):
+
+    db = load()
+
+    repair_invoice_tokens(db)
+
+    invoice = find_shared_invoice(db, token)
+
+    if not invoice:
+        abort(404)
+
+    return render_template(
+        "invoice.html",
+        db=db,
+        invoice=invoice,
+        public=True
+    )
+
+
+# =====================================================
+# PUBLIC INVOICE PDF
+# =====================================================
+
+@app.route("/i/<token>/pdf")
+def public_invoice_pdf(token):
+
+    db = load()
+
+    repair_invoice_tokens(db)
+
+    invoice = find_shared_invoice(db, token)
+
+    if not invoice:
+        abort(404)
+
+    try:
+
+        from weasyprint import HTML
+
+        html = render_template(
+            "invoice.html",
+            db=db,
+            invoice=invoice,
+            public=True,
+            pdf_mode=True
+        )
+
+        pdf = HTML(
+            string=html,
+            base_url=request.url_root
+        ).write_pdf()
+
+        response = make_response(pdf)
+
+        response.headers["Content-Type"] = "application/pdf"
+
+        response.headers["Content-Disposition"] = (
+            f'attachment; filename="{invoice.get("number", "invoice")}.pdf"'
+        )
+
+        return response
+
+    except Exception as e:
+
+        app.logger.exception("Invoice PDF generation failed")
+
+        return f"PDF generation failed: {str(e)}", 500
+
+
+# =====================================================
+# UPDATE INVOICE PAYMENT
+# =====================================================
+
+@app.route(
+    "/invoices/<invoice_id>/payment",
+    methods=["POST"]
+)
+@login_required
+def invoice_payment(invoice_id):
+
+    db = load()
+
+    invoice = find_invoice(db, invoice_id)
+
+    if not invoice:
+        abort(404)
+
+    total = max(
+        0,
+        number(invoice.get("total"))
+    )
+
+    paid = max(
+        0,
+        number(request.form.get("paid"))
+    )
+
+    paid = min(paid, total)
+
+    balance = max(
+        0,
+        total - paid
+    )
+
+    invoice["paid"] = round(paid, 2)
+
+    invoice["balance"] = round(balance, 2)
+
+    invoice["status"] = (
+        "Paid" if balance <= 0 else "Unpaid"
+    )
+
+    save(db)
+
+    flash("Payment updated successfully.")
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice_id
+        )
+    )
+
+
+# =====================================================
+# BUSINESS SETTINGS
+# =====================================================
+
+@app.route("/settings", methods=["GET", "POST"])
+@login_required
+def settings():
+
+    db = load()
+
+    if request.method == "POST":
+
+        db["settings"] = {
+
+            "business_name": request.form.get(
+                "business_name",
+                ""
+            ).strip(),
+
+            "owner_name": request.form.get(
+                "owner_name",
+                ""
+            ).strip(),
+
+            "mobile": request.form.get(
+                "mobile",
+                ""
+            ).strip(),
+
+            "email": request.form.get(
+                "email",
+                ""
+            ).strip(),
+
+            "address": request.form.get(
+                "address",
+                ""
+            ).strip(),
+
+            "gst_number": request.form.get(
+                "gst_number",
+                ""
+            ).strip(),
+
+            "logo": request.form.get(
+                "logo",
+                ""
+            ).strip(),
+
+            "terms": request.form.get(
+                "terms",
+                ""
+            ).strip()
+
+        }
+
+        save(db)
+
+        flash("Settings saved successfully.")
+
+        return redirect(url_for("settings"))
+
+    return render_template(
+        "settings.html",
+        db=db,
+        settings=db.get("settings", {})
+    )
+
+
+# =====================================================
+# GALLERY BLUEPRINT
+# =====================================================
+
+setup_gallery(
+    app,
+    login_required,
+    load,
+    save
+)
+
+
+# =====================================================
+# INVITATION BLUEPRINT
+# =====================================================
+
+setup_invitations(
+    app,
+    login_required,
+    load,
+    save
+)
+
+
+# =====================================================
+# APPLICATION START
+# =====================================================
+
+if __name__ == "__main__":
+
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False
+    )
