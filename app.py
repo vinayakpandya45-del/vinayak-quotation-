@@ -32,12 +32,10 @@ from invitation_routes import setup_invitations
 # =====================================================
 
 ROOT = Path(__file__).parent
-
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 
 DB = DATA / "store.json"
-
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 app = Flask(__name__)
@@ -51,7 +49,7 @@ app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
 
 
 # =====================================================
-# DATABASE CONNECTION
+# DATABASE
 # =====================================================
 
 def get_connection():
@@ -96,9 +94,7 @@ def ensure_database():
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
-
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS app_data (
                     id INTEGER PRIMARY KEY,
@@ -115,11 +111,9 @@ def ensure_database():
 def load():
 
     ensure_database()
-
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
 
             cur.execute(
@@ -129,30 +123,17 @@ def load():
             row = cur.fetchone()
 
             if row:
-
                 data = row[0]
 
             else:
-
                 data = default_db()
 
-                # Import old JSON data only when PostgreSQL
-                # does not already contain the application row.
-
+                # Import old JSON only if PostgreSQL row is absent.
                 if DB.exists():
-
                     try:
-
-                        with open(
-                            DB,
-                            "r",
-                            encoding="utf-8"
-                        ) as file:
-
+                        with open(DB, "r", encoding="utf-8") as file:
                             data = json.load(file)
-
                     except Exception:
-
                         data = default_db()
 
                 defaults = default_db()
@@ -195,17 +176,13 @@ def save(data):
         data["settings"].setdefault(key, value)
 
     ensure_database()
-
     conn = get_connection()
 
     try:
-
         with conn.cursor() as cur:
-
             cur.execute("""
                 INSERT INTO app_data (id, data)
                 VALUES (1, %s)
-
                 ON CONFLICT (id)
                 DO UPDATE SET data = EXCLUDED.data
             """, (Json(data),))
@@ -217,13 +194,12 @@ def save(data):
 
 
 # =====================================================
-# NUMBER AND CALCULATION HELPERS
+# CALCULATION HELPERS
 # =====================================================
 
 def number(value, default=0):
 
     try:
-
         result = float(value or default)
 
         if result != result:
@@ -238,9 +214,7 @@ def number(value, default=0):
 def quantity(value, default=1):
 
     try:
-
         result = int(float(value))
-
         return max(1, min(result, 10000))
 
     except (ValueError, TypeError):
@@ -250,9 +224,7 @@ def quantity(value, default=1):
 def safe_days(value, default=1):
 
     try:
-
         result = int(float(value))
-
         return max(1, min(result, 365))
 
     except (ValueError, TypeError):
@@ -265,12 +237,7 @@ def item_amount(item):
     rate = number(item.get("rate", 0))
     days = safe_days(item.get("days", 1))
 
-    pricing_type = item.get(
-        "pricing_type",
-        "fixed"
-    )
-
-    if pricing_type == "per_day":
+    if item.get("pricing_type", "fixed") == "per_day":
         return round(qty * rate * days, 2)
 
     return round(qty * rate, 2)
@@ -289,7 +256,6 @@ def generate_quote_number(db):
     }
 
     while True:
-
         new_number = (
             "VP-"
             + datetime.now().strftime("%Y%m%d%H%M%S")
@@ -308,7 +274,6 @@ def repair_quote_numbers(db):
     for quote in db.get("quotes", []):
 
         if not str(quote.get("number") or "").strip():
-
             quote["number"] = generate_quote_number(db)
             changed = True
 
@@ -325,12 +290,7 @@ def repair_quote_numbers(db):
             )
 
             if quote:
-
-                booking["quote_number"] = quote.get(
-                    "number",
-                    ""
-                )
-
+                booking["quote_number"] = quote.get("number", "")
                 changed = True
 
     if changed:
@@ -340,7 +300,7 @@ def repair_quote_numbers(db):
 
 
 # =====================================================
-# INVOICE NUMBER AND SHARE TOKEN
+# INVOICE NUMBER AND TOKEN
 # =====================================================
 
 def generate_invoice_number(db):
@@ -352,7 +312,6 @@ def generate_invoice_number(db):
     }
 
     while True:
-
         new_number = (
             "VP-INV-"
             + datetime.now().strftime("%Y%m%d%H%M%S")
@@ -373,7 +332,6 @@ def generate_invoice_token(db):
     }
 
     while True:
-
         token = uuid.uuid4().hex + uuid.uuid4().hex[:12]
 
         if token not in existing_tokens:
@@ -387,7 +345,6 @@ def repair_invoice_tokens(db):
     for invoice in db.get("invoices", []):
 
         if not invoice.get("share_token"):
-
             invoice["share_token"] = generate_invoice_token(db)
             changed = True
 
@@ -465,19 +422,13 @@ def render_quote(db, quote, public):
         db=db,
         q=quote,
         public=public,
-        packages=quote.get(
-            "package_catalog",
-            db.get("packages", [])
-        ),
-        addons=quote.get(
-            "addon_catalog",
-            db.get("addons", [])
-        )
+        packages=quote.get("package_catalog", db.get("packages", [])),
+        addons=quote.get("addon_catalog", db.get("addons", []))
     )
 
 
 # =====================================================
-# EVENT SCHEDULE HELPER
+# EVENT SCHEDULE
 # =====================================================
 
 def get_event_schedule(form):
@@ -508,14 +459,11 @@ def get_event_schedule(form):
         display_date = event_date
 
         if event_date:
-
             try:
-
                 display_date = datetime.strptime(
                     event_date,
                     "%Y-%m-%d"
                 ).strftime("%a, %d %b %Y").replace(" 0", " ")
-
             except ValueError:
                 pass
 
@@ -530,7 +478,7 @@ def get_event_schedule(form):
 
 
 # =====================================================
-# PHOTO UPLOAD HELPER
+# PHOTO UPLOAD
 # =====================================================
 
 def get_uploaded_photo():
@@ -560,13 +508,9 @@ def get_uploaded_photo():
     if len(photo_bytes) > 5 * 1024 * 1024:
         return None, "Photo size must be under 5 MB."
 
-    encoded = base64.b64encode(
-        photo_bytes
-    ).decode("utf-8")
+    encoded = base64.b64encode(photo_bytes).decode("utf-8")
 
-    photo_data = (
-        f"data:{photo.mimetype};base64,{encoded}"
-    )
+    photo_data = f"data:{photo.mimetype};base64,{encoded}"
 
     return photo_data, None
 
@@ -588,7 +532,6 @@ def create_booking(db, quote):
     if existing:
 
         existing.update({
-
             "quote_number": quote.get("number", ""),
             "client": quote.get("client", ""),
             "mobile": quote.get("mobile", ""),
@@ -600,43 +543,26 @@ def create_booking(db, quote):
             "package": quote.get("selected_package", ""),
             "addons": quote.get("selected_addons", []),
             "total": quote.get("total", 0)
-
         })
 
         return existing
 
     booking = {
-
         "id": uuid.uuid4().hex,
-
         "quote_id": quote.get("id", ""),
-
         "quote_number": quote.get("number", ""),
-
         "client": quote.get("client", ""),
-
         "mobile": quote.get("mobile", ""),
-
         "email": quote.get("email", ""),
-
         "event": quote.get("event", ""),
-
         "venue": quote.get("venue", ""),
-
         "dates": quote.get("dates", ""),
-
         "event_schedule": quote.get("event_schedule", []),
-
         "package": quote.get("selected_package", ""),
-
         "addons": quote.get("selected_addons", []),
-
         "total": quote.get("total", 0),
-
         "status": "Confirmed",
-
         "created": datetime.now().isoformat()
-
     }
 
     db.setdefault("bookings", []).append(booking)
@@ -666,10 +592,8 @@ def create_invoice_from_quote(db, quote):
         return existing
 
     total = max(0, number(quote.get("total")))
-
     advance = max(0, number(quote.get("advance")))
     advance = min(advance, total)
-
     balance = max(0, total - advance)
 
     invoice_items = []
@@ -677,7 +601,6 @@ def create_invoice_from_quote(db, quote):
     for old_item in quote.get("items", []):
 
         item = dict(old_item)
-
         item.setdefault("days", 1)
         item.setdefault("pricing_type", "fixed")
 
@@ -695,51 +618,28 @@ def create_invoice_from_quote(db, quote):
         invoice_items.append(item)
 
     invoice = {
-
         "id": uuid.uuid4().hex,
-
         "number": generate_invoice_number(db),
-
         "share_token": generate_invoice_token(db),
-
         "quote_id": quote.get("id", ""),
-
         "quote_number": quote.get("number", ""),
-
         "client": quote.get("client", ""),
-
         "mobile": quote.get("mobile", ""),
-
         "email": quote.get("email", ""),
-
         "event": quote.get("event", ""),
-
         "venue": quote.get("venue", ""),
-
         "dates": quote.get("dates", ""),
-
         "items": invoice_items,
-
         "subtotal": number(quote.get("subtotal")),
-
         "discount": number(quote.get("discount")),
-
         "gst_rate": number(quote.get("gst_rate")),
-
         "gst": number(quote.get("gst")),
-
         "total": total,
-
         "advance": advance,
-
         "paid": advance,
-
         "balance": balance,
-
         "status": "Paid" if balance <= 0 else "Unpaid",
-
         "created": datetime.now().isoformat()
-
     }
 
     db.setdefault("invoices", []).append(invoice)
@@ -748,7 +648,7 @@ def create_invoice_from_quote(db, quote):
 
 
 # =====================================================
-# HOME
+# HOME AND LOGIN
 # =====================================================
 
 @app.route("/")
@@ -760,24 +660,13 @@ def home():
     return redirect(url_for("login"))
 
 
-# =====================================================
-# LOGIN
-# =====================================================
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
     if request.method == "POST":
 
-        username = os.environ.get(
-            "ADMIN_USER",
-            "admin"
-        )
-
-        password = os.environ.get(
-            "ADMIN_PASSWORD",
-            "vinayak123"
-        )
+        username = os.environ.get("ADMIN_USER", "admin")
+        password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
 
         if (
             request.form.get("username", "") == username
@@ -849,12 +738,7 @@ def build_quote_items(form, db):
 
     items = []
 
-    # PACKAGE
-
-    package_id = form.get(
-        "selected_package",
-        ""
-    ).strip()
+    package_id = form.get("selected_package", "").strip()
 
     selected_package = next(
         (
@@ -871,22 +755,12 @@ def build_quote_items(form, db):
         selected_package_name = selected_package.get("name", "")
 
         items.append({
-
             "name": selected_package_name,
-
             "qty": 1,
-
-            "rate": max(
-                0,
-                number(selected_package.get("price"))
-            )
-
+            "rate": max(0, number(selected_package.get("price")))
         })
 
-    # ADD-ONS
-
     selected_addon_ids = form.getlist("selected_addons")
-
     selected_addons = []
 
     for addon_id in selected_addon_ids:
@@ -906,26 +780,15 @@ def build_quote_items(form, db):
             form.get(f"addon_qty_{addon_id}", 1)
         )
 
-        addon_rate = max(
-            0,
-            number(addon.get("price"))
-        )
+        addon_rate = max(0, number(addon.get("price")))
 
         items.append({
-
             "name": addon.get("name", "Add-on"),
-
             "qty": addon_qty,
-
             "rate": addon_rate
-
         })
 
-        selected_addons.append(
-            addon.get("name", "Add-on")
-        )
-
-    # CUSTOM ITEMS
+        selected_addons.append(addon.get("name", "Add-on"))
 
     names = form.getlist("item_name[]")
     quantities = form.getlist("item_qty[]")
@@ -941,9 +804,7 @@ def build_quote_items(form, db):
         qty = max(
             0,
             number(
-                quantities[index]
-                if index < len(quantities)
-                else 1,
+                quantities[index] if index < len(quantities) else 1,
                 1
             )
         )
@@ -951,27 +812,17 @@ def build_quote_items(form, db):
         rate = max(
             0,
             number(
-                rates[index]
-                if index < len(rates)
-                else 0
+                rates[index] if index < len(rates) else 0
             )
         )
 
         items.append({
-
             "name": name,
-
             "qty": qty,
-
             "rate": rate
-
         })
 
-    return (
-        items,
-        selected_package_name,
-        selected_addons
-    )
+    return items, selected_package_name, selected_addons
 
 
 # =====================================================
@@ -981,53 +832,27 @@ def build_quote_items(form, db):
 def calculate_quote(form, items):
 
     subtotal = sum(
-        number(x.get("qty", 1))
-        * number(x.get("rate", 0))
+        number(x.get("qty", 1)) * number(x.get("rate", 0))
         for x in items
     )
 
-    discount = max(
-        0,
-        number(form.get("discount"))
-    )
+    discount = max(0, number(form.get("discount")))
+    gst_rate = max(0, number(form.get("gst_rate")))
+    advance = max(0, number(form.get("advance")))
 
-    gst_rate = max(
-        0,
-        number(form.get("gst_rate"))
-    )
-
-    advance = max(
-        0,
-        number(form.get("advance"))
-    )
-
-    taxable = max(
-        0,
-        subtotal - discount
-    )
-
+    taxable = max(0, subtotal - discount)
     gst = taxable * gst_rate / 100
-
     total = taxable + gst
-
     balance = total - advance
 
     return {
-
         "subtotal": round(subtotal, 2),
-
         "discount": round(discount, 2),
-
         "gst_rate": round(gst_rate, 2),
-
         "gst": round(gst, 2),
-
         "total": round(total, 2),
-
         "advance": round(advance, 2),
-
         "balance": round(balance, 2)
-
     }
 
 
@@ -1040,7 +865,6 @@ def calculate_quote(form, items):
 def quote_new():
 
     db = load()
-
     repair_quote_numbers(db)
 
     if request.method == "GET":
@@ -1055,10 +879,7 @@ def quote_new():
             quote={}
         )
 
-    submitted_number = request.form.get(
-        "number",
-        ""
-    ).strip()
+    submitted_number = request.form.get("number", "").strip()
 
     existing_numbers = {
         str(q.get("number", "")).strip()
@@ -1066,10 +887,7 @@ def quote_new():
         if q.get("number")
     }
 
-    if (
-        not submitted_number
-        or submitted_number in existing_numbers
-    ):
+    if not submitted_number or submitted_number in existing_numbers:
         quotation_number = generate_quote_number(db)
     else:
         quotation_number = submitted_number
@@ -1077,9 +895,7 @@ def quote_new():
     photo_data, photo_error = get_uploaded_photo()
 
     if photo_error:
-
         flash(photo_error)
-
         return redirect(url_for("quote_new"))
 
     items, selected_package, selected_addons = build_quote_items(
@@ -1087,87 +903,53 @@ def quote_new():
         db
     )
 
-    totals = calculate_quote(
-        request.form,
-        items
-    )
-
+    totals = calculate_quote(request.form, items)
     quote_id = uuid.uuid4().hex
 
     quote = {
-
         "id": quote_id,
-
         "token": uuid.uuid4().hex[:12],
-
         "number": quotation_number,
-
         "client": request.form.get("client", "").strip(),
-
         "mobile": request.form.get("mobile", "").strip(),
-
         "email": request.form.get("email", "").strip(),
-
         "event": request.form.get("event", "").strip(),
-
         "venue": request.form.get("venue", "").strip(),
-
         "dates": request.form.get("dates", "").strip(),
-
         "event_schedule": get_event_schedule(request.form),
-
         "valid": request.form.get("valid", "").strip(),
-
         "notes": request.form.get("notes", "").strip(),
-
         "design": request.form.get("design", "ivory"),
-
         "photo_data": photo_data or "",
-
         "items": items,
-
         "selected_package": selected_package,
-
         "selected_addons": selected_addons,
-
         "package_catalog": [
             dict(p) for p in db.get("packages", [])
         ],
-
         "addon_catalog": [
             dict(a) for a in db.get("addons", [])
         ],
-
         **totals,
-
         "status": "Draft",
-
         "created": datetime.now().isoformat()
-
     }
 
     db.setdefault("quotes", []).append(quote)
-
     save(db)
 
-    return redirect(
-        url_for("quote_view", quote_id=quote_id)
-    )
+    return redirect(url_for("quote_view", quote_id=quote_id))
 
 
 # =====================================================
 # EDIT QUOTATION
 # =====================================================
 
-@app.route(
-    "/quotes/<quote_id>/edit",
-    methods=["GET", "POST"]
-)
+@app.route("/quotes/<quote_id>/edit", methods=["GET", "POST"])
 @login_required
 def quote_edit(quote_id):
 
     db = load()
-
     quote = find_quote_by_id(db, quote_id)
 
     if not quote:
@@ -1185,10 +967,7 @@ def quote_edit(quote_id):
             next_quote_number=quote.get("number", "")
         )
 
-    submitted_number = request.form.get(
-        "number",
-        ""
-    ).strip()
+    submitted_number = request.form.get("number", "").strip()
 
     if not submitted_number:
         submitted_number = quote.get("number", "")
@@ -1200,22 +979,14 @@ def quote_edit(quote_id):
     )
 
     if duplicate:
-
         flash("This quotation number already exists.")
-
-        return redirect(
-            url_for("quote_edit", quote_id=quote_id)
-        )
+        return redirect(url_for("quote_edit", quote_id=quote_id))
 
     photo_data, photo_error = get_uploaded_photo()
 
     if photo_error:
-
         flash(photo_error)
-
-        return redirect(
-            url_for("quote_edit", quote_id=quote_id)
-        )
+        return redirect(url_for("quote_edit", quote_id=quote_id))
 
     if not photo_data:
         photo_data = quote.get("photo_data", "")
@@ -1225,111 +996,66 @@ def quote_edit(quote_id):
         db
     )
 
-    totals = calculate_quote(
-        request.form,
-        items
-    )
-
-    # Preserve existing ID, token, created date and status.
+    totals = calculate_quote(request.form, items)
 
     quote.update({
-
         "number": submitted_number,
-
         "client": request.form.get("client", "").strip(),
-
         "mobile": request.form.get("mobile", "").strip(),
-
         "email": request.form.get("email", "").strip(),
-
         "event": request.form.get("event", "").strip(),
-
         "venue": request.form.get("venue", "").strip(),
-
         "dates": request.form.get("dates", "").strip(),
-
         "event_schedule": get_event_schedule(request.form),
-
         "valid": request.form.get("valid", "").strip(),
-
         "notes": request.form.get("notes", "").strip(),
-
         "design": request.form.get("design", "ivory"),
-
         "photo_data": photo_data,
-
         "items": items,
-
         "selected_package": selected_package,
-
         "selected_addons": selected_addons,
-
         "package_catalog": [
             dict(p) for p in db.get("packages", [])
         ],
-
         "addon_catalog": [
             dict(a) for a in db.get("addons", [])
         ],
-
         **totals
-
     })
-
-    # Update linked booking details without changing booking status.
 
     for booking in db.get("bookings", []):
 
         if booking.get("quote_id") == quote_id:
 
             booking.update({
-
                 "quote_number": quote.get("number", ""),
-
                 "client": quote.get("client", ""),
-
                 "mobile": quote.get("mobile", ""),
-
                 "email": quote.get("email", ""),
-
                 "event": quote.get("event", ""),
-
                 "venue": quote.get("venue", ""),
-
                 "dates": quote.get("dates", ""),
-
                 "event_schedule": quote.get("event_schedule", []),
-
                 "package": selected_package,
-
                 "addons": selected_addons,
-
                 "total": quote.get("total", 0)
-
             })
 
     save(db)
-
     flash("Quotation updated successfully.")
 
-    return redirect(
-        url_for("quote_view", quote_id=quote_id)
-    )
+    return redirect(url_for("quote_view", quote_id=quote_id))
 
 
 # =====================================================
 # DELETE QUOTATION
 # =====================================================
 
-@app.route(
-    "/quotes/<quote_id>/delete",
-    methods=["POST"]
-)
+@app.route("/quotes/<quote_id>/delete", methods=["POST"])
 @login_required
 def quote_delete(quote_id):
 
     db = load()
-
     quote = find_quote_by_id(db, quote_id)
 
     if not quote:
@@ -1340,10 +1066,7 @@ def quote_delete(quote_id):
         if q.get("id") != quote_id
     ]
 
-    # Linked bookings and invoices are preserved.
-
     save(db)
-
     flash("Quotation deleted successfully.")
 
     return redirect(url_for("dashboard"))
@@ -1358,7 +1081,6 @@ def quote_delete(quote_id):
 def quote_view(quote_id):
 
     db = load()
-
     quote = find_quote_by_id(db, quote_id)
 
     if not quote:
@@ -1377,7 +1099,6 @@ def quote_view(quote_id):
 def public_quote(token):
 
     db = load()
-
     quote = find_quote(db, token)
 
     if not quote:
@@ -1386,9 +1107,7 @@ def public_quote(token):
     repair_quote_numbers(db)
 
     if quote.get("status") == "Draft":
-
         quote["status"] = "Sent"
-
         save(db)
 
     return render_quote(db, quote, True)
@@ -1402,7 +1121,6 @@ def public_quote(token):
 def client_choose(token):
 
     db = load()
-
     quote = find_quote(db, token)
 
     if not quote:
@@ -1411,15 +1129,10 @@ def client_choose(token):
     repair_quote_numbers(db)
 
     if quote.get("status") in ["Accepted", "Rejected"]:
-
         flash("This proposal is already closed.")
-
-        return redirect(
-            url_for("public_quote", token=token)
-        )
+        return redirect(url_for("public_quote", token=token))
 
     package_id = request.form.get("package_id", "")
-
     addon_ids = request.form.getlist("addon_ids")
 
     package_catalog = quote.get(
@@ -1448,19 +1161,14 @@ def client_choose(token):
             abort(400)
 
     selected_addons = []
-
     items = []
 
     if selected_package:
 
         items.append({
-
             "name": selected_package.get("name", "Package"),
-
             "qty": 1,
-
             "rate": number(selected_package.get("price"))
-
         })
 
     for addon_id in addon_ids:
@@ -1480,28 +1188,18 @@ def client_choose(token):
             request.form.get(f"addon_qty_{addon_id}", 1)
         )
 
-        addon_rate = max(
-            0,
-            number(addon.get("price"))
-        )
+        addon_rate = max(0, number(addon.get("price")))
 
         items.append({
-
             "name": addon.get("name", "Add-on"),
-
             "qty": addon_qty,
-
             "rate": addon_rate
-
         })
 
-        selected_addons.append(
-            addon.get("name", "Add-on")
-        )
+        selected_addons.append(addon.get("name", "Add-on"))
 
     subtotal = sum(
-        number(x.get("qty", 1))
-        * number(x.get("rate", 0))
+        number(x.get("qty", 1)) * number(x.get("rate", 0))
         for x in items
     )
 
@@ -1514,15 +1212,11 @@ def client_choose(token):
     total = taxable + gst
 
     quote["items"] = items
-
     quote["selected_package"] = (
         selected_package.get("name", "")
-        if selected_package
-        else ""
+        if selected_package else ""
     )
-
     quote["selected_addons"] = selected_addons
-
     quote["subtotal"] = round(subtotal, 2)
     quote["gst"] = round(gst, 2)
     quote["total"] = round(total, 2)
@@ -1532,9 +1226,7 @@ def client_choose(token):
 
     flash("Your package and add-on quantities have been saved.")
 
-    return redirect(
-        url_for("public_quote", token=token)
-    )
+    return redirect(url_for("public_quote", token=token))
 
 
 # =====================================================
@@ -1545,7 +1237,6 @@ def client_choose(token):
 def client_quote_response(token):
 
     db = load()
-
     quote = find_quote(db, token)
 
     if not quote:
@@ -1567,24 +1258,18 @@ def client_quote_response(token):
 
         save(db)
 
-    return redirect(
-        url_for("public_quote", token=token)
-    )
+    return redirect(url_for("public_quote", token=token))
 
 
 # =====================================================
 # ADMIN QUOTATION STATUS
 # =====================================================
 
-@app.route(
-    "/quotes/<quote_id>/status",
-    methods=["POST"]
-)
+@app.route("/quotes/<quote_id>/status", methods=["POST"])
 @login_required
 def quote_status(quote_id):
 
     db = load()
-
     quote = find_quote_by_id(db, quote_id)
 
     if not quote:
@@ -1610,12 +1295,9 @@ def quote_status(quote_id):
             create_booking(db, quote)
 
         save(db)
-
         flash("Quotation status updated.")
 
-    return redirect(
-        url_for("quote_view", quote_id=quote_id)
-    )
+    return redirect(url_for("quote_view", quote_id=quote_id))
 
 
 # =====================================================
@@ -1661,28 +1343,19 @@ def booking_edit(booking_id):
     if request.method == "POST":
 
         booking.update({
-
             "client": request.form.get("client", "").strip(),
-
             "mobile": request.form.get("mobile", "").strip(),
-
             "email": request.form.get("email", "").strip(),
-
             "event": request.form.get("event", "").strip(),
-
             "venue": request.form.get("venue", "").strip(),
-
             "dates": request.form.get("dates", "").strip(),
-
             "status": request.form.get(
                 "status",
                 booking.get("status", "Confirmed")
             )
-
         })
 
         save(db)
-
         flash("Booking updated successfully.")
 
         return redirect(url_for("bookings"))
@@ -1694,6 +1367,7 @@ def booking_edit(booking_id):
     )
 
 
+# Original endpoint name
 @app.route("/bookings/<booking_id>/status", methods=["POST"])
 @login_required
 def booking_status(booking_id):
@@ -1721,14 +1395,23 @@ def booking_status(booking_id):
     status = request.form.get("status")
 
     if status in allowed:
-
         booking["status"] = status
-
         save(db)
-
         flash("Booking status updated.")
 
     return redirect(url_for("bookings"))
+
+
+# Backward-compatible endpoint for older templates
+@app.route(
+    "/bookings/<booking_id>/status",
+    methods=["POST"],
+    endpoint="booking_update_status"
+)
+@login_required
+def booking_update_status(booking_id):
+
+    return booking_status(booking_id)
 
 
 # =====================================================
@@ -1746,38 +1429,22 @@ def packages():
         name = request.form.get("name", "").strip()
 
         if not name:
-
             flash("Package name is required.")
-
             return redirect(url_for("packages"))
 
         package = {
-
             "id": uuid.uuid4().hex,
-
             "name": name,
-
-            "price": max(
-                0,
-                number(request.form.get("price"))
-            ),
-
+            "price": max(0, number(request.form.get("price"))),
             "details": request.form.get(
                 "details",
                 request.form.get("description", "")
             ).strip(),
-
-            "features": request.form.get(
-                "features",
-                ""
-            ).strip(),
-
+            "features": request.form.get("features", "").strip(),
             "created": datetime.now().isoformat()
-
         }
 
         db.setdefault("packages", []).append(package)
-
         save(db)
 
         flash("Package added successfully.")
@@ -1803,7 +1470,6 @@ def package_delete(package_id):
     ]
 
     save(db)
-
     flash("Package deleted.")
 
     return redirect(url_for("packages"))
@@ -1824,33 +1490,18 @@ def addons():
         name = request.form.get("name", "").strip()
 
         if not name:
-
             flash("Add-on name is required.")
-
             return redirect(url_for("addons"))
 
         addon = {
-
             "id": uuid.uuid4().hex,
-
             "name": name,
-
-            "price": max(
-                0,
-                number(request.form.get("price"))
-            ),
-
-            "details": request.form.get(
-                "details",
-                ""
-            ).strip(),
-
+            "price": max(0, number(request.form.get("price"))),
+            "details": request.form.get("details", "").strip(),
             "created": datetime.now().isoformat()
-
         }
 
         db.setdefault("addons", []).append(addon)
-
         save(db)
 
         flash("Add-on added successfully.")
@@ -1876,7 +1527,6 @@ def addon_delete(addon_id):
     ]
 
     save(db)
-
     flash("Add-on deleted.")
 
     return redirect(url_for("addons"))
@@ -1889,8 +1539,6 @@ def addon_delete(addon_id):
 def build_invoice_items(form, db):
 
     items = []
-
-    # PACKAGE PRICE IS FIXED - NOT MULTIPLIED BY DAYS
 
     package_id = form.get("package_id", "").strip()
 
@@ -1906,34 +1554,22 @@ def build_invoice_items(form, db):
         None
     )
 
+    # Package price remains fixed.
     if package:
 
+        package_price = max(0, number(package.get("price")))
+
         items.append({
-
             "name": package.get("name", "Package"),
-
             "package_id": package.get("id"),
-
             "qty": 1,
-
-            "rate": max(
-                0,
-                number(package.get("price"))
-            ),
-
+            "rate": package_price,
             "days": package_days,
-
             "pricing_type": "fixed",
-
-            "amount": round(
-                number(package.get("price")),
-                2
-            )
-
+            "amount": round(package_price, 2)
         })
 
-    # ALL ADD-ONS ARE CALCULATED PER DAY
-
+    # Every add-on is calculated per day.
     addon_ids = form.getlist("addon_ids")
 
     for addon_id in addon_ids:
@@ -1957,32 +1593,18 @@ def build_invoice_items(form, db):
             form.get(f"addon_days_{addon_id}", 1)
         )
 
-        rate = max(
-            0,
-            number(addon.get("price"))
-        )
-
+        rate = max(0, number(addon.get("price")))
         amount = qty * rate * days
 
         items.append({
-
             "name": addon.get("name", "Add-on"),
-
             "addon_id": addon.get("id"),
-
             "qty": qty,
-
             "rate": rate,
-
             "days": days,
-
             "pricing_type": "per_day",
-
             "amount": round(amount, 2)
-
         })
-
-    # CUSTOM ITEMS
 
     names = form.getlist("item_name[]")
     quantities = form.getlist("item_qty[]")
@@ -1998,24 +1620,16 @@ def build_invoice_items(form, db):
             continue
 
         qty = quantity(
-            quantities[index]
-            if index < len(quantities)
-            else 1
+            quantities[index] if index < len(quantities) else 1
         )
 
         rate = max(
             0,
-            number(
-                rates[index]
-                if index < len(rates)
-                else 0
-            )
+            number(rates[index] if index < len(rates) else 0)
         )
 
         days = safe_days(
-            days_list[index]
-            if index < len(days_list)
-            else 1
+            days_list[index] if index < len(days_list) else 1
         )
 
         pricing_type = (
@@ -2033,26 +1647,19 @@ def build_invoice_items(form, db):
             amount *= days
 
         items.append({
-
             "name": name,
-
             "qty": qty,
-
             "rate": rate,
-
             "days": days,
-
             "pricing_type": pricing_type,
-
             "amount": round(amount, 2)
-
         })
 
     return items
 
 
 # =====================================================
-# INVOICE TOTAL CALCULATION
+# INVOICE TOTALS
 # =====================================================
 
 def calculate_invoice_totals(form, items):
@@ -2062,60 +1669,32 @@ def calculate_invoice_totals(form, items):
         for item in items
     )
 
-    discount = max(
-        0,
-        number(form.get("discount"))
-    )
+    discount = max(0, number(form.get("discount")))
+    gst_rate = max(0, number(form.get("gst_rate")))
 
-    gst_rate = max(
-        0,
-        number(form.get("gst_rate"))
-    )
-
-    taxable = max(
-        0,
-        subtotal - discount
-    )
-
+    taxable = max(0, subtotal - discount)
     gst = taxable * gst_rate / 100
-
     total = taxable + gst
 
-    paid = max(
-        0,
-        number(form.get("paid"))
-    )
-
+    paid = max(0, number(form.get("paid")))
     paid = min(paid, total)
 
-    balance = max(
-        0,
-        total - paid
-    )
+    balance = max(0, total - paid)
 
     return {
-
         "subtotal": round(subtotal, 2),
-
         "discount": round(discount, 2),
-
         "gst_rate": round(gst_rate, 2),
-
         "gst": round(gst, 2),
-
         "total": round(total, 2),
-
         "paid": round(paid, 2),
-
         "balance": round(balance, 2),
-
         "status": "Paid" if balance <= 0 else "Unpaid"
-
     }
 
 
 # =====================================================
-# INVOICES LIST
+# INVOICES LIST - FIXED STATISTICS
 # =====================================================
 
 @app.route("/invoices")
@@ -2132,10 +1711,57 @@ def invoices():
         reverse=True
     )
 
+    total_invoices = len(invoice_list)
+
+    total_revenue = 0
+    total_paid = 0
+    total_pending = 0
+
+    for invoice in invoice_list:
+
+        invoice_total = max(
+            0,
+            number(invoice.get("total", 0))
+        )
+
+        invoice_paid = max(
+            0,
+            number(
+                invoice.get(
+                    "paid",
+                    invoice.get("advance", 0)
+                )
+            )
+        )
+
+        invoice_paid = min(invoice_paid, invoice_total)
+
+        invoice_balance = invoice.get("balance")
+
+        if invoice_balance is None:
+            invoice_balance = max(
+                0,
+                invoice_total - invoice_paid
+            )
+        else:
+            invoice_balance = max(
+                0,
+                number(invoice_balance)
+            )
+
+        total_revenue += invoice_total
+        total_paid += invoice_paid
+        total_pending += invoice_balance
+
     return render_template(
         "invoices.html",
         db=db,
-        invoices=invoice_list
+        invoices=invoice_list,
+        total_invoices=total_invoices,
+        total_revenue=round(total_revenue, 2),
+        total_paid=round(total_paid, 2),
+        total_pending=round(total_pending, 2),
+        total_balance=round(total_pending, 2)
     )
 
 
@@ -2143,15 +1769,11 @@ def invoices():
 # CREATE INVOICE FROM QUOTATION
 # =====================================================
 
-@app.route(
-    "/quotes/<quote_id>/invoice",
-    methods=["GET", "POST"]
-)
+@app.route("/quotes/<quote_id>/invoice", methods=["GET", "POST"])
 @login_required
 def invoice_from_quote(quote_id):
 
     db = load()
-
     quote = find_quote_by_id(db, quote_id)
 
     if not quote:
@@ -2168,25 +1790,17 @@ def invoice_from_quote(quote_id):
     )
 
     if existing:
-
         flash("Invoice already exists for this quotation.")
 
         return redirect(
-            url_for(
-                "invoice_view",
-                invoice_id=existing.get("id")
-            )
+            url_for("invoice_view", invoice_id=existing.get("id"))
         )
 
     invoice = create_invoice_from_quote(db, quote)
-
     save(db)
 
     return redirect(
-        url_for(
-            "invoice_view",
-            invoice_id=invoice.get("id")
-        )
+        url_for("invoice_view", invoice_id=invoice.get("id"))
     )
 
 
@@ -2199,7 +1813,6 @@ def invoice_from_quote(quote_id):
 def invoice_new():
 
     db = load()
-
     repair_invoice_tokens(db)
 
     if request.method == "GET":
@@ -2214,57 +1827,31 @@ def invoice_new():
             edit_mode=False
         )
 
-    items = build_invoice_items(
-        request.form,
-        db
-    )
-
-    totals = calculate_invoice_totals(
-        request.form,
-        items
-    )
+    items = build_invoice_items(request.form, db)
+    totals = calculate_invoice_totals(request.form, items)
 
     invoice = {
-
         "id": uuid.uuid4().hex,
-
         "number": generate_invoice_number(db),
-
         "share_token": generate_invoice_token(db),
-
         "quote_id": "",
-
         "quote_number": "",
-
         "client": request.form.get("client", "").strip(),
-
         "mobile": request.form.get("mobile", "").strip(),
-
         "email": request.form.get("email", "").strip(),
-
         "event": request.form.get("event", "").strip(),
-
         "venue": request.form.get("venue", "").strip(),
-
         "dates": request.form.get("dates", "").strip(),
-
         "items": items,
-
         **totals,
-
         "created": datetime.now().isoformat()
-
     }
 
     db.setdefault("invoices", []).append(invoice)
-
     save(db)
 
     return redirect(
-        url_for(
-            "invoice_view",
-            invoice_id=invoice["id"]
-        )
+        url_for("invoice_view", invoice_id=invoice["id"])
     )
 
 
@@ -2272,15 +1859,11 @@ def invoice_new():
 # EDIT INVOICE
 # =====================================================
 
-@app.route(
-    "/invoices/<invoice_id>/edit",
-    methods=["GET", "POST"]
-)
+@app.route("/invoices/<invoice_id>/edit", methods=["GET", "POST"])
 @login_required
 def invoice_edit(invoice_id):
 
     db = load()
-
     invoice = find_invoice(db, invoice_id)
 
     if not invoice:
@@ -2300,48 +1883,25 @@ def invoice_edit(invoice_id):
             edit_mode=True
         )
 
-    items = build_invoice_items(
-        request.form,
-        db
-    )
-
-    totals = calculate_invoice_totals(
-        request.form,
-        items
-    )
-
-    # Keep original invoice ID, number, share token,
-    # quotation link and creation date unchanged.
+    items = build_invoice_items(request.form, db)
+    totals = calculate_invoice_totals(request.form, items)
 
     invoice.update({
-
         "client": request.form.get("client", "").strip(),
-
         "mobile": request.form.get("mobile", "").strip(),
-
         "email": request.form.get("email", "").strip(),
-
         "event": request.form.get("event", "").strip(),
-
         "venue": request.form.get("venue", "").strip(),
-
         "dates": request.form.get("dates", "").strip(),
-
         "items": items,
-
         **totals
-
     })
 
     save(db)
-
     flash("Invoice updated successfully.")
 
     return redirect(
-        url_for(
-            "invoice_view",
-            invoice_id=invoice_id
-        )
+        url_for("invoice_view", invoice_id=invoice_id)
     )
 
 
@@ -2349,15 +1909,11 @@ def invoice_edit(invoice_id):
 # DELETE INVOICE
 # =====================================================
 
-@app.route(
-    "/invoices/<invoice_id>/delete",
-    methods=["POST"]
-)
+@app.route("/invoices/<invoice_id>/delete", methods=["POST"])
 @login_required
 def invoice_delete(invoice_id):
 
     db = load()
-
     invoice = find_invoice(db, invoice_id)
 
     if not invoice:
@@ -2368,10 +1924,7 @@ def invoice_delete(invoice_id):
         if inv.get("id") != invoice_id
     ]
 
-    # Quotation and booking are not deleted.
-
     save(db)
-
     flash("Invoice deleted successfully.")
 
     return redirect(url_for("invoices"))
@@ -2386,7 +1939,6 @@ def invoice_delete(invoice_id):
 def invoice_view(invoice_id):
 
     db = load()
-
     repair_invoice_tokens(db)
 
     invoice = find_invoice(db, invoice_id)
@@ -2410,7 +1962,6 @@ def invoice_view(invoice_id):
 def public_invoice(token):
 
     db = load()
-
     repair_invoice_tokens(db)
 
     invoice = find_shared_invoice(db, token)
@@ -2434,7 +1985,6 @@ def public_invoice(token):
 def public_invoice_pdf(token):
 
     db = load()
-
     repair_invoice_tokens(db)
 
     invoice = find_shared_invoice(db, token)
@@ -2480,54 +2030,31 @@ def public_invoice_pdf(token):
 # UPDATE INVOICE PAYMENT
 # =====================================================
 
-@app.route(
-    "/invoices/<invoice_id>/payment",
-    methods=["POST"]
-)
+@app.route("/invoices/<invoice_id>/payment", methods=["POST"])
 @login_required
 def invoice_payment(invoice_id):
 
     db = load()
-
     invoice = find_invoice(db, invoice_id)
 
     if not invoice:
         abort(404)
 
-    total = max(
-        0,
-        number(invoice.get("total"))
-    )
-
-    paid = max(
-        0,
-        number(request.form.get("paid"))
-    )
-
+    total = max(0, number(invoice.get("total")))
+    paid = max(0, number(request.form.get("paid")))
     paid = min(paid, total)
 
-    balance = max(
-        0,
-        total - paid
-    )
+    balance = max(0, total - paid)
 
     invoice["paid"] = round(paid, 2)
-
     invoice["balance"] = round(balance, 2)
-
-    invoice["status"] = (
-        "Paid" if balance <= 0 else "Unpaid"
-    )
+    invoice["status"] = "Paid" if balance <= 0 else "Unpaid"
 
     save(db)
-
     flash("Payment updated successfully.")
 
     return redirect(
-        url_for(
-            "invoice_view",
-            invoice_id=invoice_id
-        )
+        url_for("invoice_view", invoice_id=invoice_id)
     )
 
 
@@ -2544,51 +2071,17 @@ def settings():
     if request.method == "POST":
 
         db["settings"] = {
-
-            "business_name": request.form.get(
-                "business_name",
-                ""
-            ).strip(),
-
-            "owner_name": request.form.get(
-                "owner_name",
-                ""
-            ).strip(),
-
-            "mobile": request.form.get(
-                "mobile",
-                ""
-            ).strip(),
-
-            "email": request.form.get(
-                "email",
-                ""
-            ).strip(),
-
-            "address": request.form.get(
-                "address",
-                ""
-            ).strip(),
-
-            "gst_number": request.form.get(
-                "gst_number",
-                ""
-            ).strip(),
-
-            "logo": request.form.get(
-                "logo",
-                ""
-            ).strip(),
-
-            "terms": request.form.get(
-                "terms",
-                ""
-            ).strip()
-
+            "business_name": request.form.get("business_name", "").strip(),
+            "owner_name": request.form.get("owner_name", "").strip(),
+            "mobile": request.form.get("mobile", "").strip(),
+            "email": request.form.get("email", "").strip(),
+            "address": request.form.get("address", "").strip(),
+            "gst_number": request.form.get("gst_number", "").strip(),
+            "logo": request.form.get("logo", "").strip(),
+            "terms": request.form.get("terms", "").strip()
         }
 
         save(db)
-
         flash("Settings saved successfully.")
 
         return redirect(url_for("settings"))
