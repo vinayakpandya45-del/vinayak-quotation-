@@ -79,6 +79,7 @@ def ensure_database():
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -101,6 +102,7 @@ def load():
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute(
@@ -120,10 +122,12 @@ def load():
                 if DB.exists():
 
                     try:
+
                         with open(DB, "r", encoding="utf-8") as f:
                             data = json.load(f)
 
                     except Exception:
+
                         data = default_db()
 
                 defaults = default_db()
@@ -170,6 +174,7 @@ def save(data):
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -234,7 +239,9 @@ def repair_quote_numbers(db):
             )
 
             if quote:
+
                 booking["quote_number"] = quote.get("number", "")
+
                 changed = True
 
     if changed:
@@ -261,9 +268,11 @@ def login_required(fn):
 def number(value, default=0):
 
     try:
+
         return float(value or default)
 
     except (ValueError, TypeError):
+
         return float(default)
 
 
@@ -365,6 +374,7 @@ def login():
     if request.method == "POST":
 
         username = os.environ.get("ADMIN_USER", "admin")
+
         password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
 
         if (
@@ -462,7 +472,7 @@ def quote_new():
 
         quotation_number = submitted_number
 
-    # PHOTO UPLOAD
+    # ---------------- PHOTO UPLOAD ----------------
 
     photo_data = ""
 
@@ -507,7 +517,7 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
-    # EVENT SCHEDULE
+    # ---------------- EVENT SCHEDULE ----------------
 
     event_dates = request.form.getlist("event_date[]")
 
@@ -564,7 +574,7 @@ def quote_new():
 
         })
 
-    # QUOTATION ITEMS
+    # ---------------- MANUAL QUOTATION ITEMS ----------------
 
     names = request.form.getlist("item_name[]")
 
@@ -590,6 +600,10 @@ def quote_new():
             rates[index] if index < len(rates) else 0
         )
 
+        qty = max(0, qty)
+
+        rate = max(0, rate)
+
         items.append({
 
             "name": name,
@@ -600,15 +614,85 @@ def quote_new():
 
         })
 
+    # ---------------- ADD-ON QUANTITY ----------------
+
+    selected_addon_ids = request.form.getlist(
+        "selected_addons"
+    )
+
+    selected_addons = []
+
+    addon_catalog = [
+        dict(a) for a in db.get("addons", [])
+    ]
+
+    for addon_id in selected_addon_ids:
+
+        addon = next(
+            (
+                a for a in addon_catalog
+                if str(a.get("id")) == str(addon_id)
+            ),
+            None
+        )
+
+        if not addon:
+            continue
+
+        quantity_field = "addon_qty_" + str(addon_id)
+
+        addon_quantity = request.form.get(
+            quantity_field, "1"
+        )
+
+        try:
+
+            addon_quantity = int(
+                float(addon_quantity)
+            )
+
+        except (ValueError, TypeError):
+
+            addon_quantity = 1
+
+        addon_quantity = max(1, addon_quantity)
+
+        addon_rate = max(
+            0,
+            number(addon.get("price", 0))
+        )
+
+        items.append({
+
+            "name": addon.get("name", "Add-on"),
+
+            "qty": addon_quantity,
+
+            "rate": addon_rate
+
+        })
+
+        selected_addons.append(
+            addon.get("name", "Add-on")
+        )
+
+    # ---------------- TOTAL CALCULATION ----------------
+
     subtotal = sum(
         x["qty"] * x["rate"] for x in items
     )
 
-    discount = number(request.form.get("discount"))
+    discount = number(
+        request.form.get("discount")
+    )
 
-    gst_rate = number(request.form.get("gst_rate"))
+    gst_rate = number(
+        request.form.get("gst_rate")
+    )
 
-    advance = number(request.form.get("advance"))
+    advance = number(
+        request.form.get("advance")
+    )
 
     taxable = max(0, subtotal - discount)
 
@@ -617,6 +701,8 @@ def quote_new():
     total = taxable + gst
 
     balance = total - advance
+
+    # ---------------- CREATE QUOTATION ----------------
 
     quote_id = uuid.uuid4().hex
 
@@ -656,15 +742,13 @@ def quote_new():
 
         "selected_package": "",
 
-        "selected_addons": [],
+        "selected_addons": selected_addons,
 
         "package_catalog": [
             dict(p) for p in db.get("packages", [])
         ],
 
-        "addon_catalog": [
-            dict(a) for a in db.get("addons", [])
-        ],
+        "addon_catalog": addon_catalog,
 
         "subtotal": round(subtotal, 2),
 
