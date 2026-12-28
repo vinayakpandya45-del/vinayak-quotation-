@@ -67,6 +67,15 @@
     background: #98713e !important;
 }
 
+.invoice-btn {
+    background: #167c83 !important;
+    color: white !important;
+}
+
+.invoice-btn:hover {
+    background: #105d63 !important;
+}
+
 .table-wrap {
     overflow-x: auto;
 }
@@ -76,85 +85,112 @@
         min-width: 650px;
     }
 }
-</style><h1 class="dashboard-title">Business Dashboard</h1><div class="dashboard-grid"><div class="dashboard-card">
-    <div class="muted">Total Quotations</div>
-    <div class="stat">{{ quotes|length }}</div>
-</div>
+</style>
 
-<div class="dashboard-card">
-    <div class="muted">Packages</div>
-    <div class="stat">{{ db.packages|length }}</div>
-</div>
+<h1 class="dashboard-title">Business Dashboard</h1>
 
-<div class="dashboard-card">
-    <div class="muted">Add-ons</div>
-    <div class="stat">{{ db.addons|length }}</div>
-</div>
+<div class="dashboard-grid">
 
-<div class="dashboard-card">
-    <div class="muted">Total Bookings</div>
-    <div class="stat">{{ bookings|length }}</div>
-</div>
+    <div class="dashboard-card">
+        <div class="muted">Total Quotations</div>
+        <div class="stat">{{ quotes|length }}</div>
+    </div>
 
-</div><div class="dashboard-actions"><a class="btn" href="/quotes/new">
-    ＋ Create New Quotation
-</a>
+    <div class="dashboard-card">
+        <div class="muted">Packages</div>
+        <div class="stat">{{ db.packages|length }}</div>
+    </div>
 
-<a class="btn dark" href="/packages">
-    Manage Packages & Add-ons
-</a>
+    <div class="dashboard-card">
+        <div class="muted">Add-ons</div>
+        <div class="stat">{{ db.addons|length }}</div>
+    </div>
 
-<a class="btn booking-btn" href="/bookings">
-    ✓ View Bookings ({{ bookings|length }})
-</a>
+    <div class="dashboard-card">
+        <div class="muted">Total Bookings</div>
+        <div class="stat">{{ bookings|length }}</div>
+    </div>
 
-<a class="btn gallery-btn" href="/galleries">
-    📸 Live Gallery / Events
-</a>
-
-<a class="btn invitation-btn" href="/invitations">
-    💌 Wedding Invitations
-</a>
-
-</div><div class="card"><h2>Recent Quotations</h2>
-
-{% if quotes %}
-
-<div class="table-wrap">
-
-    <table>
-        <tr>
-            <th>Quote</th>
-            <th>Client</th>
-            <th>Event</th>
-            <th>Total</th>
-            <th>Status</th>
-            <th></th>
-        </tr>
-
-        {% for q in quotes %}
-        <tr>
-            <td>{{ q.number }}</td>
-            <td>{{ q.client }}</td>
-            <td>{{ q.event }}</td>
-            <td>₹{{ '%.2f'|format(q.total) }}</td>
-            <td>{{ q.status }}</td>
-            <td>
-                <a href="/quotes/{{ q.id }}">Open</a>
-            </td>
-        </tr>
-        {% endfor %}
-
-    </table>
+    <div class="dashboard-card">
+        <div class="muted">Total Invoices</div>
+        <div class="stat">{{ db.invoices|length }}</div>
+    </div>
 
 </div>
 
-{% else %}
+<div class="dashboard-actions">
 
-<p class="muted">
-    No quotations yet. Create your first quote.
-</p>
+    <a class="btn" href="/quotes/new">
+        ＋ Create New Quotation
+    </a>
 
-{% endif %}
+    <a class="btn dark" href="/packages">
+        Manage Packages & Add-ons
+    </a>
 
-</div>{% endblock %}
+    <a class="btn booking-btn" href="/bookings">
+        ✓ View Bookings ({{ bookings|length }})
+    </a>
+
+    <a class="btn gallery-btn" href="/galleries">
+        📸 Live Gallery / Events
+    </a>
+
+    <a class="btn invitation-btn" href="/invitations">
+        💌 Wedding Invitations
+    </a>
+
+    <a class="btn invoice-btn" href="{{ url_for('invoices') }}">
+        🧾 Invoice Management
+    </a>
+
+</div>
+
+<div class="card">
+
+    <h2>Recent Quotations</h2>
+
+    {% if quotes %}
+
+    <div class="table-wrap">
+
+        <table>
+            <tr>
+                <th>Quote</th>
+                <th>Client</th>
+                <th>Event</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+
+            {% for q in quotes %}
+
+            <tr>
+                <td>{{ q.number }}</td>
+                <td>{{ q.client }}</td>
+                <td>{{ q.event }}</td>
+                <td>₹{{ '%.2f'|format(q.total) }}</td>
+                <td>{{ q.status }}</td>
+                <td>
+                    <a href="/quotes/{{ q.id }}">Open</a>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <p class="muted">
+        No quotations yet. Create your first quote.
+    </p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
