@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,78 +29,73 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
     flex-wrap: wrap;
-    margin-bottom: 25px;
-}
-
-.brand {
-    font-size: 13px;
-    letter-spacing: 3px;
-    color: #9a7846;
-    font-weight: bold;
+    gap: 15px;
+    margin-bottom: 28px;
 }
 
 .header h1 {
-    margin: 8px 0 0;
-    font-size: 28px;
+    margin: 0;
+    color: #72552d;
 }
 
-.new-btn {
-    display: inline-block;
-    background: #927044;
+.header p {
+    color: #88775e;
+    margin-bottom: 0;
+}
+
+.create-btn {
+    background: #795b2e;
     color: white;
     text-decoration: none;
-    padding: 13px 20px;
-    border-radius: 7px;
+    padding: 12px 20px;
+    border-radius: 8px;
     font-weight: bold;
-}
-
-.new-btn:hover {
-    background: #72532f;
+    display: inline-block;
 }
 
 .stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-    margin-bottom: 25px;
+    gap: 16px;
+    margin-bottom: 28px;
 }
 
 .stat-card {
     background: white;
-    padding: 22px;
+    border: 1px solid #e8ddcb;
     border-radius: 12px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
-    border: 1px solid #eee7dc;
+    padding: 20px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.03);
 }
 
 .stat-card p {
-    margin: 0 0 12px;
-    color: #82786b;
+    margin: 0 0 10px;
+    color: #88775e;
     font-size: 13px;
 }
 
 .stat-card h2 {
     margin: 0;
-    font-size: 23px;
-    color: #4c3927;
+    font-size: 24px;
+    color: #72552d;
+    overflow-wrap: anywhere;
 }
 
-.section {
+.table-card {
     background: white;
+    border: 1px solid #e8ddcb;
     border-radius: 12px;
-    padding: 22px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.04);
-    border: 1px solid #eee7dc;
+    padding: 20px;
+    overflow: hidden;
 }
 
-.section-title {
-    font-size: 20px;
-    margin: 0 0 20px;
+.table-card h2 {
+    color: #72552d;
+    margin-top: 0;
 }
 
-.table-wrapper {
+.table-wrap {
     width: 100%;
     overflow-x: auto;
 }
@@ -111,23 +107,34 @@ table {
 }
 
 th {
-    background: #f7f3ed;
-    color: #76644f;
-    font-size: 12px;
     text-align: left;
     padding: 14px 12px;
+    background: #f5f0e7;
+    color: #72552d;
+    font-size: 12px;
     white-space: nowrap;
 }
 
 td {
-    padding: 15px 12px;
-    border-bottom: 1px solid #eee9e1;
+    padding: 14px 12px;
+    border-bottom: 1px solid #eee7dc;
     font-size: 13px;
     vertical-align: middle;
 }
 
-td strong {
-    color: #493725;
+.invoice-number {
+    font-weight: bold;
+    color: #72552d;
+}
+
+.client-name {
+    font-weight: bold;
+    color: #302820;
+}
+
+.amount {
+    font-weight: bold;
+    white-space: nowrap;
 }
 
 .status {
@@ -136,99 +143,85 @@ td strong {
     border-radius: 20px;
     font-size: 11px;
     font-weight: bold;
+    background: #f3ead9;
+    color: #795b2e;
 }
 
-.paid {
-    background: #e4f5e9;
-    color: #287b43;
+.status.paid {
+    background: #e5f2e8;
+    color: #28623a;
 }
 
-.pending {
-    background: #fff0d8;
-    color: #a36a15;
+.status.unpaid {
+    background: #f8e9e4;
+    color: #9a422e;
 }
 
-.view-btn {
-    display: inline-block;
-    background: #4c4033;
-    color: white;
-    text-decoration: none;
-    padding: 8px 13px;
-    border-radius: 5px;
-    font-size: 12px;
+.action-links {
+    display: flex;
+    gap: 8px;
     white-space: nowrap;
 }
 
-.view-btn:hover {
-    background: #8d6b40;
+.action-links a {
+    text-decoration: none;
+    padding: 7px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
 }
 
-.public-btn {
-    display: inline-block;
-    margin-top: 6px;
-    color: #927044;
-    font-size: 11px;
-    text-decoration: none;
+.view-btn {
+    background: #795b2e;
+    color: white;
+}
+
+.share-btn {
+    background: #eee5d5;
+    color: #65491f;
 }
 
 .empty {
     text-align: center;
-    padding: 55px 15px;
+    padding: 45px 15px;
+    color: #88775e;
 }
 
-.empty h2 {
-    font-size: 21px;
-    color: #5b4937;
+.empty a {
+    display: inline-block;
+    margin-top: 12px;
 }
 
-.empty p {
-    color: #887d70;
-    font-size: 14px;
-    margin-bottom: 25px;
-}
-
-.footer {
-    text-align: center;
-    color: #a09689;
-    font-size: 11px;
-    margin-top: 25px;
-    letter-spacing: 1px;
-}
-
-@media(max-width: 850px) {
+@media(max-width:850px) {
     .stats {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
-@media(max-width: 500px) {
+@media(max-width:500px) {
     body {
         padding: 14px;
     }
 
-    .header h1 {
-        font-size: 23px;
-    }
-
-    .new-btn {
-        width: 100%;
-        text-align: center;
-    }
-
     .stats {
+        grid-template-columns: 1fr 1fr;
         gap: 10px;
     }
 
     .stat-card {
-        padding: 16px;
+        padding: 14px;
     }
 
     .stat-card h2 {
         font-size: 18px;
     }
 
-    .section {
-        padding: 15px;
+    .table-card {
+        padding: 14px;
+    }
+
+    .header h1 {
+        font-size: 24px;
     }
 }
 </style>
@@ -239,61 +232,68 @@ td strong {
 <div class="container">
 
     <div class="header">
+
         <div>
-            <div class="brand">VINAYAK PHOTOGRAPHY</div>
-            <h1>Invoice Management</h1>
+            <h1>VINAYAK PHOTOGRAPHY</h1>
+            <p>Invoice Management</p>
         </div>
 
-        <a href="{{ url_for('invoice_new') }}" class="new-btn">
+        <a href="{{ url_for('invoice_new') }}" class="create-btn">
             + Create New Invoice
         </a>
+
     </div>
+
+    {% set invoice_count = total_invoices|default(0, true)|int %}
+    {% set revenue = total_revenue|default(0, true)|float %}
+    {% set paid = total_paid|default(0, true)|float %}
+    {% set pending = total_pending|default(0, true)|float %}
 
     <div class="stats">
 
         <div class="stat-card">
             <p>Total Invoices</p>
-            <h2>{{ total_invoices }}</h2>
+            <h2>{{ invoice_count }}</h2>
         </div>
 
         <div class="stat-card">
             <p>Total Revenue</p>
-            <h2>₹{{ "{:,.2f}".format(total_revenue|float) }}</h2>
+            <h2>₹{{ "{:,.2f}".format(revenue) }}</h2>
         </div>
 
         <div class="stat-card">
             <p>Total Paid</p>
-            <h2>₹{{ "{:,.2f}".format(total_paid|float) }}</h2>
+            <h2>₹{{ "{:,.2f}".format(paid) }}</h2>
         </div>
 
         <div class="stat-card">
-            <p>Pending Payments</p>
-            <h2>₹{{ "{:,.2f}".format(total_pending|float) }}</h2>
+            <p>Total Pending</p>
+            <h2>₹{{ "{:,.2f}".format(pending) }}</h2>
         </div>
 
     </div>
 
-    <div class="section">
+    <div class="table-card">
 
-        <h2 class="section-title">All Invoices</h2>
+        <h2>All Invoices</h2>
 
         {% if invoices %}
 
-        <div class="table-wrapper">
+        <div class="table-wrap">
 
             <table>
 
                 <thead>
                     <tr>
-                        <th>Invoice No.</th>
-                        <th>Client Name</th>
+                        <th>Invoice Number</th>
+                        <th>Client</th>
                         <th>Event</th>
                         <th>Date</th>
-                        <th>Total Amount</th>
+                        <th>Total</th>
                         <th>Paid</th>
                         <th>Balance</th>
                         <th>Status</th>
-                        <th>Action</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -301,64 +301,75 @@ td strong {
 
                     {% for invoice in invoices %}
 
-                    {% set total = invoice.get('total', 0)|float %}
-                    {% set paid_amount = invoice.get('paid', invoice.get('advance', 0))|float %}
-                    {% set balance_amount = invoice.get('balance', 0)|float %}
+                    {% set invoice_total = invoice.get('total', 0)|float %}
+                    {% set invoice_paid = invoice.get('paid', invoice.get('advance', 0))|float %}
+                    {% set invoice_balance = invoice.get('balance') %}
+
+                    {% if invoice_balance is none %}
+                        {% set invoice_balance = [0, invoice_total - invoice_paid]|max %}
+                    {% endif %}
 
                     <tr>
 
-                        <td>
-                            <strong>{{ invoice.get('number', 'N/A') }}</strong>
+                        <td class="invoice-number">
+                            {{ invoice.get('number', 'N/A') }}
+                        </td>
+
+                        <td class="client-name">
+                            {{ invoice.get('client', '-') }}
                         </td>
 
                         <td>
-                            {{ invoice.get('client', 'N/A') }}
-                        </td>
-
-                        <td>
-                            {{ invoice.get('event', 'N/A') }}
+                            {{ invoice.get('event', '-') }}
                         </td>
 
                         <td>
                             {{ invoice.get('created', '')[:10] }}
                         </td>
 
-                        <td>
-                            ₹{{ "{:,.2f}".format(total) }}
+                        <td class="amount">
+                            ₹{{ "{:,.2f}".format(invoice_total) }}
+                        </td>
+
+                        <td class="amount">
+                            ₹{{ "{:,.2f}".format(invoice_paid) }}
+                        </td>
+
+                        <td class="amount">
+                            ₹{{ "{:,.2f}".format(invoice_balance|float) }}
                         </td>
 
                         <td>
-                            ₹{{ "{:,.2f}".format(paid_amount) }}
-                        </td>
 
-                        <td>
-                            ₹{{ "{:,.2f}".format(balance_amount) }}
-                        </td>
-
-                        <td>
-                            {% if balance_amount <= 0 %}
-                                <span class="status paid">PAID</span>
+                            {% if invoice.get('status') == 'Paid' or invoice_balance|float <= 0 %}
+                                <span class="status paid">Paid</span>
                             {% else %}
-                                <span class="status pending">PENDING</span>
+                                <span class="status unpaid">Unpaid</span>
                             {% endif %}
+
                         </td>
 
                         <td>
-                            <a
-                                href="{{ url_for('invoice_view', invoice_id=invoice.get('id')) }}"
-                                class="view-btn">
-                                View Invoice
-                            </a>
 
-                            {% if invoice.get('share_token') %}
-                            <br>
-                            <a
-                                href="{{ url_for('public_invoice', token=invoice.get('share_token')) }}"
-                                target="_blank"
-                                class="public-btn">
-                                Public Invoice
-                            </a>
-                            {% endif %}
+                            <div class="action-links">
+
+                                <a class="view-btn"
+                                   href="{{ url_for('invoice_view', invoice_id=invoice.get('id')) }}">
+                                    View
+                                </a>
+
+                                {% if invoice.get('share_token') %}
+
+                                <a class="share-btn"
+                                   href="{{ url_for('public_invoice', token=invoice.get('share_token')) }}"
+                                   target="_blank">
+                                    Share
+                                </a>
+
+                                {% endif %}
+
+                            </div>
+
                         </td>
 
                     </tr>
@@ -375,25 +386,18 @@ td strong {
 
         <div class="empty">
 
-            <h2>No Invoices Found</h2>
+            <h3>No Invoices Yet</h3>
 
-            <p>
-                अभी तक कोई Invoice नहीं बनाया गया है।
-                नया Invoice बनाने के लिए नीचे दिए गए बटन पर क्लिक करें।
-            </p>
+            <p>Your created invoices will appear here.</p>
 
-            <a href="{{ url_for('invoice_new') }}" class="new-btn">
-                + Create First Invoice
+            <a href="{{ url_for('invoice_new') }}" class="create-btn">
+                Create First Invoice
             </a>
 
         </div>
 
         {% endif %}
 
-    </div>
-
-    <div class="footer">
-        VINAYAK PHOTOGRAPHY · INVOICE MANAGEMENT
     </div>
 
 </div>
