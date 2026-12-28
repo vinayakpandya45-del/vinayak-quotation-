@@ -570,6 +570,7 @@ def get_uploaded_photo():
 
     return photo_data, None
 
+
 # =====================================================
 # BOOKING HELPER
 # =====================================================
@@ -1616,6 +1617,7 @@ def quote_status(quote_id):
         url_for("quote_view", quote_id=quote_id)
     )
 
+
 # =====================================================
 # BOOKINGS
 # =====================================================
@@ -2374,6 +2376,7 @@ def invoice_delete(invoice_id):
 
     return redirect(url_for("invoices"))
 
+
 # =====================================================
 # INVOICE VIEW
 # =====================================================
@@ -2601,11 +2604,8 @@ def settings():
 # GALLERY BLUEPRINT
 # =====================================================
 
-setup_gallery(
-    app,
-    login_required,
-    load,
-    save
+app.register_blueprint(
+    setup_gallery(load, save, login_required)
 )
 
 
@@ -2613,11 +2613,8 @@ setup_gallery(
 # INVITATION BLUEPRINT
 # =====================================================
 
-setup_invitations(
-    app,
-    login_required,
-    load,
-    save
+app.register_blueprint(
+    setup_invitations(load, save, login_required)
 )
 
 
