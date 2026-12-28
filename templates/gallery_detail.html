@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manage Event Gallery</title>
-
-<style>
+<title>Manage Event Gallery</title><style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f5f5;font-family:Arial,sans-serif;padding:18px}
 .container{max-width:1100px;margin:auto}
@@ -31,35 +28,30 @@ input,select{padding:10px;border:1px solid #ddd;border-radius:7px;max-width:100%
 .preview{height:220px;background:#333;display:flex;align-items:center;justify-content:center;margin-top:15px;border-radius:10px;position:relative;overflow:hidden}
 .preview img{max-width:100%;max-height:100%;object-fit:contain}
 #previewLogo{position:absolute;width:25%;max-height:70px;object-fit:contain}
-</style>
-</head>
-
-<body>
-<div class="container">
-
-<div class="card">
+.folder-card{border:1px solid #eee;padding:14px;border-radius:9px;margin:12px 0}
+.folder-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.folder-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.folder-actions form{display:flex;gap:6px;flex:1;min-width:180px}
+.folder-actions input{min-width:0}
+hr{border:0;border-top:1px solid #eee;margin:20px 0}
+</style></head><body>
+<div class="container"><div class="card">
 <div class="header">
 <div>
 <h2>{{ gallery.name }}</h2>
 <p>{{ gallery.event_date }} · {{ gallery.location }}</p>
 <p>{{ gallery.photos|length }} Photos</p>
-</div>
-
-<form method="POST" action="{{ url_for('gallery.gallery_publish',gallery_id=gallery.id) }}">
+</div><form method="POST" action="{{ url_for('gallery.gallery_publish',gallery_id=gallery.id) }}">
 <button class="{{ 'green' if gallery.status == 'Published' else 'gray' }}">
 {{ 'Unpublish' if gallery.status == 'Published' else 'Publish' }}
 </button>
 </form>
-</div>
-
-<p>Status: <strong>{{ gallery.status }}</strong></p>
-
-{% if gallery.status == 'Published' %}
+</div><p>Status: <strong>{{ gallery.status }}</strong></p>{% if gallery.status == 'Published' %}
 <a class="btn green" href="{{ url_for('gallery.public_gallery',token=gallery.token) }}" target="_blank">Open Client Gallery</a>
 {% endif %}
-</div>
 
-{% if gallery.status == 'Published' and qr_image_url %}
+</div>{% if gallery.status == 'Published' and qr_image_url %}
+
 <div class="card">
 <h3>Event QR Code</h3>
 <div class="qr-box">
@@ -68,129 +60,114 @@ input,select{padding:10px;border:1px solid #ddd;border-radius:7px;max-width:100%
 <a class="btn green" href="{{ qr_image_url }}" target="_blank">Download QR Code</a>
 </div>
 </div>
+{% endif %}<!-- FOLDERS --><div class="card">
+<h3>Event Photo Folders</h3>
+<p class="small">Create separate folders for Haldi, Wedding, Reception and other functions.</p><form method="POST" action="{{ url_for('gallery.gallery_folder_create',gallery_id=gallery.id) }}">
+<label>New Folder Name</label>
+<input type="text" name="folder_name" placeholder="Example: Haldi, Wedding, Reception" maxlength="50" required>
+<br><br>
+<button class="green" type="submit">+ Create Folder</button>
+</form><hr><h4>Your Folders ({{ folders|length }})</h4>{% if folders %}
+{% for folder in folders %}
+
+<div class="folder-card"><div class="folder-header">
+<div>
+<strong>📁 {{ folder }}</strong>
+<p class="small">
+{{ gallery.photos|selectattr('folder','equalto',folder)|list|length }} Photos
+</p>
+</div>
+</div><div class="folder-actions"><form method="POST" action="{{ url_for('gallery.gallery_folder_rename',gallery_id=gallery.id) }}">
+<input type="hidden" name="old_name" value="{{ folder }}">
+<input type="text" name="new_name" value="{{ folder }}" maxlength="50" required>
+<button class="gray" type="submit">Rename</button>
+</form><form method="POST" action="{{ url_for('gallery.gallery_folder_delete',gallery_id=gallery.id) }}" onsubmit="return confirm('Delete this folder? Photos will not be deleted.')">
+<input type="hidden" name="folder_name" value="{{ folder }}">
+<button class="red" type="submit">Delete Folder</button>
+</form></div>
+</div>
+{% endfor %}
+{% else %}
+<p class="small">No folders created yet.</p>
 {% endif %}
-
-<!-- WATERMARK SETTINGS -->
-
-<div class="card">
-<h3>Logo Watermark Settings</h3>
-
-<form method="POST"
+</div><!-- WATERMARK SETTINGS --><div class="card">
+<h3>Logo Watermark Settings</h3><form method="POST"
 action="{{ url_for('gallery.gallery_watermark_logo',gallery_id=gallery.id) }}"
-enctype="multipart/form-data">
-
-<p>Upload Watermark Logo (Transparent PNG)</p>
+enctype="multipart/form-data"><p>Upload Watermark Logo (Transparent PNG)</p>
 <input type="file" name="logo" accept="image/png" required>
 <br><br>
 <button class="green" type="submit">Upload / Change Logo</button>
-</form>
+</form>{% if gallery.watermark_logo_url %}
 
-{% if gallery.watermark_logo_url %}
 <p class="small">Current Logo:</p>
 <img src="{{ gallery.watermark_logo_url }}" style="max-width:180px;max-height:100px;object-fit:contain;background:#333;padding:10px;border-radius:8px">
-{% endif %}
-
-<hr>
-
-<form method="POST"
-action="{{ url_for('gallery.gallery_watermark_settings',gallery_id=gallery.id) }}">
-
-<h4>Logo Position</h4>
-
-<div class="position-grid">
+{% endif %}<hr><form method="POST"
+action="{{ url_for('gallery.gallery_watermark_settings',gallery_id=gallery.id) }}"><h4>Logo Position</h4><div class="position-grid">
 {% set positions = [
 ('top_left','Top Left'),('top_center','Top Center'),('top_right','Top Right'),
 ('center_left','Center Left'),('center','Center'),('center_right','Center Right'),
 ('bottom_left','Bottom Left'),('bottom_center','Bottom Center'),('bottom_right','Bottom Right')
-] %}
-
-{% for value,label in positions %}
+] %}{% for value,label in positions %}
 <label>
 <input type="radio" name="position" value="{{ value }}"
 {{ 'checked' if gallery.watermark_position|default('bottom_right') == value else '' }}>
 {{ label }}
 </label>
 {% endfor %}
-</div>
 
-<h4>Logo Size</h4>
+</div><h4>Logo Size</h4>
 <select name="size">
 <option value="small" {{ 'selected' if gallery.watermark_size|default('medium') == 'small' else '' }}>Small</option>
 <option value="medium" {{ 'selected' if gallery.watermark_size|default('medium') == 'medium' else '' }}>Medium</option>
 <option value="large" {{ 'selected' if gallery.watermark_size|default('medium') == 'large' else '' }}>Large</option>
-</select>
-
-<h4>Transparency</h4>
+</select><h4>Transparency</h4>
 <select name="opacity">
 {% for value in [25,50,75,100] %}
 <option value="{{ value }}" {{ 'selected' if gallery.watermark_opacity|default(75)|int == value else '' }}>{{ value }}%</option>
 {% endfor %}
-</select>
-
-<br><br>
+</select><br><br>
 <button class="green" type="submit">Save Watermark Settings</button>
-</form>
 
-<form method="POST"
+</form><form method="POST"
 action="{{ url_for('gallery.gallery_watermark',gallery_id=gallery.id) }}"
 style="margin-top:15px">
 <button class="{{ 'green' if gallery.watermark else 'gray' }}">
 Watermark: {{ 'ON' if gallery.watermark else 'OFF' }} · Change
 </button>
-</form>
-
-<div class="preview">
+</form><div class="preview">
 <span style="color:#aaa">Preview</span>
 {% if gallery.watermark_logo_url %}
 <img id="previewLogo" src="{{ gallery.watermark_logo_url }}">
 {% endif %}
 </div>
-
-</div>
-
-<!-- PHOTO UPLOAD -->
-
-<div class="card">
-<h3>Upload Photos</h3>
-<form method="POST"
+</div><!-- PHOTO UPLOAD --><div class="card">
+<h3>Upload Photos</h3><form method="POST"
 action="{{ url_for('gallery.gallery_upload',gallery_id=gallery.id) }}"
-enctype="multipart/form-data">
-
-<p>Select Photos (Maximum 5 at a time, 20MB each)</p>
-<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required>
-
-<p>Folder Name (Optional)</p>
-<input type="text" name="folder" placeholder="Wedding, Haldi, Reception">
-
-<br><br>
+enctype="multipart/form-data"><p>Select Photos (Maximum 5 at a time, 20MB each)</p>
+<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required><p>Select Folder</p>
+<select name="folder">
+<option value="">All Photos (No Folder)</option>
+{% for folder in folders %}
+<option value="{{ folder }}">📁 {{ folder }}</option>
+{% endfor %}
+</select><br><br>
 <button type="submit">Upload Photos</button>
-</form>
-<p class="small">JPG, PNG and WEBP supported. Maximum 20MB per photo.</p>
-</div>
 
-<!-- ALL PHOTOS -->
+</form><p class="small">JPG, PNG and WEBP supported. Maximum 20MB per photo.</p>
+</div><!-- ALL PHOTOS --><div class="card">
+<h3>All Photos ({{ gallery.photos|length }})</h3>{% if gallery.photos %}
 
-<div class="card">
-<h3>All Photos ({{ gallery.photos|length }})</h3>
-
-{% if gallery.photos %}
 <div class="photo-grid">
 {% for photo in gallery.photos %}
 <div class="photo">
 <a href="{{ photo.url }}" target="_blank">
 <img src="{{ photo.url }}" loading="lazy">
-</a>
-
-<div class="photo-info">
+</a><div class="photo-info">
 <strong>{{ photo.name }}</strong>
-<p class="small">{{ photo.folder or "All Photos" }}</p>
-
-<div class="actions">
+<p class="small">📁 {{ photo.folder or "All Photos" }}</p><div class="actions">
 <form method="POST" action="{{ url_for('gallery.gallery_highlight',gallery_id=gallery.id,photo_id=photo.id) }}">
 <button class="gray">{{ '★ Highlighted' if photo.highlight else '☆ Highlight' }}</button>
-</form>
-
-<form method="POST" action="{{ url_for('gallery.gallery_delete_photo',gallery_id=gallery.id,photo_id=photo.id) }}" onsubmit="return confirm('Delete this photo permanently?')">
+</form><form method="POST" action="{{ url_for('gallery.gallery_delete_photo',gallery_id=gallery.id,photo_id=photo.id) }}" onsubmit="return confirm('Delete this photo permanently?')">
 <button class="red">Delete</button>
 </form>
 </div>
@@ -201,11 +178,7 @@ enctype="multipart/form-data">
 {% else %}
 <p>No photos yet. Upload your first photos.</p>
 {% endif %}
-</div>
-
-</div>
-
-<script>
+</div></div><script>
 const logo = document.getElementById("previewLogo");
 
 function updatePreview(){
@@ -251,7 +224,5 @@ document.querySelectorAll('input[name="position"],select[name="size"],select[nam
 });
 
 updatePreview();
-</script>
-
-</body>
+</script></body>
 </html>
