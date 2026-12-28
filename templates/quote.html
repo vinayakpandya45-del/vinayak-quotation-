@@ -185,6 +185,8 @@
     color:#9a7944;
 }
 
+/* PACKAGES */
+
 .package-grid{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
@@ -241,6 +243,8 @@
     font-size:10px
 }
 
+/* ADD-ONS */
+
 .addon-list{
     display:grid;
     gap:13px
@@ -253,18 +257,20 @@
     padding:16px;
     background:#f8f4eb;
     border:1px solid #eadfcb;
-    border-radius:8px;
+    border-radius:8px
+}
+
+.addon-card input[type="checkbox"]{
+    width:19px;
+    height:19px;
+    accent-color:#a8864d;
+    flex-shrink:0;
     cursor:pointer
 }
 
-.addon-card input{
-    width:19px;
-    height:19px;
-    accent-color:#a8864d
-}
-
 .addon-info{
-    flex:1
+    flex:1;
+    min-width:0
 }
 
 .addon-info strong{
@@ -279,8 +285,33 @@
 
 .addon-price{
     font-weight:bold;
-    color:#9a7944
+    color:#9a7944;
+    white-space:nowrap
 }
+
+.addon-quantity{
+    min-width:85px;
+    text-align:center;
+}
+
+.addon-quantity input{
+    width:75px;
+    padding:8px;
+    border:1px solid #dfd0b4;
+    border-radius:5px;
+    text-align:center;
+    font-size:15px;
+    background:white;
+}
+
+.addon-quantity small{
+    display:block;
+    color:#8a7658;
+    margin-top:5px;
+    font-size:11px;
+}
+
+/* TOTAL */
 
 .total-box{
     background:#f6efe2;
@@ -339,6 +370,8 @@
 .action-buttons .gold{
     background:#a8864d
 }
+
+/* SERVICE TABLE */
 
 .service-table{
     width:100%;
@@ -456,6 +489,8 @@
     font-size:12px
 }
 
+/* MOBILE DESIGN */
+
 @media(max-width:600px){
 
     .hero h1{
@@ -549,7 +584,35 @@
     .payment-amount{
         font-size:13px;
     }
+
+    .addon-card{
+        gap:8px;
+        padding:12px 9px;
+    }
+
+    .addon-info strong{
+        font-size:13px;
+    }
+
+    .addon-info small{
+        font-size:11px;
+    }
+
+    .addon-price{
+        font-size:12px;
+    }
+
+    .addon-quantity{
+        min-width:62px;
+    }
+
+    .addon-quantity input{
+        width:55px;
+        padding:7px 3px;
+    }
 }
+
+/* PRINT */
 
 @media print{
 
@@ -575,6 +638,7 @@
 }
 </style>
 
+
 <div class="proposal-page">
 
 <div class="action-buttons no-print">
@@ -596,6 +660,7 @@
 {% endif %}
 
 </div>
+
 
 <article class="proposal">
 
@@ -624,6 +689,7 @@
 
 {% endif %}
 
+
 <header class="hero">
 
 <small>THE ART OF PRESERVING MEMORIES</small>
@@ -646,6 +712,7 @@
 
 </header>
 
+
 <section class="section">
 
 <div class="label">A SPECIAL BEGINNING</div>
@@ -660,6 +727,7 @@
 </p>
 
 </section>
+
 
 <section class="section">
 
@@ -684,6 +752,7 @@
 </div>
 
 </section>
+
 
 {% if q.get('event_schedule') %}
 
@@ -726,6 +795,7 @@
 </section>
 
 {% endif %}
+
 
 {% if public %}
 
@@ -772,6 +842,7 @@
 
 </section>
 
+
 <section class="section">
 
 <div class="label">CUSTOMIZE YOUR EXPERIENCE</div>
@@ -782,7 +853,19 @@
 
     {% for a in addons %}
 
-    <label class="addon-card">
+    {% set saved_addon = namespace(qty=1) %}
+
+    {% for item in q.get('items', []) %}
+
+        {% if item.get('name') == a.name %}
+
+            {% set saved_addon.qty = item.get('qty', 1) %}
+
+        {% endif %}
+
+    {% endfor %}
+
+    <div class="addon-card">
 
         <input
             type="checkbox"
@@ -790,25 +873,50 @@
             value="{{ a.id }}"
             data-price="{{ a.price }}"
             data-name="{{ a.name }}"
+            id="addon_{{ a.id }}"
             {% if a.name in q.get('selected_addons', []) %}checked{% endif %}
-            onchange="calculateTotal()">
+            onchange="toggleClientAddon(this)">
 
         <div class="addon-info">
+
             <strong>{{ a.name }}</strong>
+
             <small>{{ a.details }}</small>
+
+        </div>
+
+        <div class="addon-quantity">
+
+            <input
+                type="number"
+                name="addon_qty_{{ a.id }}"
+                class="client-addon-qty"
+                data-addon-id="{{ a.id }}"
+                min="1"
+                max="10000"
+                step="1"
+                value="{{ saved_addon.qty }}"
+                {% if a.name not in q.get('selected_addons', []) %}disabled{% endif %}
+                aria-label="{{ a.name }} quantity">
+
+            <small class="client-addon-unit">
+                Qty
+            </small>
+
         </div>
 
         <div class="addon-price">
             + ₹{{ '%.0f'|format(a.price) }}
         </div>
 
-    </label>
+    </div>
 
     {% endfor %}
 
 </div>
 
 </section>
+
 
 <section class="section">
 
@@ -847,7 +955,9 @@
 
 </form>
 
+
 {% else %}
+
 
 <section class="section">
 
@@ -878,6 +988,7 @@
 </table>
 
 </section>
+
 
 <section class="section">
 
@@ -922,6 +1033,7 @@
 </section>
 
 {% endif %}
+
 
 <!-- PAYMENT SCHEDULE -->
 
@@ -997,6 +1109,7 @@
 
 </section>
 
+
 <!-- SPECIAL NOTE -->
 
 {% if q.notes %}
@@ -1012,6 +1125,7 @@
 </section>
 
 {% endif %}
+
 
 <!-- ACCEPT / REJECT -->
 
@@ -1050,6 +1164,7 @@
 </section>
 
 {% endif %}
+
 
 <!-- TERMS AND CONDITIONS -->
 
@@ -1115,6 +1230,7 @@
 
 </section>
 
+
 <!-- SIGNATURE -->
 
 <div style="text-align:right;padding:30px">
@@ -1126,6 +1242,7 @@ Warm Regards,<br>
 The Wedding Storyteller
 
 </div>
+
 
 <footer class="footer">
 
@@ -1140,6 +1257,7 @@ EVERY FRAME TELLS A STORY
 </article>
 
 </div>
+
 
 {% if not public %}
 
@@ -1173,6 +1291,7 @@ EVERY FRAME TELLS A STORY
 
 {% endif %}
 
+
 <script>
 
 /* PAYMENT AMOUNT CALCULATION */
@@ -1187,17 +1306,26 @@ function updatePaymentSchedule(amount){
 
     }
 
-    document.getElementById('payment50').textContent =
-        formatAmount(amount * 0.50);
+    const payment50 = document.getElementById('payment50');
+    const payment20a = document.getElementById('payment20a');
+    const payment20b = document.getElementById('payment20b');
+    const payment10 = document.getElementById('payment10');
 
-    document.getElementById('payment20a').textContent =
-        formatAmount(amount * 0.20);
+    if(payment50){
+        payment50.textContent = formatAmount(amount * 0.50);
+    }
 
-    document.getElementById('payment20b').textContent =
-        formatAmount(amount * 0.20);
+    if(payment20a){
+        payment20a.textContent = formatAmount(amount * 0.20);
+    }
 
-    document.getElementById('payment10').textContent =
-        formatAmount(amount * 0.10);
+    if(payment20b){
+        payment20b.textContent = formatAmount(amount * 0.20);
+    }
+
+    if(payment10){
+        payment10.textContent = formatAmount(amount * 0.10);
+    }
 }
 
 
@@ -1218,6 +1346,64 @@ function selectPackage(card){
 }
 
 
+/* ADD-ON UNIT NAME */
+
+function getAddonUnit(name){
+
+    name = (name || '').toLowerCase();
+
+    if(name.includes('drone')){
+        return 'Days';
+    }
+
+    if(name.includes('candid')){
+        return 'Days';
+    }
+
+    if(name.includes('cinematic')){
+        return 'Days';
+    }
+
+    if(name.includes('iphone') || name.includes('reel')){
+        return 'Reels';
+    }
+
+    if(name.includes('led') || name.includes('frame')){
+        return 'Frames';
+    }
+
+    return 'Qty';
+}
+
+
+/* ENABLE OR DISABLE ADD-ON QUANTITY */
+
+function toggleClientAddon(checkbox){
+
+    const card = checkbox.closest('.addon-card');
+
+    const qtyInput = card.querySelector('.client-addon-qty');
+
+    if(!qtyInput){
+        return;
+    }
+
+    qtyInput.disabled = !checkbox.checked;
+
+    if(checkbox.checked){
+
+        qtyInput.value = Math.max(
+            1,
+            parseInt(qtyInput.value || '1', 10)
+        );
+
+    }
+
+    calculateTotal();
+
+}
+
+
 /* TOTAL CALCULATION */
 
 function calculateTotal(){
@@ -1230,7 +1416,9 @@ function calculateTotal(){
 
     if(selectedPackage){
 
-        total += Number(selectedPackage.dataset.price || 0);
+        total += Number(
+            selectedPackage.dataset.price || 0
+        );
 
     }
 
@@ -1238,7 +1426,31 @@ function calculateTotal(){
         'input[name="addon_ids"]:checked'
     ).forEach(function(item){
 
-        total += Number(item.dataset.price || 0);
+        const card = item.closest('.addon-card');
+
+        const qtyInput = card.querySelector(
+            '.client-addon-qty'
+        );
+
+        let qty = 1;
+
+        if(qtyInput){
+
+            qty = Math.max(
+                1,
+                Math.min(
+                    10000,
+                    parseInt(qtyInput.value || '1', 10) || 1
+                )
+            );
+
+        }
+
+        const rate = Number(
+            item.dataset.price || 0
+        );
+
+        total += rate * qty;
 
     });
 
@@ -1281,11 +1493,39 @@ function calculateTotal(){
 
     }
 
-    /* UPDATE PAYMENT SCHEDULE */
-
     updatePaymentSchedule(final);
 
 }
+
+
+/* QUANTITY INPUT EVENTS */
+
+document.querySelectorAll('.client-addon-qty').forEach(function(input){
+
+    input.addEventListener('input', calculateTotal);
+
+});
+
+
+/* ADD-ON UNIT LABELS */
+
+document.querySelectorAll('.addon-card').forEach(function(card){
+
+    const checkbox = card.querySelector(
+        'input[name="addon_ids"]'
+    );
+
+    const unitLabel = card.querySelector('.client-addon-unit');
+
+    if(checkbox && unitLabel){
+
+        unitLabel.textContent = getAddonUnit(
+            checkbox.dataset.name
+        );
+
+    }
+
+});
 
 
 /* SELECTED PACKAGE DESIGN */
@@ -1303,7 +1543,7 @@ document.querySelectorAll('.package-card').forEach(function(card){
 });
 
 
-/* PUBLIC CLIENT PAGE */
+/* INITIAL CLIENT CALCULATION */
 
 if(document.getElementById('selectionForm')){
 
@@ -1312,7 +1552,7 @@ if(document.getElementById('selectionForm')){
 }
 
 
-/* ADMIN QUOTATION PAGE */
+/* ADMIN QUOTATION PAYMENT SCHEDULE */
 
 {% if not public %}
 
