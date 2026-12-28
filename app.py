@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import base64
+
 from pathlib import Path
 from functools import wraps
 from datetime import datetime
@@ -10,8 +11,14 @@ import psycopg2
 from psycopg2.extras import Json
 
 from flask import (
-    Flask, render_template, request, redirect,
-    url_for, session, flash, abort
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    session,
+    flash,
+    abort
 )
 
 from gallery_routes import setup_gallery
@@ -32,7 +39,8 @@ DATABASE_URL = os.environ.get("DATABASE_URL")
 app = Flask(__name__)
 
 app.secret_key = os.environ.get(
-    "SECRET_KEY", "change-this-secret-key"
+    "SECRET_KEY",
+    "change-this-secret-key"
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 105 * 1024 * 1024
@@ -46,7 +54,9 @@ def get_connection():
         raise RuntimeError("DATABASE_URL is not configured.")
 
     database_url = DATABASE_URL.replace(
-        "postgres://", "postgresql://", 1
+        "postgres://",
+        "postgresql://",
+        1
     )
 
     return psycopg2.connect(database_url)
@@ -56,11 +66,13 @@ def default_db():
 
     return {
         "quotes": [],
+        "invoices": [],
         "packages": [],
         "addons": [],
         "bookings": [],
         "galleries": [],
         "invitations": [],
+
         "settings": {
             "studio": "VINAYAK PHOTOGRAPHY",
             "tagline": "The Wedding Storyteller",
@@ -79,6 +91,7 @@ def ensure_database():
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -101,6 +114,7 @@ def load():
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute(
@@ -120,10 +134,17 @@ def load():
                 if DB.exists():
 
                     try:
-                        with open(DB, "r", encoding="utf-8") as f:
-                            data = json.load(f)
+
+                        with open(
+                            DB,
+                            "r",
+                            encoding="utf-8"
+                        ) as file:
+
+                            data = json.load(file)
 
                     except Exception:
+
                         data = default_db()
 
                 defaults = default_db()
@@ -170,6 +191,7 @@ def save(data):
     conn = get_connection()
 
     try:
+
         with conn.cursor() as cur:
 
             cur.execute("""
@@ -184,6 +206,29 @@ def save(data):
 
     finally:
         conn.close()
+
+
+# ---------------- NUMBER HELPERS ----------------
+
+def number(value, default=0):
+
+    try:
+        return float(value or default)
+
+    except (ValueError, TypeError):
+        return float(default)
+
+
+def quantity(value, default=1):
+
+    try:
+
+        result = int(float(value))
+
+        return max(1, min(result, 10000))
+
+    except (ValueError, TypeError):
+        return default
 
 
 # ---------------- QUOTATION NUMBER ----------------
@@ -234,7 +279,12 @@ def repair_quote_numbers(db):
             )
 
             if quote:
-                booking["quote_number"] = quote.get("number", "")
+
+                booking["quote_number"] = quote.get(
+                    "number",
+                    ""
+                )
+
                 changed = True
 
     if changed:
@@ -243,7 +293,30 @@ def repair_quote_numbers(db):
     return changed
 
 
-# ---------------- HELPERS ----------------
+# ---------------- INVOICE NUMBER ----------------
+
+def generate_invoice_number(db):
+
+    existing_numbers = {
+        str(x.get("number", "")).strip()
+        for x in db.get("invoices", [])
+        if x.get("number")
+    }
+
+    while True:
+
+        new_number = (
+            "VP-INV-"
+            + datetime.now().strftime("%Y%m%d%H%M%S")
+            + "-"
+            + uuid.uuid4().hex[:4].upper()
+        )
+
+        if new_number not in existing_numbers:
+            return new_number
+
+
+# ---------------- GENERAL HELPERS ----------------
 
 def login_required(fn):
 
@@ -258,30 +331,24 @@ def login_required(fn):
     return wrapper
 
 
-def number(value, default=0):
-
-    try:
-        return float(value or default)
-
-    except (ValueError, TypeError):
-        return float(default)
-
-
-def quantity(value, default=1):
-
-    try:
-        result = int(float(value))
-
-        return max(1, min(result, 10000))
-
-    except (ValueError, TypeError):
-        return default
-
-
 def find_quote(db, token):
 
     return next(
-        (x for x in db["quotes"] if x.get("token") == token),
+        (
+            x for x in db.get("quotes", [])
+            if x.get("token") == token
+        ),
+        None
+    )
+
+
+def find_invoice(db, invoice_id):
+
+    return next(
+        (
+            x for x in db.get("invoices", [])
+            if x.get("id") == invoice_id
+        ),
         None
     )
 
@@ -304,11 +371,13 @@ def render_quote(db, quote, public):
     )
 
 
+# ---------------- BOOKING HELPER ----------------
+
 def create_booking(db, quote):
 
     existing = next(
         (
-            b for b in db["bookings"]
+            b for b in db.get("bookings", [])
             if b.get("quote_id") == quote["id"]
         ),
         None
@@ -321,7 +390,10 @@ def create_booking(db, quote):
             quote.get("event_schedule", [])
         )
 
-        existing["quote_number"] = quote.get("number", "")
+        existing["quote_number"] = quote.get(
+            "number",
+            ""
+        )
 
         return existing
 
@@ -356,11 +428,98 @@ def create_booking(db, quote):
         "status": "Confirmed",
 
         "created": datetime.now().isoformat()
+
     }
 
     db["bookings"].append(booking)
 
     return booking
+
+
+# ---------------- CREATE INVOICE FROM QUOTATION ----------------
+
+def create_invoice_from_quote(db, quote):
+
+    existing = next(
+        (
+            invoice for invoice in db.get("invoices", [])
+            if invoice.get("quote_id") == quote.get("id")
+        ),
+        None
+    )
+
+    if existing:
+        return existing
+
+    total = max(
+        0,
+        number(quote.get("total"))
+    )
+
+    advance = max(
+        0,
+        number(quote.get("advance"))
+    )
+
+    advance = min(advance, total)
+
+    balance = max(
+        0,
+        total - advance
+    )
+
+    invoice = {
+
+        "id": uuid.uuid4().hex,
+
+        "number": generate_invoice_number(db),
+
+        "quote_id": quote.get("id", ""),
+
+        "quote_number": quote.get("number", ""),
+
+        "client": quote.get("client", ""),
+
+        "mobile": quote.get("mobile", ""),
+
+        "email": quote.get("email", ""),
+
+        "event": quote.get("event", ""),
+
+        "venue": quote.get("venue", ""),
+
+        "dates": quote.get("dates", ""),
+
+        "items": [
+            dict(item)
+            for item in quote.get("items", [])
+        ],
+
+        "subtotal": number(quote.get("subtotal")),
+
+        "discount": number(quote.get("discount")),
+
+        "gst_rate": number(quote.get("gst_rate")),
+
+        "gst": number(quote.get("gst")),
+
+        "total": total,
+
+        "advance": advance,
+
+        "paid": advance,
+
+        "balance": balance,
+
+        "status": "Paid" if balance <= 0 else "Unpaid",
+
+        "created": datetime.now().isoformat()
+
+    }
+
+    db.setdefault("invoices", []).append(invoice)
+
+    return invoice
 
 
 # ---------------- HOME ----------------
@@ -381,8 +540,15 @@ def login():
 
     if request.method == "POST":
 
-        username = os.environ.get("ADMIN_USER", "admin")
-        password = os.environ.get("ADMIN_PASSWORD", "vinayak123")
+        username = os.environ.get(
+            "ADMIN_USER",
+            "admin"
+        )
+
+        password = os.environ.get(
+            "ADMIN_PASSWORD",
+            "vinayak123"
+        )
 
         if (
             request.form.get("username", "") == username
@@ -428,11 +594,18 @@ def dashboard():
         reverse=True
     )
 
+    invoices = sorted(
+        db.get("invoices", []),
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
     return render_template(
         "dashboard.html",
         db=db,
         quotes=quotes,
-        bookings=bookings
+        bookings=bookings,
+        invoices=invoices
     )
 
 
@@ -459,7 +632,8 @@ def quote_new():
         )
 
     submitted_number = request.form.get(
-        "number", ""
+        "number",
+        ""
     ).strip()
 
     existing_numbers = {
@@ -479,7 +653,7 @@ def quote_new():
 
         quotation_number = submitted_number
 
-    # PHOTO UPLOAD
+    # ---------------- PHOTO UPLOAD ----------------
 
     photo_data = ""
 
@@ -524,13 +698,19 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
-    # EVENT SCHEDULE
+    # ---------------- EVENT SCHEDULE ----------------
 
-    event_dates = request.form.getlist("event_date[]")
+    event_dates = request.form.getlist(
+        "event_date[]"
+    )
 
-    event_functions = request.form.getlist("event_function[]")
+    event_functions = request.form.getlist(
+        "event_function[]"
+    )
 
-    event_times = request.form.getlist("event_time[]")
+    event_times = request.form.getlist(
+        "event_time[]"
+    )
 
     event_schedule = []
 
@@ -558,7 +738,8 @@ def quote_new():
             try:
 
                 parsed_date = datetime.strptime(
-                    event_date, "%Y-%m-%d"
+                    event_date,
+                    "%Y-%m-%d"
                 )
 
                 display_date = parsed_date.strftime(
@@ -581,7 +762,7 @@ def quote_new():
 
         })
 
-    # QUOTATION ITEMS
+    # ---------------- QUOTATION ITEMS ----------------
 
     names = request.form.getlist("item_name[]")
 
@@ -599,7 +780,9 @@ def quote_new():
             continue
 
         qty = number(
-            quantities[index] if index < len(quantities) else 1,
+            quantities[index]
+            if index < len(quantities)
+            else 1,
             1
         )
 
@@ -608,7 +791,9 @@ def quote_new():
         rate = max(
             0,
             number(
-                rates[index] if index < len(rates) else 0
+                rates[index]
+                if index < len(rates)
+                else 0
             )
         )
 
@@ -622,7 +807,7 @@ def quote_new():
 
         })
 
-    # ADMIN ADD-ON QUANTITY
+    # ---------------- ADD-ON QUANTITY ----------------
 
     selected_addon_ids = request.form.getlist(
         "selected_addons"
@@ -631,7 +816,8 @@ def quote_new():
     selected_addons = []
 
     addon_catalog = [
-        dict(a) for a in db.get("addons", [])
+        dict(a)
+        for a in db.get("addons", [])
     ]
 
     for addon_id in selected_addon_ids:
@@ -649,7 +835,8 @@ def quote_new():
 
         addon_qty = quantity(
             request.form.get(
-                f"addon_qty_{addon_id}", 1
+                f"addon_qty_{addon_id}",
+                1
             )
         )
 
@@ -672,8 +859,11 @@ def quote_new():
             addon.get("name", "Add-on")
         )
 
+    # ---------------- QUOTATION CALCULATION ----------------
+
     subtotal = sum(
-        x["qty"] * x["rate"] for x in items
+        x["qty"] * x["rate"]
+        for x in items
     )
 
     discount = max(
@@ -691,7 +881,10 @@ def quote_new():
         number(request.form.get("advance"))
     )
 
-    taxable = max(0, subtotal - discount)
+    taxable = max(
+        0,
+        subtotal - discount
+    )
 
     gst = taxable * gst_rate / 100
 
@@ -740,7 +933,8 @@ def quote_new():
         "selected_addons": selected_addons,
 
         "package_catalog": [
-            dict(p) for p in db.get("packages", [])
+            dict(p)
+            for p in db.get("packages", [])
         ],
 
         "addon_catalog": addon_catalog,
@@ -770,7 +964,10 @@ def quote_new():
     save(db)
 
     return redirect(
-        url_for("quote_view", quote_id=quote_id)
+        url_for(
+            "quote_view",
+            quote_id=quote_id
+        )
     )
 
 
@@ -783,7 +980,10 @@ def quote_view(quote_id):
     db = load()
 
     quote = next(
-        (x for x in db["quotes"] if x["id"] == quote_id),
+        (
+            x for x in db["quotes"]
+            if x["id"] == quote_id
+        ),
         None
     )
 
@@ -795,7 +995,7 @@ def quote_view(quote_id):
     return render_quote(db, quote, False)
 
 
-# ---------------- CLIENT QUOTATION ----------------
+# ---------------- PUBLIC QUOTATION ----------------
 
 @app.route("/q/<token>")
 def public_quote(token):
@@ -837,12 +1037,20 @@ def client_choose(token):
         flash("This proposal is already closed.")
 
         return redirect(
-            url_for("public_quote", token=token)
+            url_for(
+                "public_quote",
+                token=token
+            )
         )
 
-    package_id = request.form.get("package_id", "")
+    package_id = request.form.get(
+        "package_id",
+        ""
+    )
 
-    addon_ids = request.form.getlist("addon_ids")
+    addon_ids = request.form.getlist(
+        "addon_ids"
+    )
 
     package_catalog = quote.get(
         "package_catalog",
@@ -873,7 +1081,7 @@ def client_choose(token):
 
     items = []
 
-    # SELECTED PACKAGE
+    # ---------------- SELECTED PACKAGE ----------------
 
     if selected_package:
 
@@ -883,11 +1091,13 @@ def client_choose(token):
 
             "qty": 1,
 
-            "rate": number(selected_package["price"])
+            "rate": number(
+                selected_package["price"]
+            )
 
         })
 
-    # SELECTED ADD-ONS WITH QUANTITY
+    # ---------------- SELECTED ADD-ONS ----------------
 
     for addon_id in addon_ids:
 
@@ -904,7 +1114,8 @@ def client_choose(token):
 
         addon_qty = quantity(
             request.form.get(
-                f"addon_qty_{addon_id}", 1
+                f"addon_qty_{addon_id}",
+                1
             )
         )
 
@@ -927,11 +1138,11 @@ def client_choose(token):
             addon.get("name", "Add-on")
         )
 
-    # TOTAL CALCULATION
+    # ---------------- TOTAL CALCULATION ----------------
 
     subtotal = sum(
-        number(x.get("qty", 1)) *
-        number(x.get("rate", 0))
+        number(x.get("qty", 1))
+        * number(x.get("rate", 0))
         for x in items
     )
 
@@ -950,18 +1161,23 @@ def client_choose(token):
         number(quote.get("advance"))
     )
 
-    taxable = max(0, subtotal - discount)
+    taxable = max(
+        0,
+        subtotal - discount
+    )
 
     gst = taxable * gst_rate / 100
 
     total = taxable + gst
 
-    # SAVE CLIENT SELECTION
+    # ---------------- SAVE CLIENT SELECTION ----------------
 
     quote["items"] = items
 
     quote["selected_package"] = (
-        selected_package["name"] if selected_package else ""
+        selected_package["name"]
+        if selected_package
+        else ""
     )
 
     quote["selected_addons"] = selected_addons
@@ -972,14 +1188,22 @@ def client_choose(token):
 
     quote["total"] = round(total, 2)
 
-    quote["balance"] = round(total - advance, 2)
+    quote["balance"] = round(
+        total - advance,
+        2
+    )
 
     save(db)
 
-    flash("Your package and add-on quantities have been saved.")
+    flash(
+        "Your package and add-on quantities have been saved."
+    )
 
     return redirect(
-        url_for("public_quote", token=token)
+        url_for(
+            "public_quote",
+            token=token
+        )
     )
 
 
@@ -1012,20 +1236,29 @@ def client_quote_response(token):
         save(db)
 
     return redirect(
-        url_for("public_quote", token=token)
+        url_for(
+            "public_quote",
+            token=token
+        )
     )
 
 
 # ---------------- ADMIN QUOTATION STATUS ----------------
 
-@app.route("/quotes/<quote_id>/status", methods=["POST"])
+@app.route(
+    "/quotes/<quote_id>/status",
+    methods=["POST"]
+)
 @login_required
 def quote_status(quote_id):
 
     db = load()
 
     quote = next(
-        (x for x in db["quotes"] if x["id"] == quote_id),
+        (
+            x for x in db["quotes"]
+            if x["id"] == quote_id
+        ),
         None
     )
 
@@ -1037,8 +1270,11 @@ def quote_status(quote_id):
     status = request.form.get("status")
 
     allowed = [
-        "Draft", "Sent", "Viewed",
-        "Accepted", "Rejected"
+        "Draft",
+        "Sent",
+        "Viewed",
+        "Accepted",
+        "Rejected"
     ]
 
     if status in allowed:
@@ -1053,7 +1289,10 @@ def quote_status(quote_id):
         flash("Quotation status updated.")
 
     return redirect(
-        url_for("quote_view", quote_id=quote_id)
+        url_for(
+            "quote_view",
+            quote_id=quote_id
+        )
     )
 
 
@@ -1069,7 +1308,10 @@ def bookings():
 
     for quote in db["quotes"]:
 
-        if quote.get("status") in ["Accepted", "Confirmed"]:
+        if quote.get("status") in [
+            "Accepted",
+            "Confirmed"
+        ]:
 
             create_booking(db, quote)
 
@@ -1090,14 +1332,20 @@ def bookings():
 
 # ---------------- EDIT BOOKING ----------------
 
-@app.route("/bookings/<booking_id>/edit", methods=["GET", "POST"])
+@app.route(
+    "/bookings/<booking_id>/edit",
+    methods=["GET", "POST"]
+)
 @login_required
 def booking_edit(booking_id):
 
     db = load()
 
     booking = next(
-        (b for b in db["bookings"] if b.get("id") == booking_id),
+        (
+            b for b in db["bookings"]
+            if b.get("id") == booking_id
+        ),
         None
     )
 
@@ -1130,7 +1378,10 @@ def booking_edit(booking_id):
 
         booking["addons"] = [
             x.strip()
-            for x in request.form.get("addons", "").split(",")
+            for x in request.form.get(
+                "addons",
+                ""
+            ).split(",")
             if x.strip()
         ]
 
@@ -1138,7 +1389,9 @@ def booking_edit(booking_id):
 
         flash("Booking updated successfully.")
 
-        return redirect(url_for("bookings"))
+        return redirect(
+            url_for("bookings")
+        )
 
     return render_template(
         "booking_edit.html",
@@ -1148,14 +1401,20 @@ def booking_edit(booking_id):
 
 # ---------------- BOOKING STATUS ----------------
 
-@app.route("/bookings/<booking_id>/status", methods=["POST"])
+@app.route(
+    "/bookings/<booking_id>/status",
+    methods=["POST"]
+)
 @login_required
 def booking_update_status(booking_id):
 
     db = load()
 
     booking = next(
-        (b for b in db["bookings"] if b.get("id") == booking_id),
+        (
+            b for b in db["bookings"]
+            if b.get("id") == booking_id
+        ),
         None
     )
 
@@ -1178,12 +1437,17 @@ def booking_update_status(booking_id):
 
         flash("Booking status updated successfully.")
 
-    return redirect(url_for("bookings"))
+    return redirect(
+        url_for("bookings")
+    )
 
 
 # ---------------- PACKAGES & ADDONS ----------------
 
-@app.route("/packages", methods=["GET", "POST"])
+@app.route(
+    "/packages",
+    methods=["GET", "POST"]
+)
 @login_required
 def packages():
 
@@ -1191,15 +1455,29 @@ def packages():
 
     if request.method == "POST":
 
-        item_type = request.form.get("type", "").strip()
+        item_type = request.form.get(
+            "type",
+            ""
+        ).strip()
 
-        item_id = request.form.get("item_id", "").strip()
+        item_id = request.form.get(
+            "item_id",
+            ""
+        ).strip()
 
-        name = request.form.get("name", "").strip()
+        name = request.form.get(
+            "name",
+            ""
+        ).strip()
 
-        price = number(request.form.get("price"))
+        price = number(
+            request.form.get("price")
+        )
 
-        details = request.form.get("details", "").strip()
+        details = request.form.get(
+            "details",
+            ""
+        ).strip()
 
         if item_type not in ["package", "addon"]:
             abort(400)
@@ -1208,16 +1486,21 @@ def packages():
 
             flash("Please enter a name.")
 
-            return redirect(url_for("packages"))
+            return redirect(
+                url_for("packages")
+            )
 
         if price < 0:
 
             flash("Price cannot be negative.")
 
-            return redirect(url_for("packages"))
+            return redirect(
+                url_for("packages")
+            )
 
         collection_name = (
-            "packages" if item_type == "package"
+            "packages"
+            if item_type == "package"
             else "addons"
         )
 
@@ -1272,7 +1555,9 @@ def packages():
 
         save(db)
 
-        return redirect(url_for("packages"))
+        return redirect(
+            url_for("packages")
+        )
 
     return render_template(
         "packages.html",
@@ -1280,9 +1565,413 @@ def packages():
     )
 
 
+# ---------------- INVOICE LIST ----------------
+
+@app.route("/invoices")
+@login_required
+def invoices():
+
+    db = load()
+
+    all_invoices = sorted(
+        db.get("invoices", []),
+        key=lambda x: x.get("created", ""),
+        reverse=True
+    )
+
+    total_invoices = len(all_invoices)
+
+    total_revenue = sum(
+        number(x.get("total"))
+        for x in all_invoices
+    )
+
+    total_paid = sum(
+        number(x.get("paid", x.get("advance", 0)))
+        for x in all_invoices
+    )
+
+    total_pending = sum(
+        number(x.get("balance"))
+        for x in all_invoices
+    )
+
+    return render_template(
+        "invoices.html",
+        invoices=all_invoices,
+        total_invoices=total_invoices,
+        total_revenue=total_revenue,
+        total_paid=total_paid,
+        total_pending=total_pending
+    )
+
+
+# ---------------- CREATE INVOICE FROM QUOTATION ----------------
+
+@app.route(
+    "/invoices/from-quote/<quote_id>",
+    methods=["POST"]
+)
+@login_required
+def invoice_from_quote(quote_id):
+
+    db = load()
+
+    quote = next(
+        (
+            x for x in db.get("quotes", [])
+            if x.get("id") == quote_id
+        ),
+        None
+    )
+
+    if not quote:
+        abort(404)
+
+    if quote.get("status") not in [
+        "Accepted",
+        "Confirmed"
+    ]:
+
+        flash(
+            "Only accepted quotations can be converted into invoices."
+        )
+
+        return redirect(
+            url_for(
+                "quote_view",
+                quote_id=quote_id
+            )
+        )
+
+    invoice = create_invoice_from_quote(
+        db,
+        quote
+    )
+
+    save(db)
+
+    flash("Invoice created successfully.")
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice["id"]
+        )
+    )
+
+
+# ---------------- CREATE MANUAL INVOICE ----------------
+
+@app.route(
+    "/invoices/new",
+    methods=["GET", "POST"]
+)
+@login_required
+def invoice_new():
+
+    db = load()
+
+    if request.method == "GET":
+
+        return render_template(
+            "invoice_form.html",
+            db=db,
+            s=db["settings"]
+        )
+
+    # ---------------- CLIENT DETAILS ----------------
+
+    client = request.form.get(
+        "client",
+        ""
+    ).strip()
+
+    if not client:
+
+        flash("Please enter client name.")
+
+        return redirect(
+            url_for("invoice_new")
+        )
+
+    # ---------------- INVOICE ITEMS ----------------
+
+    names = request.form.getlist(
+        "item_name[]"
+    )
+
+    quantities = request.form.getlist(
+        "item_qty[]"
+    )
+
+    rates = request.form.getlist(
+        "item_rate[]"
+    )
+
+    items = []
+
+    for index, name in enumerate(names):
+
+        name = name.strip()
+
+        if not name:
+            continue
+
+        qty = quantity(
+            quantities[index]
+            if index < len(quantities)
+            else 1
+        )
+
+        rate = max(
+            0,
+            number(
+                rates[index]
+                if index < len(rates)
+                else 0
+            )
+        )
+
+        items.append({
+
+            "name": name,
+
+            "qty": qty,
+
+            "rate": rate
+
+        })
+
+    if not items:
+
+        flash("Please add at least one invoice item.")
+
+        return redirect(
+            url_for("invoice_new")
+        )
+
+    # ---------------- INVOICE CALCULATION ----------------
+
+    subtotal = sum(
+        x["qty"] * x["rate"]
+        for x in items
+    )
+
+    discount = max(
+        0,
+        number(request.form.get("discount"))
+    )
+
+    gst_rate = max(
+        0,
+        number(request.form.get("gst_rate"))
+    )
+
+    taxable = max(
+        0,
+        subtotal - discount
+    )
+
+    gst = taxable * gst_rate / 100
+
+    total = taxable + gst
+
+    paid = max(
+        0,
+        number(request.form.get("paid"))
+    )
+
+    paid = min(
+        paid,
+        total
+    )
+
+    balance = max(
+        0,
+        total - paid
+    )
+
+    invoice = {
+
+        "id": uuid.uuid4().hex,
+
+        "number": generate_invoice_number(db),
+
+        "quote_id": "",
+
+        "quote_number": "",
+
+        "client": client,
+
+        "mobile": request.form.get(
+            "mobile",
+            ""
+        ).strip(),
+
+        "email": request.form.get(
+            "email",
+            ""
+        ).strip(),
+
+        "event": request.form.get(
+            "event",
+            ""
+        ).strip(),
+
+        "venue": request.form.get(
+            "venue",
+            ""
+        ).strip(),
+
+        "dates": request.form.get(
+            "dates",
+            ""
+        ).strip(),
+
+        "items": items,
+
+        "subtotal": round(subtotal, 2),
+
+        "discount": round(discount, 2),
+
+        "gst_rate": gst_rate,
+
+        "gst": round(gst, 2),
+
+        "total": round(total, 2),
+
+        "advance": round(paid, 2),
+
+        "paid": round(paid, 2),
+
+        "balance": round(balance, 2),
+
+        "status": "Paid" if balance <= 0 else "Unpaid",
+
+        "created": datetime.now().isoformat()
+
+    }
+
+    db.setdefault(
+        "invoices",
+        []
+    ).append(invoice)
+
+    save(db)
+
+    flash("Invoice created successfully.")
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice["id"]
+        )
+    )
+
+
+# ---------------- VIEW INVOICE ----------------
+
+@app.route("/invoices/<invoice_id>")
+@login_required
+def invoice_view(invoice_id):
+
+    db = load()
+
+    invoice = find_invoice(
+        db,
+        invoice_id
+    )
+
+    if not invoice:
+        abort(404)
+
+    return render_template(
+        "invoice.html",
+        invoice=invoice,
+        db=db,
+        s=db["settings"]
+    )
+
+
+# ---------------- INVOICE PAYMENT UPDATE ----------------
+
+@app.route(
+    "/invoices/<invoice_id>/payment",
+    methods=["POST"]
+)
+@login_required
+def invoice_payment(invoice_id):
+
+    db = load()
+
+    invoice = find_invoice(
+        db,
+        invoice_id
+    )
+
+    if not invoice:
+        abort(404)
+
+    paid = max(
+        0,
+        number(request.form.get("paid"))
+    )
+
+    total = max(
+        0,
+        number(invoice.get("total"))
+    )
+
+    if paid > total:
+
+        flash(
+            "Paid amount cannot exceed invoice total."
+        )
+
+        return redirect(
+            url_for(
+                "invoice_view",
+                invoice_id=invoice_id
+            )
+        )
+
+    invoice["paid"] = round(
+        paid,
+        2
+    )
+
+    invoice["balance"] = round(
+        total - paid,
+        2
+    )
+
+    invoice["status"] = (
+        "Paid"
+        if invoice["balance"] <= 0
+        else "Unpaid"
+    )
+
+    save(db)
+
+    flash(
+        "Invoice payment updated successfully."
+    )
+
+    return redirect(
+        url_for(
+            "invoice_view",
+            invoice_id=invoice_id
+        )
+    )
+
+
 # ---------------- SETTINGS ----------------
 
-@app.route("/settings", methods=["GET", "POST"])
+@app.route(
+    "/settings",
+    methods=["GET", "POST"]
+)
 @login_required
 def settings():
 
@@ -1291,8 +1980,13 @@ def settings():
     if request.method == "POST":
 
         fields = [
-            "studio", "tagline", "phone",
-            "email", "address", "gst", "terms"
+            "studio",
+            "tagline",
+            "phone",
+            "email",
+            "address",
+            "gst",
+            "terms"
         ]
 
         for field in fields:
@@ -1306,7 +2000,9 @@ def settings():
 
         flash("Studio settings saved.")
 
-        return redirect(url_for("settings"))
+        return redirect(
+            url_for("settings")
+        )
 
     return render_template(
         "settings.html",
@@ -1318,14 +2014,22 @@ def settings():
 # ---------------- EVENT GALLERY ----------------
 
 app.register_blueprint(
-    setup_gallery(load, save, login_required)
+    setup_gallery(
+        load,
+        save,
+        login_required
+    )
 )
 
 
 # ---------------- WEDDING INVITATIONS ----------------
 
 app.register_blueprint(
-    setup_invitations(load, save, login_required)
+    setup_invitations(
+        load,
+        save,
+        login_required
+    )
 )
 
 
