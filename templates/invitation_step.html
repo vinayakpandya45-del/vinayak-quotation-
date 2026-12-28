@@ -1,79 +1,216 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wedding Invitation Builder</title><style>
+<title>Wedding Invitation Builder</title>
+
+<style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f4ee;font-family:Arial,sans-serif;color:#333;padding:15px}
+
+body{
+    margin:0;
+    background:#f7f4ee;
+    font-family:Arial,sans-serif;
+    color:#333;
+    padding:15px
+}
+
 .container{max-width:850px;margin:auto}
-.header{background:linear-gradient(135deg,#795329,#c39a55);color:white;padding:25px;border-radius:15px;margin-bottom:20px}
+
+.header{
+    background:linear-gradient(135deg,#795329,#c39a55);
+    color:white;
+    padding:25px;
+    border-radius:15px;
+    margin-bottom:20px
+}
+
 .header h1{margin:0 0 8px;font-size:24px}
+
 .header p{margin:0}
-.progress{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:20px}
-.progress div{background:#e4dfd5;padding:10px 3px;text-align:center;border-radius:7px;font-size:11px}
-.progress .active{background:#94703c;color:white}
-.card{background:white;padding:25px;border-radius:14px;box-shadow:0 3px 15px rgba(0,0,0,.05)}
+
+.progress{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:5px;
+    margin-bottom:20px
+}
+
+.progress div{
+    background:#e4dfd5;
+    padding:10px 3px;
+    text-align:center;
+    border-radius:7px;
+    font-size:11px
+}
+
+.progress .active{
+    background:#94703c;
+    color:white
+}
+
+.card{
+    background:white;
+    padding:25px;
+    border-radius:14px;
+    box-shadow:0 3px 15px rgba(0,0,0,.05)
+}
+
 .card h2{color:#86612e;margin-top:0}
-label{display:block;font-weight:bold;font-size:13px;margin:16px 0 7px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px;background:#fff}
+
+label{
+    display:block;
+    font-weight:bold;
+    font-size:13px;
+    margin:16px 0 7px
+}
+
+input,select,textarea{
+    width:100%;
+    padding:12px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    font-size:15px;
+    background:#fff
+}
+
 textarea{min-height:90px;resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.actions{display:flex;justify-content:space-between;gap:10px;margin-top:25px}
-.btn{border:0;padding:13px 20px;border-radius:8px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+
+.row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px
+}
+
+.actions{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:25px
+}
+
+.btn{
+    border:0;
+    padding:13px 20px;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-block;
+    text-align:center
+}
+
 .next{background:#96703a;color:white}
 .back{background:#eee8dc;color:#604820}
 .add{background:#eee8dc;color:#604820;margin-top:12px}
 .publish{background:#23834a;color:white}
-.event-box,.family-box{border:1px solid #e4ded3;padding:15px;border-radius:10px;margin:15px 0}
-.note{color:#777;font-size:13px;margin-top:8px}
-@media(max-width:600px){
- .row{grid-template-columns:1fr}
- .card{padding:17px}
- .progress div{font-size:9px;padding:8px 1px}
- .btn{padding:12px 14px}
+
+.event-box,.family-box{
+    border:1px solid #e4ded3;
+    padding:15px;
+    border-radius:10px;
+    margin:15px 0
 }
-</style></head><body><div class="container"><div class="header">
+
+.note{color:#777;font-size:13px;margin-top:8px}
+
+.design-card{
+    background:#fff9ed;
+    border:1px solid #e8d5b3;
+    border-radius:12px;
+    padding:18px;
+    margin:15px 0
+}
+
+.design-btn{
+    display:block;
+    text-align:center;
+    background:#98713b;
+    color:white;
+    padding:15px;
+    text-decoration:none;
+    border-radius:9px;
+    font-weight:bold;
+    margin-top:15px
+}
+
+@media(max-width:600px){
+    .row{grid-template-columns:1fr}
+    .card{padding:17px}
+    .progress div{font-size:9px;padding:8px 1px}
+    .btn{padding:12px 14px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
 <h1>💌 Wedding Invitation Builder</h1>
 <p>Create your beautiful digital wedding invitation.</p>
-</div><div class="progress">
+</div>
+
+<div class="progress">
 {% for number, name in steps.items() %}
 <div class="{% if number == step %}active{% endif %}">
 {{ number }}. {{ name }}
 </div>
 {% endfor %}
-</div><div class="card"><form method="POST">{% if step == 1 %}
+</div>
 
-<h2>1. Couple Details</h2><label>Invitation From</label>
+<div class="card">
+
+<form method="POST">
+
+{% if step == 1 %}
+
+<h2>1. Couple Details</h2>
+
+<label>Invitation From</label>
 <select name="invitation_from">
-
 <option value="Groom's Family">Groom's Family</option>
 <option value="Bride's Family">Bride's Family</option>
 <option value="Both Families">Both Families</option>
-</select><h3>Groom Details</h3><div class="row">
+</select>
+
+<h3>Groom Details</h3>
+
+<div class="row">
 <div>
 <label>First Name</label>
 <input name="groom_first_name" required>
 </div>
+
 <div>
 <label>Last Name</label>
 <input name="groom_last_name">
 </div>
-</div><label>Groom's Father's Name</label>
+</div>
+
+<label>Groom's Father's Name</label>
 <input name="groom_father">
 
 <label>Groom's Mother's Name</label>
 <input name="groom_mother">
 
-<h3>Bride Details</h3><div class="row">
+<h3>Bride Details</h3>
+
+<div class="row">
 <div>
 <label>First Name</label>
 <input name="bride_first_name" required>
 </div>
+
 <div>
 <label>Last Name</label>
 <input name="bride_last_name">
 </div>
-</div><label>Bride's Father's Name</label>
+</div>
+
+<label>Bride's Father's Name</label>
 <input name="bride_father">
 
 <label>Bride's Mother's Name</label>
@@ -82,9 +219,12 @@ textarea{min-height:90px;resize:vertical}
 <label>Wedding Hashtag</label>
 <input name="hashtag" placeholder="#RahulWedsPriya">
 
+
 {% elif step == 2 %}
 
-<h2>2. Wedding Details</h2><label>Wedding Date</label>
+<h2>2. Wedding Details</h2>
+
+<label>Wedding Date</label>
 <input type="date" name="wedding_date">
 
 <label>Wedding Time</label>
@@ -94,15 +234,24 @@ textarea{min-height:90px;resize:vertical}
 <input name="wedding_venue" placeholder="Wedding venue name">
 
 <label>Venue Address</label>
+<textarea name="wedding_address" placeholder="Full address"></textarea>
 
-<textarea name="wedding_address" placeholder="Full address"></textarea><label>Google Maps Link</label>
+<label>Google Maps Link</label>
 <input type="url" name="wedding_map" placeholder="https://maps.google.com/...">
+
 
 {% elif step == 3 %}
 
-<h2>3. Events & Celebrations</h2><p class="note">Add your wedding functions below.</p><div id="events"><div class="event-box"><label>Function Name</label>
-<select name="event_name[]">
+<h2>3. Events & Celebrations</h2>
 
+<p class="note">Add your wedding functions below.</p>
+
+<div id="events">
+
+<div class="event-box">
+
+<label>Function Name</label>
+<select name="event_name[]">
 <option value="Satsang">Satsang</option>
 <option value="Ganesh Puja">Ganesh Puja</option>
 <option value="Mehendi">Mehendi</option>
@@ -112,7 +261,9 @@ textarea{min-height:90px;resize:vertical}
 <option value="Wedding Day">Wedding Day</option>
 <option value="Reception">Reception</option>
 <option value="Other">Other</option>
-</select><label>Date</label>
+</select>
+
+<label>Date</label>
 <input type="date" name="event_date[]">
 
 <label>Time</label>
@@ -121,32 +272,55 @@ textarea{min-height:90px;resize:vertical}
 <label>Venue</label>
 <input name="event_venue[]" placeholder="Function venue">
 
-</div></div><button type="button" class="btn add" onclick="addEvent()">
+</div>
+</div>
+
+<button type="button" class="btn add" onclick="addEvent()">
 + Add Another Function
-</button>{% elif step == 4 %}
+</button>
 
-<h2>4. Our Story</h2><label>How It Began</label>
+
+{% elif step == 4 %}
+
+<h2>4. Our Story</h2>
+
+<label>How It Began</label>
 <select name="story_type">
-
 <option value="Arranged by our families">Arranged by our families</option>
 <option value="Love story">Love story</option>
 <option value="Friends first">Friends first</option>
 <option value="Childhood sweethearts">Childhood sweethearts</option>
-</select><label>Our Story</label>
+</select>
 
-<textarea name="story_text" placeholder="Write your beautiful love story..."></textarea><label>Story Artwork</label>
+<label>Our Story</label>
+<textarea name="story_text" placeholder="Write your beautiful love story..."></textarea>
+
+<label>Story Artwork</label>
 <select name="artwork">
-
 <option value="Our artwork">Our artwork</option>
 <option value="Nothing, just the story">Nothing, just the story</option>
-</select><label>Couple Photo URL (Optional)</label>
+</select>
+
+<label>Couple Photo URL (Optional)</label>
 <input type="url" name="story_photo" placeholder="Image URL">
 
-<p class="note">Photo upload and multiple story photos can be added in a later update.</p>{% elif step == 5 %}
+<p class="note">
+Photo upload and multiple story photos can be added in a later update.
+</p>
 
-<h2>5. Family & Contacts</h2><p class="note">Add family members and guest contacts.</p><div class="family-box">
+
+{% elif step == 5 %}
+
+<h2>5. Family & Contacts</h2>
+
+<p class="note">Add family members and guest contacts.</p>
+
+<div class="family-box">
+
 <label>Grand Parents</label>
-<input name="grandparents" placeholder="Names"><label>Parents</label>
+<input name="grandparents" placeholder="Names">
+
+<label>Parents</label>
 <input name="parents" placeholder="Names">
 
 <label>Uncle & Aunt</label>
@@ -164,7 +338,11 @@ textarea{min-height:90px;resize:vertical}
 <label>Other Family Members</label>
 <input name="other_family" placeholder="Names">
 
-</div><h3>Guest Contacts</h3><label>Contact 1</label>
+</div>
+
+<h3>Guest Contacts</h3>
+
+<label>Contact 1</label>
 <input name="contact1_name" placeholder="Name">
 <input name="contact1_phone" placeholder="Mobile number">
 
@@ -176,52 +354,90 @@ textarea{min-height:90px;resize:vertical}
 <input name="contact3_name" placeholder="Name">
 <input name="contact3_phone" placeholder="Mobile number">
 
+
 {% elif step == 6 %}
 
-<h2>6. Review & Publish</h2><h3>Invitation Design</h3><label>Choose Template</label>
-<select name="template">
+<h2>6. Review & Publish</h2>
 
-<option value="classic">Classic Gold</option>
-<option value="royal">Royal Wedding</option>
-<option value="floral">Floral Romance</option>
-<option value="modern">Modern Elegant</option>
-</select><label>
-<input type="checkbox" name="rsvp_enabled" style="width:auto" checked>
- Enable Guest RSVP
-</label><label>Background Music</label>
-<select name="music">
+<div class="design-card">
 
-<option value="">No Music</option>
-<option value="traditional">Traditional Instrumental</option>
-<option value="romantic">Romantic Instrumental</option>
-<option value="flute">Flute Music</option>
-</select><p class="note">
+<h3>🎨 Invitation Video Design</h3>
+
+<p>
+Choose your video format, wedding template, background colors
+and music from the Admin Design Editor.
+</p>
+
+<a class="design-btn"
+href="{{ url_for('invitations.invitation_design', invitation_id=invitation.id) }}">
+🎨 OPEN DESIGN EDITOR
+</a>
+
+</div>
+
+<h3>Guest RSVP</h3>
+
+<label>
+<input type="checkbox"
+name="rsvp_enabled"
+style="width:auto"
+checked>
+Enable Guest RSVP
+</label>
+
+<p class="note">
 Your invitation is free. You can publish it and share its link with your guests.
-</p>{% endif %}
+</p>
 
-<div class="actions">{% if step > 1 %}
-<a class="btn back"
-href="{{ url_for('invitations.invitation_step', invitation_id=invitation.id, step=step-1) }}">
-← Back
-</a>
-{% else %}
-<a class="btn back" href="{{ url_for('invitations.invitation_list') }}">
-Cancel
-</a>
 {% endif %}
 
+
+<div class="actions">
+
+{% if step > 1 %}
+
+<a class="btn back"
+href="{{ url_for('invitations.invitation_step',
+invitation_id=invitation.id, step=step-1) }}">
+← Back
+</a>
+
+{% else %}
+
+<a class="btn back"
+href="{{ url_for('invitations.invitation_list') }}">
+Cancel
+</a>
+
+{% endif %}
+
+
 {% if step < 6 %}
+
 <button type="submit" class="btn next">
 Save & Continue →
 </button>
+
 {% else %}
-<button type="submit" name="publish" value="yes" class="btn publish">
-Publish Invitation
+
+<button type="submit"
+name="publish"
+value="yes"
+class="btn publish">
+Publish Invitation Video
 </button>
+
 {% endif %}
 
-</div></form></div>
-</div><script>
+</div>
+
+</form>
+
+</div>
+</div>
+
+<script>
+
 function addEvent(){
 
     const container = document.getElementById("events");
@@ -232,6 +448,7 @@ function addEvent(){
 
     box.innerHTML = `
         <label>Function Name</label>
+
         <select name="event_name[]">
             <option>Satsang</option>
             <option>Ganesh Puja</option>
@@ -253,11 +470,17 @@ function addEvent(){
         <label>Venue</label>
         <input name="event_venue[]" placeholder="Function venue">
 
-        <button type="button" class="btn add"
-        onclick="this.parentElement.remove()">Remove Function</button>
+        <button type="button"
+        class="btn add"
+        onclick="this.parentElement.remove()">
+        Remove Function
+        </button>
     `;
 
     container.appendChild(box);
 }
-</script></body>
+
+</script>
+
+</body>
 </html>
