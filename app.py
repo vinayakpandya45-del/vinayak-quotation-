@@ -3,6 +3,7 @@ import json
 import uuid
 import base64
 
+from io import BytesIO
 from pathlib import Path
 from functools import wraps
 from datetime import datetime
@@ -18,7 +19,8 @@ from flask import (
     url_for,
     session,
     flash,
-    abort
+    abort,
+    make_response
 )
 
 from gallery_routes import setup_gallery
@@ -316,6 +318,42 @@ def generate_invoice_number(db):
             return new_number
 
 
+# ---------------- INVOICE SHARE TOKEN ----------------
+
+def generate_invoice_token(db):
+
+    existing_tokens = {
+        x.get("share_token")
+        for x in db.get("invoices", [])
+        if x.get("share_token")
+    }
+
+    while True:
+
+        token = uuid.uuid4().hex + uuid.uuid4().hex[:12]
+
+        if token not in existing_tokens:
+            return token
+
+
+def repair_invoice_tokens(db):
+
+    changed = False
+
+    for invoice in db.get("invoices", []):
+
+        if not invoice.get("share_token"):
+
+            invoice["share_token"] = generate_invoice_token(db)
+
+            changed = True
+
+    if changed:
+        save(db)
+
+    return changed
+
+
 # ---------------- GENERAL HELPERS ----------------
 
 def login_required(fn):
@@ -348,6 +386,17 @@ def find_invoice(db, invoice_id):
         (
             x for x in db.get("invoices", [])
             if x.get("id") == invoice_id
+        ),
+        None
+    )
+
+
+def find_shared_invoice(db, token):
+
+    return next(
+        (
+            x for x in db.get("invoices", [])
+            if x.get("share_token") == token
         ),
         None
     )
@@ -449,6 +498,11 @@ def create_invoice_from_quote(db, quote):
     )
 
     if existing:
+
+        if not existing.get("share_token"):
+
+            existing["share_token"] = generate_invoice_token(db)
+
         return existing
 
     total = max(
@@ -473,6 +527,8 @@ def create_invoice_from_quote(db, quote):
         "id": uuid.uuid4().hex,
 
         "number": generate_invoice_number(db),
+
+        "share_token": generate_invoice_token(db),
 
         "quote_id": quote.get("id", ""),
 
@@ -581,6 +637,7 @@ def dashboard():
     db = load()
 
     repair_quote_numbers(db)
+    repair_invoice_tokens(db)
 
     quotes = sorted(
         db["quotes"],
@@ -700,17 +757,11 @@ def quote_new():
 
     # ---------------- EVENT SCHEDULE ----------------
 
-    event_dates = request.form.getlist(
-        "event_date[]"
-    )
+    event_dates = request.form.getlist("event_date[]")
 
-    event_functions = request.form.getlist(
-        "event_function[]"
-    )
+    event_functions = request.form.getlist("event_function[]")
 
-    event_times = request.form.getlist(
-        "event_time[]"
-    )
+    event_times = request.form.getlist("event_time[]")
 
     event_schedule = []
 
@@ -809,9 +860,7 @@ def quote_new():
 
     # ---------------- ADD-ON QUANTITY ----------------
 
-    selected_addon_ids = request.form.getlist(
-        "selected_addons"
-    )
+    selected_addon_ids = request.form.getlist("selected_addons")
 
     selected_addons = []
 
@@ -1043,14 +1092,9 @@ def client_choose(token):
             )
         )
 
-    package_id = request.form.get(
-        "package_id",
-        ""
-    )
+    package_id = request.form.get("package_id", "")
 
-    addon_ids = request.form.getlist(
-        "addon_ids"
-    )
+    addon_ids = request.form.getlist("addon_ids")
 
     package_catalog = quote.get(
         "package_catalog",
@@ -1091,9 +1135,7 @@ def client_choose(token):
 
             "qty": 1,
 
-            "rate": number(
-                selected_package["price"]
-            )
+            "rate": number(selected_package["price"])
 
         })
 
@@ -1389,9 +1431,7 @@ def booking_edit(booking_id):
 
         flash("Booking updated successfully.")
 
-        return redirect(
-            url_for("bookings")
-        )
+        return redirect(url_for("bookings"))
 
     return render_template(
         "booking_edit.html",
@@ -1437,9 +1477,7 @@ def booking_update_status(booking_id):
 
         flash("Booking status updated successfully.")
 
-    return redirect(
-        url_for("bookings")
-    )
+    return redirect(url_for("bookings"))
 
 
 # ---------------- PACKAGES & ADDONS ----------------
@@ -1455,29 +1493,15 @@ def packages():
 
     if request.method == "POST":
 
-        item_type = request.form.get(
-            "type",
-            ""
-        ).strip()
+        item_type = request.form.get("type", "").strip()
 
-        item_id = request.form.get(
-            "item_id",
-            ""
-        ).strip()
+        item_id = request.form.get("item_id", "").strip()
 
-        name = request.form.get(
-            "name",
-            ""
-        ).strip()
+        name = request.form.get("name", "").strip()
 
-        price = number(
-            request.form.get("price")
-        )
+        price = number(request.form.get("price"))
 
-        details = request.form.get(
-            "details",
-            ""
-        ).strip()
+        details = request.form.get("details", "").strip()
 
         if item_type not in ["package", "addon"]:
             abort(400)
@@ -1486,17 +1510,13 @@ def packages():
 
             flash("Please enter a name.")
 
-            return redirect(
-                url_for("packages")
-            )
+            return redirect(url_for("packages"))
 
         if price < 0:
 
             flash("Price cannot be negative.")
 
-            return redirect(
-                url_for("packages")
-            )
+            return redirect(url_for("packages"))
 
         collection_name = (
             "packages"
@@ -1555,9 +1575,7 @@ def packages():
 
         save(db)
 
-        return redirect(
-            url_for("packages")
-        )
+        return redirect(url_for("packages"))
 
     return render_template(
         "packages.html",
@@ -1572,6 +1590,8 @@ def packages():
 def invoices():
 
     db = load()
+
+    repair_invoice_tokens(db)
 
     all_invoices = sorted(
         db.get("invoices", []),
@@ -1644,10 +1664,7 @@ def invoice_from_quote(quote_id):
             )
         )
 
-    invoice = create_invoice_from_quote(
-        db,
-        quote
-    )
+    invoice = create_invoice_from_quote(db, quote)
 
     save(db)
 
@@ -1682,32 +1699,21 @@ def invoice_new():
 
     # ---------------- CLIENT DETAILS ----------------
 
-    client = request.form.get(
-        "client",
-        ""
-    ).strip()
+    client = request.form.get("client", "").strip()
 
     if not client:
 
         flash("Please enter client name.")
 
-        return redirect(
-            url_for("invoice_new")
-        )
+        return redirect(url_for("invoice_new"))
 
     # ---------------- INVOICE ITEMS ----------------
 
-    names = request.form.getlist(
-        "item_name[]"
-    )
+    names = request.form.getlist("item_name[]")
 
-    quantities = request.form.getlist(
-        "item_qty[]"
-    )
+    quantities = request.form.getlist("item_qty[]")
 
-    rates = request.form.getlist(
-        "item_rate[]"
-    )
+    rates = request.form.getlist("item_rate[]")
 
     items = []
 
@@ -1747,9 +1753,7 @@ def invoice_new():
 
         flash("Please add at least one invoice item.")
 
-        return redirect(
-            url_for("invoice_new")
-        )
+        return redirect(url_for("invoice_new"))
 
     # ---------------- INVOICE CALCULATION ----------------
 
@@ -1782,10 +1786,7 @@ def invoice_new():
         number(request.form.get("paid"))
     )
 
-    paid = min(
-        paid,
-        total
-    )
+    paid = min(paid, total)
 
     balance = max(
         0,
@@ -1798,36 +1799,23 @@ def invoice_new():
 
         "number": generate_invoice_number(db),
 
+        "share_token": generate_invoice_token(db),
+
         "quote_id": "",
 
         "quote_number": "",
 
         "client": client,
 
-        "mobile": request.form.get(
-            "mobile",
-            ""
-        ).strip(),
+        "mobile": request.form.get("mobile", "").strip(),
 
-        "email": request.form.get(
-            "email",
-            ""
-        ).strip(),
+        "email": request.form.get("email", "").strip(),
 
-        "event": request.form.get(
-            "event",
-            ""
-        ).strip(),
+        "event": request.form.get("event", "").strip(),
 
-        "venue": request.form.get(
-            "venue",
-            ""
-        ).strip(),
+        "venue": request.form.get("venue", "").strip(),
 
-        "dates": request.form.get(
-            "dates",
-            ""
-        ).strip(),
+        "dates": request.form.get("dates", "").strip(),
 
         "items": items,
 
@@ -1853,10 +1841,7 @@ def invoice_new():
 
     }
 
-    db.setdefault(
-        "invoices",
-        []
-    ).append(invoice)
+    db.setdefault("invoices", []).append(invoice)
 
     save(db)
 
@@ -1878,10 +1863,9 @@ def invoice_view(invoice_id):
 
     db = load()
 
-    invoice = find_invoice(
-        db,
-        invoice_id
-    )
+    repair_invoice_tokens(db)
+
+    invoice = find_invoice(db, invoice_id)
 
     if not invoice:
         abort(404)
@@ -1890,8 +1874,252 @@ def invoice_view(invoice_id):
         "invoice.html",
         invoice=invoice,
         db=db,
-        s=db["settings"]
+        s=db["settings"],
+        public=False
     )
+
+
+# ---------------- PUBLIC INVOICE VIEW ----------------
+
+@app.route("/shared-invoice/<token>")
+def public_invoice(token):
+
+    db = load()
+
+    invoice = find_shared_invoice(db, token)
+
+    if not invoice:
+        abort(404)
+
+    response = make_response(
+        render_template(
+            "invoice.html",
+            invoice=invoice,
+            db=db,
+            s=db["settings"],
+            public=True
+        )
+    )
+
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+
+    return response
+
+
+# ---------------- INVOICE PDF DOWNLOAD ----------------
+
+@app.route("/shared-invoice/<token>/pdf")
+def public_invoice_pdf(token):
+
+    db = load()
+
+    invoice = find_shared_invoice(db, token)
+
+    if not invoice:
+        abort(404)
+
+    try:
+
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.platypus import (
+            SimpleDocTemplate,
+            Paragraph,
+            Spacer,
+            Table,
+            TableStyle
+        )
+
+        buffer = BytesIO()
+
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=18 * mm,
+            leftMargin=18 * mm,
+            topMargin=18 * mm,
+            bottomMargin=18 * mm
+        )
+
+        styles = getSampleStyleSheet()
+
+        story = []
+
+        settings = db.get("settings", {})
+
+        studio = settings.get(
+            "studio",
+            "VINAYAK PHOTOGRAPHY"
+        )
+
+        story.append(
+            Paragraph(
+                studio,
+                styles["Title"]
+            )
+        )
+
+        story.append(
+            Paragraph(
+                "INVOICE",
+                styles["Heading1"]
+            )
+        )
+
+        story.append(Spacer(1, 8 * mm))
+
+        story.append(
+            Paragraph(
+                "Invoice No: " + str(invoice.get("number", "")),
+                styles["Normal"]
+            )
+        )
+
+        story.append(
+            Paragraph(
+                "Date: " + str(invoice.get("created", ""))[:10],
+                styles["Normal"]
+            )
+        )
+
+        story.append(Spacer(1, 5 * mm))
+
+        story.append(
+            Paragraph(
+                "Bill To: " + str(invoice.get("client", "")),
+                styles["Normal"]
+            )
+        )
+
+        story.append(
+            Paragraph(
+                "Phone: " + str(invoice.get("mobile", "")),
+                styles["Normal"]
+            )
+        )
+
+        story.append(
+            Paragraph(
+                "Email: " + str(invoice.get("email", "")),
+                styles["Normal"]
+            )
+        )
+
+        story.append(
+            Paragraph(
+                "Event: " + str(invoice.get("event", "")),
+                styles["Normal"]
+            )
+        )
+
+        story.append(Spacer(1, 8 * mm))
+
+        table_data = [
+            ["#", "Description", "Qty", "Rate", "Amount"]
+        ]
+
+        for index, item in enumerate(invoice.get("items", []), 1):
+
+            qty = number(item.get("qty", 1))
+
+            rate = number(item.get("rate", 0))
+
+            amount = qty * rate
+
+            table_data.append([
+                str(index),
+                str(item.get("name", "Service")),
+                str(qty),
+                "Rs. " + f"{rate:.2f}",
+                "Rs. " + f"{amount:.2f}"
+            ])
+
+        invoice_table = Table(
+            table_data,
+            colWidths=[
+                12 * mm,
+                75 * mm,
+                18 * mm,
+                32 * mm,
+                35 * mm
+            ]
+        )
+
+        invoice_table.setStyle(
+            TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#30251d")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#dddddd")),
+                ("PADDING", (0, 0), (-1, -1), 8),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
+            ])
+        )
+
+        story.append(invoice_table)
+
+        story.append(Spacer(1, 10 * mm))
+
+        summary_data = [
+            ["Subtotal", f"Rs. {number(invoice.get('subtotal')):.2f}"],
+            ["Discount", f"Rs. {number(invoice.get('discount')):.2f}"],
+            ["GST", f"Rs. {number(invoice.get('gst')):.2f}"],
+            ["Grand Total", f"Rs. {number(invoice.get('total')):.2f}"],
+            ["Amount Paid", f"Rs. {number(invoice.get('paid', invoice.get('advance'))):.2f}"],
+            ["Balance Due", f"Rs. {number(invoice.get('balance')):.2f}"]
+        ]
+
+        summary_table = Table(
+            summary_data,
+            colWidths=[75 * mm, 55 * mm],
+            hAlign="RIGHT"
+        )
+
+        summary_table.setStyle(
+            TableStyle([
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
+                ("PADDING", (0, 0), (-1, -1), 8),
+                ("FONTNAME", (0, -3), (-1, -3), "Helvetica-Bold"),
+                ("BACKGROUND", (0, -3), (-1, -3), colors.HexColor("#f8f5ef"))
+            ])
+        )
+
+        story.append(summary_table)
+
+        story.append(Spacer(1, 12 * mm))
+
+        story.append(
+            Paragraph(
+                str(settings.get("terms", "Thank you for choosing VINAYAK PHOTOGRAPHY.")),
+                styles["Normal"]
+            )
+        )
+
+        doc.build(story)
+
+        pdf_data = buffer.getvalue()
+
+        buffer.close()
+
+        response = make_response(pdf_data)
+
+        response.headers["Content-Type"] = "application/pdf"
+
+        response.headers["Content-Disposition"] = (
+            'attachment; filename="'
+            + str(invoice.get("number", "invoice"))
+            + '.pdf"'
+        )
+
+        return response
+
+    except ImportError:
+
+        return (
+            "PDF library is not installed. Please add reportlab to requirements.txt.",
+            500
+        )
 
 
 # ---------------- INVOICE PAYMENT UPDATE ----------------
@@ -1905,18 +2133,31 @@ def invoice_payment(invoice_id):
 
     db = load()
 
-    invoice = find_invoice(
-        db,
-        invoice_id
-    )
+    invoice = find_invoice(db, invoice_id)
 
     if not invoice:
         abort(404)
 
-    paid = max(
-        0,
-        number(request.form.get("paid"))
-    )
+    # Form mein paid field ho to total paid amount update hoga.
+    # amount field ho to usse naya payment add hoga.
+
+    if request.form.get("paid") is not None:
+
+        paid = max(
+            0,
+            number(request.form.get("paid"))
+        )
+
+    else:
+
+        additional_payment = max(
+            0,
+            number(request.form.get("amount"))
+        )
+
+        paid = number(
+            invoice.get("paid", invoice.get("advance", 0))
+        ) + additional_payment
 
     total = max(
         0,
@@ -1925,9 +2166,7 @@ def invoice_payment(invoice_id):
 
     if paid > total:
 
-        flash(
-            "Paid amount cannot exceed invoice total."
-        )
+        flash("Paid amount cannot exceed invoice total.")
 
         return redirect(
             url_for(
@@ -1936,10 +2175,7 @@ def invoice_payment(invoice_id):
             )
         )
 
-    invoice["paid"] = round(
-        paid,
-        2
-    )
+    invoice["paid"] = round(paid, 2)
 
     invoice["balance"] = round(
         total - paid,
@@ -1954,9 +2190,7 @@ def invoice_payment(invoice_id):
 
     save(db)
 
-    flash(
-        "Invoice payment updated successfully."
-    )
+    flash("Invoice payment updated successfully.")
 
     return redirect(
         url_for(
@@ -2000,9 +2234,7 @@ def settings():
 
         flash("Studio settings saved.")
 
-        return redirect(
-            url_for("settings")
-        )
+        return redirect(url_for("settings"))
 
     return render_template(
         "settings.html",
