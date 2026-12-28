@@ -134,25 +134,84 @@
     margin:8px 0;
 }
 .package-description{color:#7b7063;font-size:13px;line-height:1.6}
+
 .addon-list{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-    gap:12px;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:14px;
 }
 .addon-card{
     border:1px solid #e8dfd2;
-    padding:14px;
-    border-radius:9px;
+    padding:15px;
+    border-radius:10px;
+    background:#fff;
+    transition:.2s;
+}
+.addon-card.selected{
+    background:#fcf8f0;
+    border-color:#ad8953;
+}
+.addon-top{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:10px;
+}
+.addon-check{
+    display:flex;
+    align-items:center;
+    gap:8px;
     cursor:pointer;
 }
-.addon-card input{width:17px;height:17px;accent-color:#9b7540}
-.addon-card:has(input:checked){background:#fcf8f0;border-color:#ad8953}
+.addon-check input{
+    width:18px;
+    height:18px;
+    accent-color:#9b7540;
+}
 .addon-name{font-weight:bold;font-size:14px}
 .addon-price{color:#9b7540;font-weight:bold;white-space:nowrap}
+.addon-quantity{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:13px;
+    padding-top:12px;
+    border-top:1px solid #eee5d8;
+}
+.addon-quantity label{
+    font-size:13px;
+    color:#75634e;
+}
+.addon-quantity input{
+    width:85px;
+    padding:9px;
+    border:1px solid #ded5c8;
+    border-radius:7px;
+}
+.addon-line-total{
+    margin-top:10px;
+    text-align:right;
+    font-size:13px;
+    font-weight:bold;
+    color:#80613a;
+}
+.addon-total-box{
+    margin-top:18px;
+    padding:16px;
+    background:#f8f3e9;
+    border:1px solid #e8dfd2;
+    border-radius:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    font-weight:bold;
+}
+.addon-total-box strong{
+    font-size:21px;
+    color:#9b7540;
+}
 .item-row{
     display:grid;
     grid-template-columns:2fr .7fr 1fr auto;
@@ -195,264 +254,419 @@
 }
 </style><div class="quote-form-page"><h1>Create New Quotation</h1>
 <p class="form-subtitle">
-    Create a beautiful wedding photography quotation for your client.
-</p>
+Create a beautiful wedding photography quotation for your client.
+</p><form method="POST" enctype="multipart/form-data"><div class="form-section">
+    <div class="section-label">CLIENT INFORMATION</div>
+    <h2>Client Details</h2>
 
-<form method="POST" enctype="multipart/form-data">
+    <div class="form-grid">
 
-    <div class="form-section">
-        <div class="section-label">CLIENT INFORMATION</div>
-        <h2>Client Details</h2>
+        <div class="form-group">
+            <label>Quotation Number (Auto Generated)</label>
+            <input class="quotation-number-input" type="text"
+                   id="quotationNumber" name="number"
+                   value="{{ next_quote_number or '' }}"
+                   placeholder="Generating quotation number..."
+                   readonly required>
+        </div>
 
-        <div class="form-grid">
+        <div class="form-group">
+            <label>Client Name *</label>
+            <input type="text" name="client" placeholder="Enter client name" required>
+        </div>
 
+        <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="text" name="mobile" placeholder="Enter mobile number">
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email" placeholder="Enter email address">
+        </div>
+
+        <div class="form-group">
+            <label>Event Name</label>
+            <input type="text" name="event" placeholder="Wedding / Engagement">
+        </div>
+
+        <div class="form-group">
+            <label>Venue</label>
+            <input type="text" name="venue" placeholder="Enter venue name">
+        </div>
+
+        <div class="form-group">
+            <label>Event Dates (General)</label>
+            <input type="text" name="dates" placeholder="Example: 1 Jan - 3 Jan 2027">
+        </div>
+
+        <div class="form-group">
+            <label>Quotation Validity</label>
+            <input type="text" name="valid" placeholder="Example: 7 Days">
+        </div>
+
+    </div>
+</div>
+
+<div class="form-section">
+    <div class="section-label">FUNCTION DETAILS</div>
+    <h2>Event Schedule</h2>
+
+    <p style="font-size:13px;color:#887966;margin-top:-8px;">
+        Add all functions separately with their date and time.
+    </p>
+
+    <div id="eventContainer">
+        <div class="event-row">
             <div class="form-group">
-                <label>Quotation Number (Auto Generated)</label>
-                <input class="quotation-number-input"
-                       type="text"
-                       id="quotationNumber"
-                       name="number"
-                       value="{{ next_quote_number or '' }}"
-                       placeholder="Generating quotation number..."
-                       readonly
-                       required>
+                <label>Event Date</label>
+                <input type="date" name="event_date[]">
             </div>
 
             <div class="form-group">
-                <label>Client Name *</label>
-                <input type="text" name="client" placeholder="Enter client name" required>
+                <label>Function Name</label>
+                <input type="text" name="event_function[]" placeholder="Haldi / Mehndi / Wedding">
             </div>
 
             <div class="form-group">
-                <label>Mobile Number</label>
-                <input type="text" name="mobile" placeholder="Enter mobile number">
+                <label>Function Time</label>
+                <input type="text" name="event_time[]" placeholder="Example: 10:00 AM">
             </div>
 
-            <div class="form-group">
-                <label>Email Address</label>
-                <input type="email" name="email" placeholder="Enter email address">
-            </div>
-
-            <div class="form-group">
-                <label>Event Name</label>
-                <input type="text" name="event" placeholder="Wedding / Engagement">
-            </div>
-
-            <div class="form-group">
-                <label>Venue</label>
-                <input type="text" name="venue" placeholder="Enter venue name">
-            </div>
-
-            <div class="form-group">
-                <label>Event Dates (General)</label>
-                <input type="text" name="dates" placeholder="Example: 1 Jan - 3 Jan 2027">
-            </div>
-
-            <div class="form-group">
-                <label>Quotation Validity</label>
-                <input type="text" name="valid" placeholder="Example: 7 Days">
-            </div>
-
+            <button type="button" class="remove-event" onclick="removeEvent(this)">Remove</button>
         </div>
     </div>
 
-    <div class="form-section">
-        <div class="section-label">FUNCTION DETAILS</div>
-        <h2>Event Schedule</h2>
-        <p style="font-size:13px;color:#887966;margin-top:-8px;">
-            Add all functions separately with their date and time.
-        </p>
+    <button type="button" class="add-event-btn" onclick="addEvent()">
+        + Add Another Function
+    </button>
+</div>
 
-        <div id="eventContainer">
-            <div class="event-row">
-                <div class="form-group">
-                    <label>Event Date</label>
-                    <input type="date" name="event_date[]">
-                </div>
-                <div class="form-group">
-                    <label>Function Name</label>
-                    <input type="text" name="event_function[]" placeholder="Haldi / Mehndi / Wedding">
-                </div>
-                <div class="form-group">
-                    <label>Function Time</label>
-                    <input type="text" name="event_time[]" placeholder="Example: 10:00 AM">
-                </div>
-                <button type="button" class="remove-event" onclick="removeEvent(this)">Remove</button>
-            </div>
-        </div>
+<div class="form-section">
+    <div class="section-label">PHOTOGRAPHY COLLECTIONS</div>
+    <h2>Select Package</h2>
 
-        <button type="button" class="add-event-btn" onclick="addEvent()">
-            + Add Another Function
-        </button>
+    <div class="package-grid">
+        {% for p in packages %}
+        <label class="package-card">
+            <input type="radio" name="selected_package" value="{{ p.id }}" onchange="selectPackage(this)">
+            <h3>{{ p.name }}</h3>
+            <div class="package-price">₹{{ "{:,.0f}".format(p.price|float) }}</div>
+
+            {% if p.description %}
+            <div class="package-description">{{ p.description }}</div>
+            {% endif %}
+
+            {% if p.get('features') %}
+            <div class="package-description">{{ p.features }}</div>
+            {% endif %}
+        </label>
+        {% else %}
+        <p style="color:#a33b2e;">No packages available. Please add packages from the dashboard.</p>
+        {% endfor %}
     </div>
+</div>
 
-    <div class="form-section">
-        <div class="section-label">PHOTOGRAPHY COLLECTIONS</div>
-        <h2>Select Package</h2>
+<div class="form-section">
+    <div class="section-label">EXTRA SERVICES</div>
+    <h2>Make It Yours</h2>
 
-        <div class="package-grid">
-            {% for p in packages %}
-            <label class="package-card">
-                <input type="radio" name="selected_package" value="{{ p.id }}" onchange="selectPackage(this)">
-                <h3>{{ p.name }}</h3>
-                <div class="package-price">₹{{ "{:,.0f}".format(p.price|float) }}</div>
-                {% if p.description %}
-                <div class="package-description">{{ p.description }}</div>
-                {% endif %}
-                {% if p.get('features') %}
-                <div class="package-description">{{ p.features }}</div>
-                {% endif %}
-            </label>
-            {% else %}
-            <p style="color:#a33b2e;">No packages available. Please add packages from the dashboard.</p>
-            {% endfor %}
-        </div>
-    </div>
+    <p style="font-size:13px;color:#887966;margin-top:-8px;">
+        Select a service and enter how many days, reels or frames are required.
+    </p>
 
-    <div class="form-section">
-        <div class="section-label">EXTRA SERVICES</div>
-        <h2>Make It Yours</h2>
+    <div class="addon-list">
 
-        <div class="addon-list">
-            {% for a in addons %}
-            <label class="addon-card">
-                <span>
-                    <input type="checkbox" name="selected_addons" value="{{ a.id }}">
+        {% for a in addons %}
+        <div class="addon-card">
+
+            <div class="addon-top">
+                <label class="addon-check">
+                    <input type="checkbox"
+                           name="selected_addons"
+                           value="{{ a.id }}"
+                           onchange="toggleAddon(this)">
                     <span class="addon-name">{{ a.name }}</span>
+                </label>
+
+                <span class="addon-price">
+                    ₹{{ "{:,.0f}".format(a.price|float) }}
                 </span>
-                <span class="addon-price">+ ₹{{ "{:,.0f}".format(a.price|float) }}</span>
-            </label>
-            {% else %}
-            <p style="color:#887966;">No add-ons available.</p>
-            {% endfor %}
+            </div>
+
+            <div class="addon-quantity">
+                <label class="addon-unit-label">Quantity</label>
+
+                <input type="number"
+                       name="addon_qty_{{ a.id }}"
+                       class="addon-qty"
+                       min="1"
+                       step="1"
+                       value="1"
+                       data-rate="{{ a.price|float }}"
+                       data-addon-id="{{ a.id }}"
+                       disabled
+                       oninput="calculateAddonTotal()">
+            </div>
+
+            <div class="addon-line-total">
+                Amount: <span class="addon-line-amount">₹0</span>
+            </div>
+
+        </div>
+        {% else %}
+        <p style="color:#887966;">No add-ons available.</p>
+        {% endfor %}
+
+    </div>
+
+    <div class="addon-total-box">
+        <span>Total Extra Services</span>
+        <strong id="addonGrandTotal">₹0</strong>
+    </div>
+</div>
+
+<div class="form-section">
+    <div class="section-label">CUSTOM PRICING</div>
+    <h2>Additional Services</h2>
+
+    <div id="itemsContainer">
+        <div class="item-row">
+            <input type="text" name="item_name[]" placeholder="Service name">
+            <input type="number" name="item_qty[]" placeholder="Qty" min="1" value="1">
+            <input type="number" name="item_rate[]" placeholder="Rate ₹" min="0" step="0.01">
+            <button type="button" class="remove-item" onclick="removeItem(this)">×</button>
         </div>
     </div>
 
-    <div class="form-section">
-        <div class="section-label">CUSTOM PRICING</div>
-        <h2>Additional Services</h2>
+    <button type="button" class="add-item-btn" onclick="addItem()">
+        + Add Service
+    </button>
+</div>
 
-        <div id="itemsContainer">
-            <div class="item-row">
-                <input type="text" name="item_name[]" placeholder="Service name">
-                <input type="number" name="item_qty[]" placeholder="Qty" min="1" value="1">
-                <input type="number" name="item_rate[]" placeholder="Rate ₹" min="0" step="0.01">
-                <button type="button" class="remove-item" onclick="removeItem(this)">×</button>
-            </div>
+<div class="form-section">
+    <div class="section-label">INVESTMENT DETAILS</div>
+    <h2>Pricing & Payment</h2>
+
+    <div class="pricing-grid">
+
+        <div class="form-group">
+            <label>Discount Amount (₹)</label>
+            <input type="number" name="discount" value="0" min="0" step="0.01">
         </div>
 
-        <button type="button" class="add-item-btn" onclick="addItem()">
-            + Add Service
-        </button>
-    </div>
-
-    <div class="form-section">
-        <div class="section-label">INVESTMENT DETAILS</div>
-        <h2>Pricing & Payment</h2>
-
-        <div class="pricing-grid">
-            <div class="form-group">
-                <label>Discount Amount (₹)</label>
-                <input type="number" name="discount" value="0" min="0" step="0.01">
-            </div>
-            <div class="form-group">
-                <label>GST Rate (%)</label>
-                <input type="number" name="gst_rate" value="0" min="0" step="0.01">
-            </div>
-            <div class="form-group">
-                <label>Advance Payment (₹)</label>
-                <input type="number" name="advance" value="0" min="0" step="0.01">
-            </div>
-            <div class="form-group">
-                <label>Design / Album Details</label>
-                <input type="text" name="design" placeholder="Example: Premium Album">
-            </div>
+        <div class="form-group">
+            <label>GST Rate (%)</label>
+            <input type="number" name="gst_rate" value="0" min="0" step="0.01">
         </div>
-    </div>
 
-    <div class="form-section">
-        <div class="section-label">PERSONAL TOUCH</div>
-        <h2>Cover Photo & Notes</h2>
-
-        <div class="form-grid">
-            <div class="form-group full">
-                <label>Quotation Cover Photo</label>
-                <input type="file" name="photo" accept="image/*">
-            </div>
-            <div class="form-group full">
-                <label>Special Notes / Terms</label>
-                <textarea name="notes" placeholder="Enter special instructions, terms and conditions..."></textarea>
-            </div>
+        <div class="form-group">
+            <label>Advance Payment (₹)</label>
+            <input type="number" name="advance" value="0" min="0" step="0.01">
         </div>
-    </div>
 
-    <div class="submit-area">
-        <button type="submit" class="submit-btn">Create Quotation</button>
+        <div class="form-group">
+            <label>Design / Album Details</label>
+            <input type="text" name="design" placeholder="Example: Premium Album">
+        </div>
+
     </div>
+</div>
+
+<div class="form-section">
+    <div class="section-label">PERSONAL TOUCH</div>
+    <h2>Cover Photo & Notes</h2>
+
+    <div class="form-grid">
+
+        <div class="form-group full">
+            <label>Quotation Cover Photo</label>
+            <input type="file" name="photo" accept="image/*">
+        </div>
+
+        <div class="form-group full">
+            <label>Special Notes / Terms</label>
+            <textarea name="notes" placeholder="Enter special instructions, terms and conditions..."></textarea>
+        </div>
+
+    </div>
+</div>
+
+<div class="submit-area">
+    <button type="submit" class="submit-btn">Create Quotation</button>
+</div>
 
 </form>
-
 </div><script>
+
+// ---------------- EVENT FUNCTIONS ----------------
+
 function addEvent(){
-    const container=document.getElementById("eventContainer");
-    const row=document.createElement("div");
-    row.className="event-row";
-    row.innerHTML=`
+
+    const container = document.getElementById("eventContainer");
+    const row = document.createElement("div");
+
+    row.className = "event-row";
+
+    row.innerHTML = `
         <div class="form-group">
             <label>Event Date</label>
             <input type="date" name="event_date[]">
         </div>
+
         <div class="form-group">
             <label>Function Name</label>
             <input type="text" name="event_function[]" placeholder="Haldi / Mehndi / Wedding">
         </div>
+
         <div class="form-group">
             <label>Function Time</label>
             <input type="text" name="event_time[]" placeholder="Example: 10:00 AM">
         </div>
+
         <button type="button" class="remove-event" onclick="removeEvent(this)">Remove</button>
     `;
+
     container.appendChild(row);
 }
 
 function removeEvent(button){
-    const container=document.getElementById("eventContainer");
-    if(container.children.length>1){
+
+    const container = document.getElementById("eventContainer");
+
+    if(container.children.length > 1){
         button.closest(".event-row").remove();
     }else{
         alert("At least one event row is required.");
     }
 }
 
+
+// ---------------- ADDON QUANTITY ----------------
+
+function getAddonUnit(name){
+
+    const value = name.toLowerCase();
+
+    if(value.includes("drone") ||
+       value.includes("candid") ||
+       value.includes("cinematic")){
+        return "Number of Days";
+    }
+
+    if(value.includes("iphone") ||
+       value.includes("reel")){
+        return "Number of Reels";
+    }
+
+    if(value.includes("led") ||
+       value.includes("frame")){
+        return "Number of Frames";
+    }
+
+    return "Quantity";
+}
+
+function toggleAddon(checkbox){
+
+    const card = checkbox.closest(".addon-card");
+    const quantity = card.querySelector(".addon-qty");
+    const label = card.querySelector(".addon-unit-label");
+    const name = card.querySelector(".addon-name").textContent;
+
+    quantity.disabled = !checkbox.checked;
+
+    card.classList.toggle("selected", checkbox.checked);
+
+    label.textContent = getAddonUnit(name);
+
+    if(!checkbox.checked){
+        quantity.value = 1;
+    }
+
+    calculateAddonTotal();
+}
+
+function calculateAddonTotal(){
+
+    let grandTotal = 0;
+
+    document.querySelectorAll(".addon-card").forEach(card => {
+
+        const checkbox = card.querySelector('input[type="checkbox"]');
+        const quantity = card.querySelector(".addon-qty");
+        const amountLabel = card.querySelector(".addon-line-amount");
+
+        let amount = 0;
+
+        if(checkbox.checked){
+
+            let qty = parseInt(quantity.value, 10);
+
+            if(!Number.isFinite(qty) || qty < 1){
+                qty = 1;
+                quantity.value = 1;
+            }
+
+            const rate = parseFloat(quantity.dataset.rate) || 0;
+
+            amount = qty * rate;
+
+            grandTotal += amount;
+        }
+
+        amountLabel.textContent = "₹" + amount.toLocaleString("en-IN");
+    });
+
+    document.getElementById("addonGrandTotal").textContent =
+        "₹" + grandTotal.toLocaleString("en-IN");
+}
+
+
+// ---------------- CUSTOM ITEMS ----------------
+
 function addItem(){
-    const container=document.getElementById("itemsContainer");
-    const row=document.createElement("div");
-    row.className="item-row";
-    row.innerHTML=`
+
+    const container = document.getElementById("itemsContainer");
+    const row = document.createElement("div");
+
+    row.className = "item-row";
+
+    row.innerHTML = `
         <input type="text" name="item_name[]" placeholder="Service name">
         <input type="number" name="item_qty[]" placeholder="Qty" min="1" value="1">
         <input type="number" name="item_rate[]" placeholder="Rate ₹" min="0" step="0.01">
         <button type="button" class="remove-item" onclick="removeItem(this)">×</button>
     `;
+
     container.appendChild(row);
 }
 
 function removeItem(button){
-    const container=document.getElementById("itemsContainer");
-    if(container.children.length>1){
+
+    const container = document.getElementById("itemsContainer");
+
+    if(container.children.length > 1){
         button.closest(".item-row").remove();
     }else{
         alert("At least one service row is required.");
     }
 }
 
+
+// ---------------- PACKAGE SELECTION ----------------
+
 function selectPackage(input){
-    document.querySelectorAll(".package-card").forEach(card=>{
-        card.style.borderColor="#e2d8c9";
-        card.style.background="#fff";
+
+    document.querySelectorAll(".package-card").forEach(card => {
+        card.style.borderColor = "#e2d8c9";
+        card.style.background = "#fff";
     });
-    const card=input.closest(".package-card");
-    card.style.borderColor="#ad8953";
-    card.style.background="#fcf8f0";
+
+    const card = input.closest(".package-card");
+
+    card.style.borderColor = "#ad8953";
+    card.style.background = "#fcf8f0";
 }
+
 </script>{% endblock %}
