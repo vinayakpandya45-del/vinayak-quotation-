@@ -27,8 +27,6 @@ from gallery_routes import setup_gallery
 from invitation_routes import setup_invitations
 
 
-# ---------------- BASIC CONFIGURATION ----------------
-
 ROOT = Path(__file__).parent
 
 DATA = ROOT / "data"
@@ -74,7 +72,6 @@ def default_db():
         "bookings": [],
         "galleries": [],
         "invitations": [],
-
         "settings": {
             "studio": "VINAYAK PHOTOGRAPHY",
             "tagline": "The Wedding Storyteller",
@@ -215,7 +212,13 @@ def save(data):
 def number(value, default=0):
 
     try:
-        return float(value or default)
+
+        result = float(value or default)
+
+        if result != result:
+            return float(default)
+
+        return result
 
     except (ValueError, TypeError):
         return float(default)
@@ -231,6 +234,38 @@ def quantity(value, default=1):
 
     except (ValueError, TypeError):
         return default
+
+
+def safe_days(value, default=1):
+
+    try:
+
+        result = int(float(value))
+
+        return max(1, min(result, 365))
+
+    except (ValueError, TypeError):
+        return default
+
+
+def item_amount(item):
+
+    qty = number(item.get("qty", 1), 1)
+
+    rate = number(item.get("rate", 0))
+
+    days = safe_days(item.get("days", 1))
+
+    pricing_type = item.get(
+        "pricing_type",
+        "fixed"
+    )
+
+    if pricing_type == "per_day":
+
+        return round(qty * rate * days, 2)
+
+    return round(qty * rate, 2)
 
 
 # ---------------- QUOTATION NUMBER ----------------
@@ -522,6 +557,29 @@ def create_invoice_from_quote(db, quote):
         total - advance
     )
 
+    invoice_items = []
+
+    for old_item in quote.get("items", []):
+
+        item = dict(old_item)
+
+        item.setdefault("days", 1)
+
+        item.setdefault("pricing_type", "fixed")
+
+        item["amount"] = round(
+            number(
+                item.get(
+                    "amount",
+                    number(item.get("qty", 1))
+                    * number(item.get("rate", 0))
+                )
+            ),
+            2
+        )
+
+        invoice_items.append(item)
+
     invoice = {
 
         "id": uuid.uuid4().hex,
@@ -546,10 +604,7 @@ def create_invoice_from_quote(db, quote):
 
         "dates": quote.get("dates", ""),
 
-        "items": [
-            dict(item)
-            for item in quote.get("items", [])
-        ],
+        "items": invoice_items,
 
         "subtotal": number(quote.get("subtotal")),
 
@@ -710,7 +765,7 @@ def quote_new():
 
         quotation_number = submitted_number
 
-    # ---------------- PHOTO UPLOAD ----------------
+    # PHOTO UPLOAD
 
     photo_data = ""
 
@@ -755,7 +810,7 @@ def quote_new():
             f"data:{photo.mimetype};base64,{encoded}"
         )
 
-    # ---------------- EVENT SCHEDULE ----------------
+    # EVENT SCHEDULE
 
     event_dates = request.form.getlist("event_date[]")
 
@@ -813,7 +868,7 @@ def quote_new():
 
         })
 
-    # ---------------- QUOTATION ITEMS ----------------
+    # QUOTATION ITEMS
 
     names = request.form.getlist("item_name[]")
 
@@ -858,7 +913,7 @@ def quote_new():
 
         })
 
-    # ---------------- ADD-ON QUANTITY ----------------
+    # ADD-ON QUANTITY
 
     selected_addon_ids = request.form.getlist("selected_addons")
 
@@ -908,7 +963,7 @@ def quote_new():
             addon.get("name", "Add-on")
         )
 
-    # ---------------- QUOTATION CALCULATION ----------------
+    # QUOTATION CALCULATION
 
     subtotal = sum(
         x["qty"] * x["rate"]
@@ -1125,8 +1180,6 @@ def client_choose(token):
 
     items = []
 
-    # ---------------- SELECTED PACKAGE ----------------
-
     if selected_package:
 
         items.append({
@@ -1138,8 +1191,6 @@ def client_choose(token):
             "rate": number(selected_package["price"])
 
         })
-
-    # ---------------- SELECTED ADD-ONS ----------------
 
     for addon_id in addon_ids:
 
@@ -1180,8 +1231,6 @@ def client_choose(token):
             addon.get("name", "Add-on")
         )
 
-    # ---------------- TOTAL CALCULATION ----------------
-
     subtotal = sum(
         number(x.get("qty", 1))
         * number(x.get("rate", 0))
@@ -1211,8 +1260,6 @@ def client_choose(token):
     gst = taxable * gst_rate / 100
 
     total = taxable + gst
-
-    # ---------------- SAVE CLIENT SELECTION ----------------
 
     quote["items"] = items
 
@@ -1493,28 +1540,41 @@ def packages():
 
     if request.method == "POST":
 
-        item_type = request.form.get("type", "").strip()
+        item_type = request.form.get(
+            "type", ""
+        ).strip()
 
-        item_id = request.form.get("item_id", "").strip()
+        item_id = request.form.get(
+            "item_id", ""
+        ).strip()
 
-        name = request.form.get("name", "").strip()
+        name = request.form.get(
+            "name", ""
+        ).strip()
 
-        price = number(request.form.get("price"))
+        price = max(
+            0,
+            number(request.form.get("price"))
+        )
 
-        details = request.form.get("details", "").strip()
+        details = request.form.get(
+            "details", ""
+        ).strip()
+
+        pricing_type = request.form.get(
+            "pricing_type",
+            "fixed"
+        ).strip()
 
         if item_type not in ["package", "addon"]:
             abort(400)
 
+        if pricing_type not in ["fixed", "per_day"]:
+            pricing_type = "fixed"
+
         if not name:
 
             flash("Please enter a name.")
-
-            return redirect(url_for("packages"))
-
-        if price < 0:
-
-            flash("Price cannot be negative.")
 
             return redirect(url_for("packages"))
 
@@ -1545,6 +1605,12 @@ def packages():
 
             existing_item["details"] = details
 
+            existing_item["pricing_type"] = (
+                pricing_type
+                if item_type == "addon"
+                else "fixed"
+            )
+
             flash(
                 "Package updated successfully."
                 if item_type == "package"
@@ -1561,7 +1627,13 @@ def packages():
 
                 "price": price,
 
-                "details": details
+                "details": details,
+
+                "pricing_type": (
+                    pricing_type
+                    if item_type == "addon"
+                    else "fixed"
+                )
 
             }
 
@@ -1689,17 +1761,26 @@ def invoice_new():
 
     db = load()
 
+    packages_list = db.get("packages", [])
+
+    addons_list = db.get("addons", [])
+
     if request.method == "GET":
 
         return render_template(
             "invoice_form.html",
             db=db,
-            s=db["settings"]
+            s=db["settings"],
+            packages=packages_list,
+            addons=addons_list
         )
 
-    # ---------------- CLIENT DETAILS ----------------
+    # CLIENT DETAILS
 
-    client = request.form.get("client", "").strip()
+    client = request.form.get(
+        "client",
+        ""
+    ).strip()
 
     if not client:
 
@@ -1707,7 +1788,142 @@ def invoice_new():
 
         return redirect(url_for("invoice_new"))
 
-    # ---------------- INVOICE ITEMS ----------------
+    # INVOICE ITEMS
+
+    items = []
+
+    # SELECTED PACKAGE
+
+    package_id = request.form.get(
+        "package_id",
+        ""
+    ).strip()
+
+    package_days = safe_days(
+        request.form.get("package_days", 1)
+    )
+
+    if package_id:
+
+        selected_package = next(
+            (
+                p for p in packages_list
+                if str(p.get("id")) == package_id
+            ),
+            None
+        )
+
+        if not selected_package:
+
+            flash("Selected package was not found.")
+
+            return redirect(url_for("invoice_new"))
+
+        package_rate = max(
+            0,
+            number(selected_package.get("price"))
+        )
+
+        items.append({
+
+            "name": selected_package.get(
+                "name",
+                "Package"
+            ),
+
+            "qty": 1,
+
+            "rate": package_rate,
+
+            "days": package_days,
+
+            "pricing_type": "fixed",
+
+            "amount": round(package_rate, 2)
+
+        })
+
+    # SELECTED ADD-ONS
+
+    selected_addon_ids = request.form.getlist(
+        "addon_ids"
+    )
+
+    for addon_id in selected_addon_ids:
+
+        addon = next(
+            (
+                a for a in addons_list
+                if str(a.get("id")) == str(addon_id)
+            ),
+            None
+        )
+
+        if not addon:
+            continue
+
+        addon_qty = quantity(
+            request.form.get(
+                f"addon_qty_{addon_id}",
+                1
+            )
+        )
+
+        addon_days = safe_days(
+            request.form.get(
+                f"addon_days_{addon_id}",
+                1
+            )
+        )
+
+        addon_rate = max(
+            0,
+            number(addon.get("price"))
+        )
+
+        addon_pricing_type = addon.get(
+            "pricing_type",
+            "fixed"
+        )
+
+        if addon_pricing_type not in ["fixed", "per_day"]:
+            addon_pricing_type = "fixed"
+
+        if addon_pricing_type == "per_day":
+
+            amount = (
+                addon_qty
+                * addon_rate
+                * addon_days
+            )
+
+        else:
+
+            amount = (
+                addon_qty
+                * addon_rate
+            )
+
+        items.append({
+
+            "name": addon.get(
+                "name",
+                "Add-on"
+            ),
+
+            "qty": addon_qty,
+
+            "rate": addon_rate,
+
+            "days": addon_days,
+
+            "pricing_type": addon_pricing_type,
+
+            "amount": round(amount, 2)
+
+        })
+
+    # CUSTOM ITEMS
 
     names = request.form.getlist("item_name[]")
 
@@ -1715,7 +1931,11 @@ def invoice_new():
 
     rates = request.form.getlist("item_rate[]")
 
-    items = []
+    days_list = request.form.getlist("item_days[]")
+
+    pricing_types = request.form.getlist(
+        "item_pricing_type[]"
+    )
 
     for index, name in enumerate(names):
 
@@ -1739,13 +1959,42 @@ def invoice_new():
             )
         )
 
+        days = safe_days(
+            days_list[index]
+            if index < len(days_list)
+            else 1
+        )
+
+        pricing_type = (
+            pricing_types[index]
+            if index < len(pricing_types)
+            else "fixed"
+        )
+
+        if pricing_type not in ["fixed", "per_day"]:
+            pricing_type = "fixed"
+
+        if pricing_type == "per_day":
+
+            amount = qty * rate * days
+
+        else:
+
+            amount = qty * rate
+
         items.append({
 
             "name": name,
 
             "qty": qty,
 
-            "rate": rate
+            "rate": rate,
+
+            "days": days,
+
+            "pricing_type": pricing_type,
+
+            "amount": round(amount, 2)
 
         })
 
@@ -1755,16 +2004,21 @@ def invoice_new():
 
         return redirect(url_for("invoice_new"))
 
-    # ---------------- INVOICE CALCULATION ----------------
+    # INVOICE CALCULATION
 
     subtotal = sum(
-        x["qty"] * x["rate"]
-        for x in items
+        number(item.get("amount"))
+        for item in items
     )
 
     discount = max(
         0,
         number(request.form.get("discount"))
+    )
+
+    discount = min(
+        discount,
+        subtotal
     )
 
     gst_rate = max(
@@ -1807,15 +2061,30 @@ def invoice_new():
 
         "client": client,
 
-        "mobile": request.form.get("mobile", "").strip(),
+        "mobile": request.form.get(
+            "mobile",
+            ""
+        ).strip(),
 
-        "email": request.form.get("email", "").strip(),
+        "email": request.form.get(
+            "email",
+            ""
+        ).strip(),
 
-        "event": request.form.get("event", "").strip(),
+        "event": request.form.get(
+            "event",
+            ""
+        ).strip(),
 
-        "venue": request.form.get("venue", "").strip(),
+        "venue": request.form.get(
+            "venue",
+            ""
+        ).strip(),
 
-        "dates": request.form.get("dates", "").strip(),
+        "dates": request.form.get(
+            "dates",
+            ""
+        ).strip(),
 
         "items": items,
 
@@ -1947,9 +2216,9 @@ def public_invoice_pdf(token):
 
         story = []
 
-        settings = db.get("settings", {})
+        settings_data = db.get("settings", {})
 
-        studio = settings.get(
+        studio = settings_data.get(
             "studio",
             "VINAYAK PHOTOGRAPHY"
         )
@@ -2017,21 +2286,48 @@ def public_invoice_pdf(token):
         story.append(Spacer(1, 8 * mm))
 
         table_data = [
-            ["#", "Description", "Qty", "Rate", "Amount"]
+            [
+                "#",
+                "Description",
+                "Qty",
+                "Days",
+                "Rate",
+                "Amount"
+            ]
         ]
 
-        for index, item in enumerate(invoice.get("items", []), 1):
+        for index, item in enumerate(
+            invoice.get("items", []),
+            1
+        ):
 
             qty = number(item.get("qty", 1))
 
             rate = number(item.get("rate", 0))
 
-            amount = qty * rate
+            days = safe_days(item.get("days", 1))
+
+            pricing_type = item.get(
+                "pricing_type",
+                "fixed"
+            )
+
+            amount = number(
+                item.get(
+                    "amount",
+                    qty * rate * (
+                        days
+                        if pricing_type == "per_day"
+                        else 1
+                    )
+                )
+            )
 
             table_data.append([
                 str(index),
                 str(item.get("name", "Service")),
                 str(qty),
+                str(days),
                 "Rs. " + f"{rate:.2f}",
                 "Rs. " + f"{amount:.2f}"
             ])
@@ -2039,9 +2335,10 @@ def public_invoice_pdf(token):
         invoice_table = Table(
             table_data,
             colWidths=[
-                12 * mm,
-                75 * mm,
-                18 * mm,
+                9 * mm,
+                48 * mm,
+                14 * mm,
+                14 * mm,
                 32 * mm,
                 35 * mm
             ]
@@ -2052,7 +2349,7 @@ def public_invoice_pdf(token):
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#30251d")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#dddddd")),
-                ("PADDING", (0, 0), (-1, -1), 8),
+                ("PADDING", (0, 0), (-1, -1), 6),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
             ])
         )
@@ -2091,7 +2388,10 @@ def public_invoice_pdf(token):
 
         story.append(
             Paragraph(
-                str(settings.get("terms", "Thank you for choosing VINAYAK PHOTOGRAPHY.")),
+                str(settings_data.get(
+                    "terms",
+                    "Thank you for choosing VINAYAK PHOTOGRAPHY."
+                )),
                 styles["Normal"]
             )
         )
@@ -2137,9 +2437,6 @@ def invoice_payment(invoice_id):
 
     if not invoice:
         abort(404)
-
-    # Form mein paid field ho to total paid amount update hoga.
-    # amount field ho to usse naya payment add hoga.
 
     if request.form.get("paid") is not None:
 
