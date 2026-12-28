@@ -11,15 +11,50 @@ import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 
 
-WIDTH = 1280
-HEIGHT = 720
+BASE_DIR = Path(__file__).resolve().parent
 
-BACKGROUND = (250, 246, 237)
-GOLD = (150, 108, 48)
+MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
+
 DARK = (65, 49, 35)
+GOLD = (150, 108, 48)
+WHITE = (255, 255, 255)
+
+
+THEMES = {
+    "royal_gold": {
+        "background": (250, 246, 237),
+        "text": (65, 49, 35),
+        "accent": (150, 108, 48)
+    },
+
+    "floral": {
+        "background": (255, 244, 247),
+        "text": (105, 58, 75),
+        "accent": (190, 115, 140)
+    },
+
+    "traditional": {
+        "background": (250, 235, 210),
+        "text": (110, 45, 25),
+        "accent": (175, 95, 30)
+    },
+
+    "luxury_maroon": {
+        "background": (65, 15, 30),
+        "text": (255, 240, 215),
+        "accent": (220, 180, 105)
+    },
+
+    "minimal_ivory": {
+        "background": (255, 253, 245),
+        "text": (75, 75, 75),
+        "accent": (170, 145, 105)
+    }
+}
 
 
 def get_value(data, key, default=""):
+
     value = data.get(key, default)
 
     if isinstance(value, list):
@@ -29,80 +64,186 @@ def get_value(data, key, default=""):
 
 
 def get_font(size):
+
     font_paths = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     ]
 
     for path in font_paths:
+
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
 
     return ImageFont.load_default()
 
 
-def draw_center(draw, text, y, font, fill):
-    text = str(text)
+def get_color(value, default):
 
-    box = draw.textbbox((0, 0), text, font=font)
-    width = box[2] - box[0]
+    try:
 
-    draw.text(
-        ((WIDTH - width) // 2, y),
+        if isinstance(value, str) and value.startswith("#"):
+
+            value = value.lstrip("#")
+
+            return tuple(
+                int(value[i:i + 2], 16)
+                for i in (0, 2, 4)
+            )
+
+    except Exception:
+        pass
+
+    return default
+
+
+def wrap_text(draw, text, font, max_width):
+
+    words = str(text).split()
+
+    lines = []
+    current = ""
+
+    for word in words:
+
+        test = current + " " + word if current else word
+
+        box = draw.textbbox(
+            (0, 0),
+            test,
+            font=font
+        )
+
+        if box[2] - box[0] <= max_width:
+            current = test
+
+        else:
+
+            if current:
+                lines.append(current)
+
+            current = word
+
+    if current:
+        lines.append(current)
+
+    return lines
+
+
+def draw_center(draw, text, y, font, fill, width, max_width):
+
+    lines = wrap_text(
+        draw,
         text,
-        font=font,
-        fill=fill
+        font,
+        max_width
     )
 
+    for line in lines:
 
-def create_slide(lines, path):
+        box = draw.textbbox(
+            (0, 0),
+            line,
+            font=font
+        )
+
+        text_width = box[2] - box[0]
+
+        draw.text(
+            ((width - text_width) // 2, y),
+            line,
+            font=font,
+            fill=fill
+        )
+
+        y += (box[3] - box[1]) + 15
+
+    return y
+
+
+def create_slide(lines, path, width, height, theme):
+
+    background = theme["background"]
+    text_color = theme["text"]
+    accent = theme["accent"]
 
     image = Image.new(
         "RGB",
-        (WIDTH, HEIGHT),
-        BACKGROUND
+        (width, height),
+        background
     )
 
     draw = ImageDraw.Draw(image)
 
+    margin = int(width * 0.045)
+
     draw.rounded_rectangle(
-        (35, 35, WIDTH - 35, HEIGHT - 35),
+        (
+            margin,
+            margin,
+            width - margin,
+            height - margin
+        ),
         radius=25,
-        outline=GOLD,
-        width=3
+        outline=accent,
+        width=max(2, int(width * 0.003))
     )
+
+    title_size = int(width * 0.032)
 
     draw_center(
         draw,
         "WEDDING INVITATION",
-        100,
-        get_font(30),
-        GOLD
+        int(height * 0.13),
+        get_font(title_size),
+        accent,
+        width,
+        width - margin * 4
     )
 
-    y = 230
+    total_height = sum(
+        int(height * 0.055) + 25
+        for text, size in lines
+        if text
+    )
+
+    y = max(
+        int(height * 0.25),
+        (height - total_height) // 2
+    )
 
     for text, size in lines:
 
         if not text:
             continue
 
-        draw_center(
+        actual_size = max(
+            20,
+            int(size * width / 1280)
+        )
+
+        font = get_font(actual_size)
+
+        y = draw_center(
             draw,
             text,
             y,
-            get_font(size),
-            DARK
+            font,
+            text_color,
+            width,
+            width - margin * 4
         )
 
-        y += size + 35
+        y += int(height * 0.018)
 
     draw_center(
         draw,
         "With Love & Blessings",
-        590,
-        get_font(25),
-        GOLD
+        int(height * 0.88),
+        get_font(max(20, int(width * 0.022))),
+        accent,
+        width,
+        width - margin * 4
     )
 
     image.save(path, quality=95)
@@ -119,6 +260,61 @@ def generate_invitation_video(invitation):
     story = data.get("story", {})
     events = data.get("events", {})
 
+    design = data.get("design", {})
+
+    if not isinstance(design, dict):
+        design = {}
+
+    # VIDEO FORMAT
+
+    orientation = get_value(
+        design,
+        "orientation",
+        "horizontal"
+    ).lower()
+
+    if orientation == "vertical":
+
+        WIDTH = 720
+        HEIGHT = 1280
+
+    else:
+
+        WIDTH = 1280
+        HEIGHT = 720
+
+    # DESIGN THEME
+
+    theme_name = get_value(
+        design,
+        "template",
+        "royal_gold"
+    )
+
+    theme = THEMES.get(
+        theme_name,
+        THEMES["royal_gold"]
+    ).copy()
+
+    # CUSTOM COLORS
+
+    theme["background"] = get_color(
+        design.get("background_color"),
+        theme["background"]
+    )
+
+    theme["text"] = get_color(
+        design.get("text_color"),
+        theme["text"]
+    )
+
+    theme["accent"] = get_color(
+        design.get("accent_color"),
+        theme["accent"]
+    )
+
+    # COUPLE DETAILS
+
     groom = (
         get_value(couple, "groom_first_name")
         + " "
@@ -131,10 +327,27 @@ def generate_invitation_video(invitation):
         + get_value(couple, "bride_last_name")
     ).strip()
 
-    wedding_date = get_value(wedding, "wedding_date")
-    wedding_time = get_value(wedding, "wedding_time")
-    venue = get_value(wedding, "wedding_venue")
-    address = get_value(wedding, "wedding_address")
+    wedding_date = get_value(
+        wedding,
+        "wedding_date"
+    )
+
+    wedding_time = get_value(
+        wedding,
+        "wedding_time"
+    )
+
+    venue = get_value(
+        wedding,
+        "wedding_venue"
+    )
+
+    address = get_value(
+        wedding,
+        "wedding_address"
+    )
+
+    # VIDEO SLIDES
 
     slides = []
 
@@ -156,8 +369,10 @@ def generate_invitation_video(invitation):
         (wedding_date, 42),
         (wedding_time, 35),
         (venue, 38),
-        (address[:65], 25)
+        (address, 25)
     ])
+
+    # EVENTS
 
     event_names = events.get("event_name[]", [])
     event_dates = events.get("event_date[]", [])
@@ -176,11 +391,25 @@ def generate_invitation_video(invitation):
     if not isinstance(event_venues, list):
         event_venues = [event_venues]
 
-    for index, name in enumerate(event_names[:4]):
+    for index, name in enumerate(event_names[:6]):
 
-        date = event_dates[index] if index < len(event_dates) else ""
-        time = event_times[index] if index < len(event_times) else ""
-        place = event_venues[index] if index < len(event_venues) else ""
+        date = (
+            event_dates[index]
+            if index < len(event_dates)
+            else ""
+        )
+
+        time = (
+            event_times[index]
+            if index < len(event_times)
+            else ""
+        )
+
+        place = (
+            event_venues[index]
+            if index < len(event_venues)
+            else ""
+        )
 
         slides.append([
             (str(name), 48),
@@ -189,14 +418,21 @@ def generate_invitation_video(invitation):
             (str(place), 32)
         ])
 
-    story_text = get_value(story, "story_text")
+    # STORY
+
+    story_text = get_value(
+        story,
+        "story_text"
+    )
 
     if story_text:
 
         slides.append([
             ("Our Story", 48),
-            (story_text[:75], 30)
+            (story_text[:250], 30)
         ])
+
+    # FINAL SLIDE
 
     slides.append([
         ("We Look Forward", 45),
@@ -215,7 +451,13 @@ def generate_invitation_video(invitation):
                     f"slide_{index:03d}.png"
                 )
 
-                create_slide(lines, slide_path)
+                create_slide(
+                    lines,
+                    slide_path,
+                    WIDTH,
+                    HEIGHT,
+                    theme
+                )
 
             output_path = os.path.join(
                 temp_dir,
@@ -224,17 +466,56 @@ def generate_invitation_video(invitation):
 
             ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
 
+            duration = len(slides) * 4
+
             command = [
                 ffmpeg,
                 "-y",
                 "-framerate", "1/4",
-                "-i", os.path.join(temp_dir, "slide_%03d.png"),
-                "-vf", "scale=1280:720,format=yuv420p",
+                "-i",
+                os.path.join(
+                    temp_dir,
+                    "slide_%03d.png"
+                )
+            ]
+
+            # ADD MUSIC IF AVAILABLE
+
+            has_music = (
+                MUSIC_FILE.exists()
+                and MUSIC_FILE.stat().st_size > 1000
+            )
+
+            if has_music:
+
+                command.extend([
+                    "-stream_loop", "-1",
+                    "-i", str(MUSIC_FILE),
+                    "-map", "0:v:0",
+                    "-map", "1:a:0"
+                ])
+
+            command.extend([
+                "-vf",
+                f"scale={WIDTH}:{HEIGHT},format=yuv420p",
                 "-c:v", "libx264",
-                "-pix_fmt", "yuv420p",
+                "-pix_fmt", "yuv420p"
+            ])
+
+            if has_music:
+
+                command.extend([
+                    "-c:a", "aac",
+                    "-b:a", "192k",
+                    "-af",
+                    "volume=0.22,afade=t=in:st=0:d=2"
+                ])
+
+            command.extend([
+                "-t", str(duration),
                 "-movflags", "+faststart",
                 output_path
-            ]
+            ])
 
             subprocess.run(
                 command,
@@ -258,6 +539,8 @@ def generate_invitation_video(invitation):
 
     except Exception:
 
-        logging.exception("INVITATION VIDEO GENERATION FAILED")
+        logging.exception(
+            "INVITATION VIDEO GENERATION FAILED"
+        )
 
         raise
