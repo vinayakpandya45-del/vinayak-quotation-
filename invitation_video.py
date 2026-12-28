@@ -12,7 +12,7 @@ import cloudinary.uploader
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
----------------- BASIC CONFIGURATION ----------------
+# ---------------- BASIC CONFIGURATION ----------------
 
 BASE_DIR = Path(file).resolve().parent
 MUSIC_FILE = BASE_DIR / "static" / "wedding_music.mp3"
