@@ -1,9 +1,9 @@
+
 import os
 import json
 import uuid
 import base64
 
-from io import BytesIO
 from pathlib import Path
 from functools import wraps
 from datetime import datetime
@@ -2172,235 +2172,58 @@ def public_invoice_pdf(token):
 
     try:
 
-        from reportlab.lib import colors
-        from reportlab.lib.pagesizes import A4
-        from reportlab.lib.styles import getSampleStyleSheet
-        from reportlab.lib.units import mm
-        from reportlab.platypus import (
-            SimpleDocTemplate,
-            Paragraph,
-            Spacer,
-            Table,
-            TableStyle
+        from weasyprint import HTML
+
+        html_content = render_template(
+            "invoice.html",
+            invoice=invoice,
+            db=db,
+            s=db["settings"],
+            public=True
         )
 
-        buffer = BytesIO()
+        pdf_data = HTML(
+            string=html_content,
+            base_url=request.url_root
+        ).write_pdf()
 
-        doc = SimpleDocTemplate(
-            buffer,
-            pagesize=A4,
-            rightMargin=18 * mm,
-            leftMargin=18 * mm,
-            topMargin=18 * mm,
-            bottomMargin=18 * mm
-        )
-
-        styles = getSampleStyleSheet()
-
-        story = []
-
-        settings_data = db.get("settings", {})
-
-        studio = settings_data.get(
-            "studio",
-            "VINAYAK PHOTOGRAPHY"
-        )
-
-        story.append(
-            Paragraph(
-                studio,
-                styles["Title"]
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "INVOICE",
-                styles["Heading1"]
-            )
-        )
-
-        story.append(Spacer(1, 8 * mm))
-
-        story.append(
-            Paragraph(
-                "Invoice No: " + str(invoice.get("number", "")),
-                styles["Normal"]
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Date: " + str(invoice.get("created", ""))[:10],
-                styles["Normal"]
-            )
-        )
-
-        story.append(Spacer(1, 5 * mm))
-
-        story.append(
-            Paragraph(
-                "Bill To: " + str(invoice.get("client", "")),
-                styles["Normal"]
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Phone: " + str(invoice.get("mobile", "")),
-                styles["Normal"]
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Email: " + str(invoice.get("email", "")),
-                styles["Normal"]
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Event: " + str(invoice.get("event", "")),
-                styles["Normal"]
-            )
-        )
-
-        story.append(Spacer(1, 8 * mm))
-
-        table_data = [
-            [
-                "#",
-                "Description",
-                "Qty",
-                "Days",
-                "Rate",
-                "Amount"
-            ]
-        ]
-
-        for index, item in enumerate(
-            invoice.get("items", []),
-            1
-        ):
-
-            qty = number(item.get("qty", 1))
-
-            rate = number(item.get("rate", 0))
-
-            days = safe_days(item.get("days", 1))
-
-            pricing_type = item.get(
-                "pricing_type",
-                "fixed"
-            )
-
-            amount = number(
-                item.get(
-                    "amount",
-                    qty * rate * (
-                        days
-                        if pricing_type == "per_day"
-                        else 1
-                    )
-                )
-            )
-
-            table_data.append([
-                str(index),
-                str(item.get("name", "Service")),
-                str(qty),
-                str(days),
-                "Rs. " + f"{rate:.2f}",
-                "Rs. " + f"{amount:.2f}"
-            ])
-
-        invoice_table = Table(
-            table_data,
-            colWidths=[
-                9 * mm,
-                48 * mm,
-                14 * mm,
-                14 * mm,
-                32 * mm,
-                35 * mm
-            ]
-        )
-
-        invoice_table.setStyle(
-            TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#30251d")),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#dddddd")),
-                ("PADDING", (0, 0), (-1, -1), 6),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
-            ])
-        )
-
-        story.append(invoice_table)
-
-        story.append(Spacer(1, 10 * mm))
-
-        summary_data = [
-            ["Subtotal", f"Rs. {number(invoice.get('subtotal')):.2f}"],
-            ["Discount", f"Rs. {number(invoice.get('discount')):.2f}"],
-            ["GST", f"Rs. {number(invoice.get('gst')):.2f}"],
-            ["Grand Total", f"Rs. {number(invoice.get('total')):.2f}"],
-            ["Amount Paid", f"Rs. {number(invoice.get('paid', invoice.get('advance'))):.2f}"],
-            ["Balance Due", f"Rs. {number(invoice.get('balance')):.2f}"]
-        ]
-
-        summary_table = Table(
-            summary_data,
-            colWidths=[75 * mm, 55 * mm],
-            hAlign="RIGHT"
-        )
-
-        summary_table.setStyle(
-            TableStyle([
-                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dddddd")),
-                ("PADDING", (0, 0), (-1, -1), 8),
-                ("FONTNAME", (0, -3), (-1, -3), "Helvetica-Bold"),
-                ("BACKGROUND", (0, -3), (-1, -3), colors.HexColor("#f8f5ef"))
-            ])
-        )
-
-        story.append(summary_table)
-
-        story.append(Spacer(1, 12 * mm))
-
-        story.append(
-            Paragraph(
-                str(settings_data.get(
-                    "terms",
-                    "Thank you for choosing VINAYAK PHOTOGRAPHY."
-                )),
-                styles["Normal"]
-            )
-        )
-
-        doc.build(story)
-
-        pdf_data = buffer.getvalue()
-
-        buffer.close()
+        filename = str(
+            invoice.get("number", "invoice")
+        ).replace("/", "-").replace("\\", "-")
 
         response = make_response(pdf_data)
 
         response.headers["Content-Type"] = "application/pdf"
 
         response.headers["Content-Disposition"] = (
-            'attachment; filename="'
-            + str(invoice.get("number", "invoice"))
-            + '.pdf"'
+            f'attachment; filename="{filename}.pdf"'
         )
+
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
 
         return response
 
     except ImportError:
 
+        app.logger.exception(
+            "WeasyPrint is not installed."
+        )
+
         return (
-            "PDF library is not installed. Please add reportlab to requirements.txt.",
+            "PDF library is not installed. "
+            "Please add WeasyPrint to requirements.txt.",
+            500
+        )
+
+    except Exception:
+
+        app.logger.exception(
+            "Invoice PDF generation failed."
+        )
+
+        return (
+            "Invoice PDF could not be generated. "
+            "Please check Render logs.",
             500
         )
 
