@@ -4,384 +4,494 @@ import logging
 from datetime import datetime
 
 from flask import (
-Blueprint,
-render_template,
-request,
-redirect,
-url_for,
-abort,
-flash
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    abort,
+    flash
 )
 
 from invitation_video import generate_invitation_video
 
+
 def setup_invitations(load, save, login_required):
 
-invitation_bp = Blueprint("invitations", __name__)
+    invitation_bp = Blueprint("invitations", __name__)
 
-STEPS = {
-    1: "Couple",
-    2: "Wedding",
-    3: "Events & Celebrations",
-    4: "Our Story",
-    5: "Family & Contacts",
-    6: "Review & Publish"
-}
-
-def get_invitations(db):
-    db.setdefault("invitations", [])
-    return db["invitations"]
-
-def find_invitation(db, invitation_id):
-    return next(
-        (
-            x for x in get_invitations(db)
-            if x.get("id") == invitation_id
-        ),
-        None
-    )
-
-# ---------------- INVITATION LIST ----------------
-
-@invitation_bp.route("/invitations")
-@login_required
-def invitation_list():
-
-    db = load()
-    invitations = get_invitations(db)
-
-    for invitation in invitations:
-        invitation.setdefault("rsvp_responses", [])
-        invitation["rsvp_count"] = len(
-            invitation["rsvp_responses"]
-        )
-
-    return render_template(
-        "invitations.html",
-        invitations=invitations
-    )
-
-# ---------------- CREATE INVITATION ----------------
-
-@invitation_bp.route("/invitations/new")
-@login_required
-def invitation_new():
-
-    db = load()
-
-    invitation = {
-        "id": uuid.uuid4().hex,
-        "token": secrets.token_urlsafe(12),
-        "title": "New Wedding Invitation",
-        "created": datetime.utcnow().strftime("%Y-%m-%d"),
-        "status": "Draft",
-        "published": False,
-        "current_step": 1,
-        "template": "classic",
-        "rsvp_enabled": True,
-        "rsvp_responses": [],
-        "music": "",
-        "video_url": "",
-        "video_public_id": "",
-        "video_error": "",
-        "data": {
-            "couple": {},
-            "wedding": {},
-            "events": {},
-            "story": {},
-            "family": {}
-        }
+    STEPS = {
+        1: "Couple",
+        2: "Wedding",
+        3: "Events & Celebrations",
+        4: "Our Story",
+        5: "Family & Contacts",
+        6: "Review & Publish"
     }
 
-    get_invitations(db).append(invitation)
-    save(db)
+    # --------------------------------
+    # HELPER FUNCTIONS
+    # --------------------------------
 
-    return redirect(
-        url_for(
-            "invitations.invitation_step",
-            invitation_id=invitation["id"],
-            step=1
+    def get_invitations(db):
+        db.setdefault("invitations", [])
+        return db["invitations"]
+
+    def find_invitation(db, invitation_id):
+        return next(
+            (
+                item for item in get_invitations(db)
+                if item.get("id") == invitation_id
+            ),
+            None
         )
-    )
 
-# ---------------- INVITATION STEPS ----------------
+    def find_public_invitation(db, token):
+        return next(
+            (
+                item for item in get_invitations(db)
+                if item.get("token") == token
+                and item.get("published") is True
+            ),
+            None
+        )
 
-@invitation_bp.route(
-    "/invitations/<invitation_id>/step/<int:step>",
-    methods=["GET", "POST"]
-)
-@login_required
-def invitation_step(invitation_id, step):
+    # --------------------------------
+    # INVITATION LIST
+    # --------------------------------
 
-    if step not in STEPS:
-        abort(404)
+    @invitation_bp.route("/invitations")
+    @login_required
+    def invitation_list():
 
-    db = load()
-    invitation = find_invitation(db, invitation_id)
+        db = load()
+        invitations = get_invitations(db)
 
-    if not invitation:
-        abort(404)
+        for invitation in invitations:
+            invitation.setdefault("rsvp_responses", [])
 
-    if request.method == "POST":
-
-        form_data = request.form.to_dict(flat=False)
-
-        if step == 1:
-            invitation["data"]["couple"] = form_data
-
-        elif step == 2:
-            invitation["data"]["wedding"] = form_data
-
-        elif step == 3:
-            invitation["data"]["events"] = form_data
-
-        elif step == 4:
-            invitation["data"]["story"] = form_data
-
-        elif step == 5:
-            invitation["data"]["family"] = form_data
-
-        elif step == 6:
-
-            invitation["template"] = request.form.get(
-                "template", "classic"
+            invitation["rsvp_count"] = len(
+                invitation["rsvp_responses"]
             )
 
-            invitation["rsvp_enabled"] = (
-                request.form.get("rsvp_enabled") == "on"
-            )
+        return render_template(
+            "invitations.html",
+            invitations=invitations
+        )
 
-            invitation["music"] = request.form.get(
-                "music", ""
-            )
+    # --------------------------------
+    # CREATE NEW INVITATION
+    # --------------------------------
 
-            if request.form.get("publish") == "yes":
+    @invitation_bp.route("/invitations/new")
+    @login_required
+    def invitation_new():
 
-                try:
+        db = load()
 
-                    video = generate_invitation_video(
-                        invitation
-                    )
+        invitation = {
+            "id": uuid.uuid4().hex,
+            "token": secrets.token_urlsafe(12),
+            "title": "New Wedding Invitation",
+            "created": datetime.utcnow().strftime("%Y-%m-%d"),
+            "status": "Draft",
+            "published": False,
+            "current_step": 1,
+            "template": "classic",
+            "rsvp_enabled": True,
+            "rsvp_responses": [],
+            "music": "",
+            "video_url": "",
+            "video_public_id": "",
+            "video_error": "",
+            "data": {
+                "couple": {},
+                "wedding": {},
+                "events": {},
+                "story": {},
+                "family": {}
+            }
+        }
 
-                    invitation["video_url"] = video["url"]
-                    invitation["video_public_id"] = video["public_id"]
-                    invitation["video_error"] = ""
-
-                    invitation["published"] = True
-                    invitation["status"] = "Published"
-                    invitation["published_at"] = (
-                        datetime.utcnow().isoformat()
-                    )
-
-                    flash(
-                        "Invitation video created successfully!"
-                    )
-
-                except Exception:
-
-                    logging.exception(
-                        "INVITATION VIDEO GENERATION ERROR"
-                    )
-
-                    invitation["published"] = False
-                    invitation["status"] = "Draft"
-                    invitation["video_error"] = (
-                        "Video could not be generated. Please try again."
-                    )
-
-                    save(db)
-
-                    flash(
-                        "Video could not be generated. "
-                        "Please check Cloudinary settings and try again."
-                    )
-
-                    return redirect(
-                        url_for(
-                            "invitations.invitation_step",
-                            invitation_id=invitation_id,
-                            step=6
-                        )
-                    )
-
-            else:
-
-                invitation["published"] = False
-                invitation["status"] = "Draft"
-
-        invitation["current_step"] = min(step + 1, 6)
-
-        if step == 1:
-
-            couple = invitation["data"]["couple"]
-
-            groom = " ".join(
-                couple.get("groom_first_name", [])
-            ).strip()
-
-            bride = " ".join(
-                couple.get("bride_first_name", [])
-            ).strip()
-
-            if groom or bride:
-                invitation["title"] = (
-                    (groom or "Groom")
-                    + " & "
-                    + (bride or "Bride")
-                )
+        get_invitations(db).append(invitation)
 
         save(db)
 
-        if step < 6:
-            return redirect(
-                url_for(
-                    "invitations.invitation_step",
-                    invitation_id=invitation_id,
-                    step=step + 1
-                )
+        return redirect(
+            url_for(
+                "invitations.invitation_step",
+                invitation_id=invitation["id"],
+                step=1
             )
+        )
+
+    # --------------------------------
+    # INVITATION STEP FORM
+    # --------------------------------
+
+    @invitation_bp.route(
+        "/invitations/<invitation_id>/step/<int:step>",
+        methods=["GET", "POST"]
+    )
+    @login_required
+    def invitation_step(invitation_id, step):
+
+        if step not in STEPS:
+            abort(404)
+
+        db = load()
+
+        invitation = find_invitation(
+            db,
+            invitation_id
+        )
+
+        if not invitation:
+            abort(404)
+
+        invitation.setdefault("data", {})
+        invitation.setdefault("rsvp_responses", [])
+
+        if request.method == "POST":
+
+            form_data = request.form.to_dict(flat=False)
+
+            if step == 1:
+                invitation["data"]["couple"] = form_data
+
+            elif step == 2:
+                invitation["data"]["wedding"] = form_data
+
+            elif step == 3:
+                invitation["data"]["events"] = form_data
+
+            elif step == 4:
+                invitation["data"]["story"] = form_data
+
+            elif step == 5:
+                invitation["data"]["family"] = form_data
+
+            elif step == 6:
+
+                invitation["template"] = request.form.get(
+                    "template",
+                    "classic"
+                )
+
+                invitation["rsvp_enabled"] = (
+                    request.form.get("rsvp_enabled") == "on"
+                )
+
+                invitation["music"] = request.form.get(
+                    "music",
+                    ""
+                )
+
+                # PUBLISH AND GENERATE VIDEO
+
+                if request.form.get("publish") == "yes":
+
+                    try:
+
+                        video = generate_invitation_video(
+                            invitation
+                        )
+
+                        invitation["video_url"] = video["url"]
+
+                        invitation["video_public_id"] = (
+                            video["public_id"]
+                        )
+
+                        invitation["video_error"] = ""
+
+                        invitation["published"] = True
+
+                        invitation["status"] = "Published"
+
+                        invitation["published_at"] = (
+                            datetime.utcnow().isoformat()
+                        )
+
+                        flash(
+                            "Invitation video created successfully!"
+                        )
+
+                    except Exception:
+
+                        logging.exception(
+                            "INVITATION VIDEO GENERATION ERROR"
+                        )
+
+                        invitation["published"] = False
+
+                        invitation["status"] = "Draft"
+
+                        invitation["video_error"] = (
+                            "Video could not be generated. "
+                            "Please try again."
+                        )
+
+                        save(db)
+
+                        flash(
+                            "Video could not be generated. "
+                            "Please check the Render logs."
+                        )
+
+                        return redirect(
+                            url_for(
+                                "invitations.invitation_step",
+                                invitation_id=invitation_id,
+                                step=6
+                            )
+                        )
+
+                else:
+
+                    invitation["published"] = False
+
+                    invitation["status"] = "Draft"
+
+            # UPDATE CURRENT STEP
+
+            invitation["current_step"] = min(
+                step + 1,
+                6
+            )
+
+            # UPDATE INVITATION TITLE
+
+            if step == 1:
+
+                couple = invitation["data"]["couple"]
+
+                groom = " ".join(
+                    couple.get("groom_first_name", [])
+                ).strip()
+
+                bride = " ".join(
+                    couple.get("bride_first_name", [])
+                ).strip()
+
+                if groom or bride:
+
+                    invitation["title"] = (
+                        (groom or "Groom")
+                        + " & "
+                        + (bride or "Bride")
+                    )
+
+            save(db)
+
+            if step < 6:
+
+                return redirect(
+                    url_for(
+                        "invitations.invitation_step",
+                        invitation_id=invitation_id,
+                        step=step + 1
+                    )
+                )
+
+            return redirect(
+                url_for("invitations.invitation_list")
+            )
+
+        return render_template(
+            "invitation_step.html",
+            invitation=invitation,
+            step=step,
+            steps=STEPS,
+            step_title=STEPS[step]
+        )
+
+    # --------------------------------
+    # DELETE INVITATION
+    # --------------------------------
+
+    @invitation_bp.route(
+        "/invitations/<invitation_id>/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def invitation_delete(invitation_id):
+
+        db = load()
+
+        db["invitations"] = [
+            item for item in get_invitations(db)
+            if item.get("id") != invitation_id
+        ]
+
+        save(db)
+
+        flash("Invitation deleted successfully.")
 
         return redirect(
             url_for("invitations.invitation_list")
         )
 
-    return render_template(
-        "invitation_step.html",
-        invitation=invitation,
-        step=step,
-        steps=STEPS,
-        step_title=STEPS[step]
+    # --------------------------------
+    # PUBLIC CLIENT INVITATION
+    # --------------------------------
+
+    @invitation_bp.route("/invite/<token>")
+    def public_invitation(token):
+
+        db = load()
+
+        invitation = find_public_invitation(
+            db,
+            token
+        )
+
+        if not invitation:
+            abort(404)
+
+        return render_template(
+            "public_invitation.html",
+            invitation=invitation
+        )
+
+    # --------------------------------
+    # CLIENT VIDEO DOWNLOAD
+    # --------------------------------
+
+    @invitation_bp.route("/invite/<token>/video")
+    def public_invitation_video(token):
+
+        db = load()
+
+        invitation = find_public_invitation(
+            db,
+            token
+        )
+
+        if not invitation:
+            abort(404)
+
+        video_url = invitation.get(
+            "video_url",
+            ""
+        )
+
+        if not video_url:
+            abort(404)
+
+        download_url = video_url.replace(
+            "/upload/",
+            "/upload/fl_attachment/",
+            1
+        )
+
+        return redirect(download_url)
+
+    # --------------------------------
+    # GUEST RSVP SUBMISSION
+    # --------------------------------
+
+    @invitation_bp.route(
+        "/invite/<token>/rsvp",
+        methods=["POST"]
     )
+    def invitation_rsvp(token):
 
-# ---------------- DELETE INVITATION ----------------
+        db = load()
 
-@invitation_bp.route(
-    "/invitations/<invitation_id>/delete",
-    methods=["POST"]
-)
-@login_required
-def invitation_delete(invitation_id):
+        invitation = find_public_invitation(
+            db,
+            token
+        )
 
-    db = load()
+        if not invitation:
+            abort(404)
 
-    db["invitations"] = [
-        item for item in get_invitations(db)
-        if item.get("id") != invitation_id
-    ]
+        if not invitation.get("rsvp_enabled", False):
+            abort(404)
 
-    save(db)
+        guest_name = request.form.get(
+            "guest_name",
+            ""
+        ).strip()
 
-    return redirect(
-        url_for("invitations.invitation_list")
-    )
+        guest_phone = request.form.get(
+            "guest_phone",
+            ""
+        ).strip()
 
-# ---------------- PUBLIC CLIENT INVITATION ----------------
+        attendance = request.form.get(
+            "attendance",
+            ""
+        ).strip()
 
-@invitation_bp.route("/invite/<token>")
-def public_invitation(token):
+        guests = request.form.get(
+            "guests",
+            "1"
+        ).strip()
 
-    db = load()
+        message = request.form.get(
+            "message",
+            ""
+        ).strip()
 
-    invitation = next(
-        (
-            item for item in get_invitations(db)
-            if item.get("token") == token
-            and item.get("published") is True
-        ),
-        None
-    )
+        if not guest_name or attendance not in [
+            "yes",
+            "no",
+            "maybe"
+        ]:
 
-    if not invitation:
-        abort(404)
+            flash(
+                "Please enter your name and RSVP response."
+            )
 
-    return render_template(
-        "public_invitation.html",
-        invitation=invitation
-    )
+            return redirect(
+                url_for(
+                    "invitations.public_invitation",
+                    token=token
+                )
+            )
 
-# ---------------- CLIENT VIDEO DOWNLOAD ----------------
+        try:
 
-@invitation_bp.route("/invite/<token>/video")
-def public_invitation_video(token):
+            guest_count = int(guests)
 
-    db = load()
+            guest_count = max(
+                1,
+                min(guest_count, 20)
+            )
 
-    invitation = next(
-        (
-            item for item in get_invitations(db)
-            if item.get("token") == token
-            and item.get("published") is True
-        ),
-        None
-    )
+        except (ValueError, TypeError):
 
-    if not invitation:
-        abort(404)
+            guest_count = 1
 
-    video_url = invitation.get("video_url", "")
+        invitation.setdefault(
+            "rsvp_responses",
+            []
+        )
 
-    if not video_url:
-        abort(404)
+        invitation["rsvp_responses"].append({
 
-    download_url = video_url.replace(
-        "/upload/",
-        "/upload/fl_attachment/",
-        1
-    )
+            "id": uuid.uuid4().hex,
 
-    return redirect(download_url)
+            "guest_name": guest_name[:100],
 
-# ---------------- GUEST RSVP SUBMISSION ----------------
+            "guest_phone": guest_phone[:30],
 
-@invitation_bp.route(
-    "/invite/<token>/rsvp",
-    methods=["POST"]
-)
-def invitation_rsvp(token):
+            "attendance": attendance,
 
-    db = load()
+            "guests": guest_count,
 
-    invitation = next(
-        (
-            item for item in get_invitations(db)
-            if item.get("token") == token
-            and item.get("published") is True
-        ),
-        None
-    )
+            "message": message[:1000],
 
-    if not invitation:
-        abort(404)
+            "submitted_at": datetime.utcnow().isoformat()
 
-    if not invitation.get("rsvp_enabled", False):
-        abort(404)
+        })
 
-    guest_name = request.form.get(
-        "guest_name", ""
-    ).strip()
-
-    guest_phone = request.form.get(
-        "guest_phone", ""
-    ).strip()
-
-    attendance = request.form.get(
-        "attendance", ""
-    ).strip()
-
-    guests = request.form.get(
-        "guests", "1"
-    ).strip()
-
-    message = request.form.get(
-        "message", ""
-    ).strip()
-
-    if not guest_name or attendance not in [
-        "yes", "no", "maybe"
-    ]:
+        save(db)
 
         flash(
-            "Please enter your name and RSVP response."
+            "Thank you! Your RSVP has been submitted."
         )
 
         return redirect(
@@ -391,88 +501,67 @@ def invitation_rsvp(token):
             )
         )
 
-    try:
-        guest_count = int(guests)
-        guest_count = max(1, min(guest_count, 20))
+    # --------------------------------
+    # ADMIN RSVP LIST
+    # --------------------------------
 
-    except (ValueError, TypeError):
-        guest_count = 1
-
-    invitation.setdefault("rsvp_responses", [])
-
-    invitation["rsvp_responses"].append({
-        "id": uuid.uuid4().hex,
-        "guest_name": guest_name[:100],
-        "guest_phone": guest_phone[:30],
-        "attendance": attendance,
-        "guests": guest_count,
-        "message": message[:1000],
-        "submitted_at": datetime.utcnow().isoformat()
-    })
-
-    save(db)
-
-    flash(
-        "Thank you! Your RSVP has been submitted."
+    @invitation_bp.route(
+        "/invitations/<invitation_id>/rsvp"
     )
+    @login_required
+    def invitation_rsvp_list(invitation_id):
 
-    return redirect(
-        url_for(
-            "invitations.public_invitation",
-            token=token
+        db = load()
+
+        invitation = find_invitation(
+            db,
+            invitation_id
         )
-    )
 
-# ---------------- ADMIN RSVP LIST ----------------
+        if not invitation:
+            abort(404)
 
-@invitation_bp.route(
-    "/invitations/<invitation_id>/rsvp"
-)
-@login_required
-def invitation_rsvp_list(invitation_id):
+        responses = invitation.get(
+            "rsvp_responses",
+            []
+        )
 
-    db = load()
-    invitation = find_invitation(db, invitation_id)
+        total = len(responses)
 
-    if not invitation:
-        abort(404)
+        attending = sum(
+            1 for item in responses
+            if item.get("attendance") == "yes"
+        )
 
-    responses = invitation.get(
-        "rsvp_responses", []
-    )
+        not_attending = sum(
+            1 for item in responses
+            if item.get("attendance") == "no"
+        )
 
-    total = len(responses)
+        maybe = sum(
+            1 for item in responses
+            if item.get("attendance") == "maybe"
+        )
 
-    attending = sum(
-        1 for item in responses
-        if item.get("attendance") == "yes"
-    )
+        total_guests = sum(
+            item.get("guests", 1)
+            for item in responses
+            if item.get("attendance") == "yes"
+        )
 
-    not_attending = sum(
-        1 for item in responses
-        if item.get("attendance") == "no"
-    )
+        return render_template(
+            "invitation_rsvps.html",
+            invitation=invitation,
+            responses=responses,
+            total=total,
+            attending=attending,
+            not_attending=not_attending,
+            maybe=maybe,
+            total_guests=total_guests
+        )
 
-    maybe = sum(
-        1 for item in responses
-        if item.get("attendance") == "maybe"
-    )
+    # --------------------------------
+    # REGISTER BLUEPRINT
+    # --------------------------------
 
-    total_guests = sum(
-        item.get("guests", 1)
-        for item in responses
-        if item.get("attendance") == "yes"
-    )
-
-    return render_template(
-        "invitation_rsvps.html",
-        invitation=invitation,
-        responses=responses,
-        total=total,
-        attending=attending,
-        not_attending=not_attending,
-        maybe=maybe,
-        total_guests=total_guests
-    )
-
-return invitation_bp
+    return invitation_bp
