@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 {% block body %}
 
@@ -5,6 +6,18 @@
 .booking-container {
     max-width: 1200px;
     margin: auto;
+    padding: 20px 15px 35px;
+    color: #302820;
+}
+
+.booking-container h1 {
+    color: #8b6b35;
+    margin-bottom: 5px;
+}
+
+.booking-container .muted {
+    color: #88775e;
+    margin-bottom: 22px;
 }
 
 .booking-card {
@@ -19,6 +32,7 @@
 .booking-header {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 10px;
     border-bottom: 1px solid #eadfc9;
@@ -29,6 +43,7 @@
 .booking-header h3 {
     margin: 0;
     color: #76551e;
+    font-size: 21px;
 }
 
 .booking-status {
@@ -72,11 +87,12 @@
 
 .booking-field strong {
     color: #333;
+    font-size: 14px;
 }
 
 .booking-total {
     color: #98701f !important;
-    font-size: 20px;
+    font-size: 20px !important;
 }
 
 .booking-actions {
@@ -89,6 +105,7 @@
 }
 
 .action-btn {
+    display: inline-block;
     border: none;
     border-radius: 7px;
     padding: 10px 16px;
@@ -113,23 +130,60 @@
     color: #bd2525;
 }
 
+.booking-actions form {
+    margin: 0;
+}
+
 .empty-bookings {
     text-align: center;
     padding: 45px 15px;
     background: #fffdf8;
     border: 1px solid #e5d6b8;
     border-radius: 14px;
+    color: #88775e;
+}
+
+.empty-bookings h2 {
+    color: #76551e;
+}
+
+@media(max-width:600px) {
+    .booking-container {
+        padding: 15px 10px 30px;
+    }
+
+    .booking-card {
+        padding: 15px;
+    }
+
+    .booking-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .booking-actions {
+        flex-direction: column;
+    }
+
+    .booking-actions form,
+    .booking-actions form button,
+    .booking-actions > a {
+        width: 100%;
+        text-align: center;
+    }
 }
 </style>
 
 <div class="booking-container">
 
     <h1>Booking Management</h1>
-    <p class="muted">Manage your confirmed wedding bookings</p>
+    <p class="muted">Manage your confirmed wedding bookings.</p>
 
     {% if bookings %}
 
         {% for booking in bookings %}
+
+        {% set status = booking.get('status', 'Confirmed') %}
 
         <div class="booking-card">
 
@@ -138,10 +192,10 @@
                 <h3>{{ booking.get('client', 'Client') }}</h3>
 
                 <span class="booking-status
-                    {% if booking.get('status') == 'Cancelled' %}cancelled
-                    {% elif booking.get('status') == 'Completed' %}completed
+                    {% if status == 'Cancelled' %}cancelled
+                    {% elif status == 'Completed' %}completed
                     {% endif %}">
-                    {{ booking.get('status', 'Confirmed') }}
+                    {{ status }}
                 </span>
 
             </div>
@@ -187,6 +241,7 @@
                     <small>Add-ons</small>
                     <strong>
                         {% set addons = booking.get('addons', []) %}
+
                         {% if addons %}
                             {% if addons is string %}
                                 {{ addons }}
@@ -204,7 +259,7 @@
                 <div class="booking-field">
                     <small>Total Amount</small>
                     <strong class="booking-total">
-                        ₹{{ booking.get('total', 0) }}
+                        ₹{{ "{:,.2f}".format(booking.get('total', 0)|float) }}
                     </strong>
                 </div>
 
@@ -213,14 +268,14 @@
             <div class="booking-actions">
 
                 <a class="action-btn edit-btn"
-                   href="{{ url_for('booking_edit', booking_id=booking.id) }}">
+                   href="{{ url_for('booking_edit', booking_id=booking.get('id')) }}">
                     ✏ Edit Booking
                 </a>
 
-                {% if booking.get('status') != 'Completed' %}
+                {% if status != 'Completed' and status != 'Cancelled' %}
 
                 <form method="POST"
-                      action="{{ url_for('booking_update_status', booking_id=booking.id) }}"
+                      action="{{ url_for('booking_status', booking_id=booking.get('id')) }}"
                       onsubmit="return confirm('Mark this booking as completed?')">
 
                     <input type="hidden" name="status" value="Completed">
@@ -233,10 +288,10 @@
 
                 {% endif %}
 
-                {% if booking.get('status') != 'Cancelled' %}
+                {% if status != 'Cancelled' %}
 
                 <form method="POST"
-                      action="{{ url_for('booking_update_status', booking_id=booking.id) }}"
+                      action="{{ url_for('booking_status', booking_id=booking.get('id')) }}"
                       onsubmit="return confirm('Are you sure you want to cancel this booking?')">
 
                     <input type="hidden" name="status" value="Cancelled">
