@@ -1,172 +1,291 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Event Galleries - VINAYAK PHOTOGRAPHY</title>
+{% extends "base.html" %}
+
+{% block body %}
 
 <style>
-*{box-sizing:border-box}
-
-body{
-    margin:0;
-    padding:20px;
-    background:#f5f5f5;
-    font-family:Arial,sans-serif;
+.gallery-page {
+    min-height: 75vh;
+    padding: 20px 15px 35px;
+    background: #f7f2e9;
+    color: #342719;
+    font-family: Arial, sans-serif;
 }
 
-.container{max-width:1000px;margin:auto}
-
-.header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:15px;
+.gallery-container {
+    max-width: 1100px;
+    margin: auto;
 }
 
-.btn{
-    display:inline-block;
-    padding:12px 18px;
-    background:#222;
-    color:white;
-    text-decoration:none;
-    border-radius:7px;
-    border:0;
-    cursor:pointer;
+.gallery-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
 }
 
-.red{background:#b83232}
-
-.grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
-    gap:18px;
-    margin-top:25px;
+.gallery-heading h1 {
+    margin: 0;
+    font-size: 25px;
+    color: #68491e;
 }
 
-.card{
-    background:white;
-    padding:20px;
-    border-radius:12px;
-    box-shadow:0 2px 8px #00000010;
+.gallery-heading p {
+    margin: 7px 0 0;
+    color: #88765d;
+    font-size: 13px;
 }
 
-.card h3{margin-top:0}
-
-.status{
-    display:inline-block;
-    padding:6px 10px;
-    border-radius:20px;
-    background:#eee;
-    font-size:12px;
+.create-event-btn {
+    display: inline-block;
+    background: #b58a42;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    box-shadow: 0 3px 10px #00000012;
 }
 
-.muted{color:#777;font-size:14px}
-
-.empty{
-    background:white;
-    padding:35px;
-    margin-top:25px;
-    text-align:center;
-    border-radius:12px;
+.create-event-btn:hover {
+    background: #8d672c;
 }
 
-.actions{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-    margin-top:15px;
+.gallery-count {
+    background: #fff;
+    border: 1px solid #e8dcc8;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    color: #76572b;
+    font-size: 14px;
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+}
+
+.event-card {
+    background: #fff;
+    border: 1px solid #eadfce;
+    border-radius: 13px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px #4b351012;
+    transition: transform .2s ease;
+}
+
+.event-card:hover {
+    transform: translateY(-3px);
+}
+
+.event-cover {
+    height: 135px;
+    background: linear-gradient(135deg, #6b4b25, #c6a66e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 38px;
+}
+
+.event-info {
+    padding: 17px;
+}
+
+.event-info h3 {
+    margin: 0 0 10px;
+    color: #5d421f;
+    font-size: 17px;
+    word-break: break-word;
+}
+
+.event-info p {
+    margin: 6px 0;
+    color: #88765d;
+    font-size: 13px;
+    word-break: break-word;
+}
+
+.event-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #f4ead8;
+    color: #8b642c;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.event-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 17px;
+}
+
+.event-actions a {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    padding: 10px 7px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.manage-btn {
+    background: #b58a42;
+    color: #fff;
+}
+
+.manage-btn:hover {
+    background: #8d672c;
+}
+
+.empty-gallery {
+    background: #fff;
+    border: 1px dashed #cbb58f;
+    border-radius: 13px;
+    padding: 45px 20px;
+    text-align: center;
+}
+
+.empty-gallery .empty-icon {
+    font-size: 45px;
+    margin-bottom: 12px;
+}
+
+.empty-gallery h3 {
+    color: #68491e;
+    margin: 8px 0;
+}
+
+.empty-gallery p {
+    color: #88765d;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+@media(max-width: 600px) {
+    .gallery-page {
+        padding: 16px 11px 30px;
+    }
+
+    .gallery-heading h1 {
+        font-size: 22px;
+    }
+
+    .create-event-btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .gallery-grid {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
-</head>
 
-<body>
+<div class="gallery-page">
+    <div class="gallery-container">
 
-<div class="container">
+        <div class="gallery-heading">
+            <div>
+                <h1>Live Event Gallery</h1>
+                <p>Manage your photography events and live galleries.</p>
+            </div>
 
-<div class="header">
+            <a href="{{ url_for('gallery.gallery_new') }}"
+               class="create-event-btn">
+                + Create New Event
+            </a>
+        </div>
 
-<div>
-<h2>Event Galleries</h2>
-<p class="muted">
-VINAYAK PHOTOGRAPHY – The Wedding Storyteller
-</p>
+        <div class="gallery-count">
+            <strong>Total Events:</strong>
+            {{ galleries|length }}
+        </div>
+
+        {% if galleries %}
+
+        <div class="gallery-grid">
+
+            {% for gallery in galleries %}
+
+            <div class="event-card">
+
+                <div class="event-cover">
+                    <span>📸</span>
+                </div>
+
+                <div class="event-info">
+
+                    <h3>
+                        {{ gallery.get('name', 'Untitled Event') }}
+                    </h3>
+
+                    {% if gallery.get('date') %}
+                    <p>
+                        <strong>Event Date:</strong>
+                        {{ gallery.get('date') }}
+                    </p>
+                    {% endif %}
+
+                    {% if gallery.get('created') %}
+                    <p>
+                        <strong>Created:</strong>
+                        {{ gallery.get('created') }}
+                    </p>
+                    {% endif %}
+
+                    {% if gallery.get('published') %}
+                    <span class="event-status">PUBLISHED</span>
+                    {% else %}
+                    <span class="event-status">DRAFT</span>
+                    {% endif %}
+
+                    <div class="event-actions">
+
+                        <a class="manage-btn"
+                           href="{{ url_for('gallery.gallery_detail', gallery_id=gallery.get('id')) }}">
+                            MANAGE EVENT
+                        </a>
+
+                    </div>
+
+                </div>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-gallery">
+            <div class="empty-icon">📷</div>
+
+            <h3>No Events Created Yet</h3>
+
+            <p>
+                Create your first live event gallery to start sharing
+                photos with your clients.
+            </p>
+
+            <a href="{{ url_for('gallery.gallery_new') }}"
+               class="create-event-btn">
+                + Create Your First Event
+            </a>
+        </div>
+
+        {% endif %}
+
+    </div>
 </div>
 
-<a class="btn" href="{{ url_for('gallery.gallery_new') }}">
-+ Create New Event
-</a>
-
-</div>
-
-{% if galleries %}
-
-<div class="grid">
-
-{% for gallery in galleries %}
-
-<div class="card">
-
-<h3>{{ gallery.name }}</h3>
-
-<p class="muted">
-{{ gallery.event_date or "Date not added" }}
-</p>
-
-<p class="muted">
-{{ gallery.location or "Location not added" }}
-</p>
-
-<p>
-<span class="status">{{ gallery.status }}</span>
-</p>
-
-<p>{{ gallery.photos|length }} Photos</p>
-
-<div class="actions">
-
-<a class="btn"
-href="{{ url_for('gallery.gallery_detail', gallery_id=gallery.id) }}">
-Manage Gallery
-</a>
-
-<form method="POST"
-action="{{ url_for('gallery.gallery_delete', gallery_id=gallery.id) }}"
-onsubmit="return confirm('Are you sure? This will permanently delete this event and all its photos.');">
-
-<button class="btn red" type="submit">
-Delete Event
-</button>
-
-</form>
-
-</div>
-
-</div>
-
-{% endfor %}
-
-</div>
-
-{% else %}
-
-<div class="empty">
-
-<h3>No Event Galleries Yet</h3>
-
-<p>Create your first event gallery.</p>
-
-<a class="btn" href="{{ url_for('gallery.gallery_new') }}">
-Create Gallery
-</a>
-
-</div>
-
-{% endif %}
-
-</div>
-
-</body>
-</html>
+{% endblock %}
