@@ -1,17 +1,77 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <meta name="theme-color" content="#171717">
 
     <title>VINAYAK PHOTOGRAPHY | The Wedding Storyteller</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 
+    <style>
+        body {
+            padding-bottom: 85px !important;
+        }
+
+        .main-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 9999;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: #fffdf8;
+            border-top: 1px solid #e5d8bd;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
+            padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
+        }
+
+        .main-bottom-nav a {
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            color: #82745f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 0;
+        }
+
+        .main-bottom-nav a .nav-icon {
+            font-size: 21px;
+            line-height: 1.2;
+        }
+
+        .main-bottom-nav a.active {
+            color: #98743a;
+        }
+
+        .main-bottom-nav a.active .nav-icon {
+            background: #f3ead9;
+            border-radius: 10px;
+            padding: 5px 15px;
+        }
+
+        @media(min-width: 701px) {
+            .main-bottom-nav {
+                max-width: 600px;
+                left: 50%;
+                transform: translateX(-50%);
+                border: 1px solid #e5d8bd;
+                border-bottom: 0;
+                border-radius: 14px 14px 0 0;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -37,13 +97,9 @@
         {% if session.get('logged_in') %}
 
             <a href="/dashboard">Dashboard</a>
-
             <a href="/quotes/new">New Quote</a>
-
             <a href="/packages">Packages</a>
-
             <a href="/settings">Settings</a>
-
             <a href="/logout">Logout</a>
 
         {% endif %}
@@ -67,10 +123,41 @@
     {% endwith %}
 
     {% block body %}
-
     {% endblock %}
 
 </main>
+
+{% if session.get('logged_in') %}
+
+<nav class="main-bottom-nav">
+
+    <a href="/dashboard"
+       class="{% if request.path == '/dashboard' %}active{% endif %}">
+        <span class="nav-icon">⌂</span>
+        <span>HOME</span>
+    </a>
+
+    <a href="/quotes"
+       class="{% if request.path.startswith('/quotes') %}active{% endif %}">
+        <span class="nav-icon">📄</span>
+        <span>QUOTATION</span>
+    </a>
+
+    <a href="/bookings"
+       class="{% if request.path.startswith('/bookings') %}active{% endif %}">
+        <span class="nav-icon">📅</span>
+        <span>EVENT</span>
+    </a>
+
+    <a href="/invoices"
+       class="{% if request.path.startswith('/invoices') %}active{% endif %}">
+        <span class="nav-icon">🧾</span>
+        <span>INVOICE</span>
+    </a>
+
+</nav>
+
+{% endif %}
 
 </body>
 </html>
