@@ -1,4 +1,3 @@
-
 import os
 import json
 import uuid
@@ -2104,6 +2103,21 @@ app.register_blueprint(
 app.register_blueprint(
     setup_invitations(load, save, login_required)
 )
+
+
+# =====================================================
+# PWA MANIFEST
+# =====================================================
+
+@app.route("/manifest.json")
+def pwa_manifest():
+
+    response = app.send_static_file("manifest.json")
+
+    response.headers["Content-Type"] = "application/manifest+json"
+    response.headers["Cache-Control"] = "no-cache"
+
+    return response
 
 
 # =====================================================
