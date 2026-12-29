@@ -128,7 +128,6 @@ def load():
             else:
                 data = default_db()
 
-                # Import old JSON only if PostgreSQL row is absent.
                 if DB.exists():
                     try:
                         with open(DB, "r", encoding="utf-8") as file:
@@ -1367,7 +1366,6 @@ def booking_edit(booking_id):
     )
 
 
-# Original endpoint name
 @app.route("/bookings/<booking_id>/status", methods=["POST"])
 @login_required
 def booking_status(booking_id):
@@ -1402,7 +1400,6 @@ def booking_status(booking_id):
     return redirect(url_for("bookings"))
 
 
-# Backward-compatible endpoint for older templates
 @app.route(
     "/bookings/<booking_id>/status",
     methods=["POST"],
@@ -1554,7 +1551,6 @@ def build_invoice_items(form, db):
         None
     )
 
-    # Package price remains fixed.
     if package:
 
         package_price = max(0, number(package.get("price")))
@@ -1569,7 +1565,6 @@ def build_invoice_items(form, db):
             "amount": round(package_price, 2)
         })
 
-    # Every add-on is calculated per day.
     addon_ids = form.getlist("addon_ids")
 
     for addon_id in addon_ids:
@@ -1694,7 +1689,7 @@ def calculate_invoice_totals(form, items):
 
 
 # =====================================================
-# INVOICES LIST - FIXED STATISTICS
+# INVOICES LIST
 # =====================================================
 
 @app.route("/invoices")
@@ -2019,11 +2014,11 @@ def public_invoice_pdf(token):
 
         return response
 
-    except Exception as e:
+    except Exception:
 
         app.logger.exception("Invoice PDF generation failed")
 
-        return f"PDF generation failed: {str(e)}", 500
+        return "PDF generation failed.", 500
 
 
 # =====================================================
@@ -2109,6 +2104,23 @@ app.register_blueprint(
 app.register_blueprint(
     setup_invitations(load, save, login_required)
 )
+
+
+# =====================================================
+# PWA SERVICE WORKER
+# =====================================================
+
+@app.route("/service-worker.js")
+def service_worker():
+
+    response = app.send_static_file("service-worker.js")
+
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Content-Type"] = "application/javascript"
+
+    response.headers["Cache-Control"] = "no-cache"
+
+    return response
 
 
 # =====================================================
