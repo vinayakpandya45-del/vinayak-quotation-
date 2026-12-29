@@ -1,79 +1,181 @@
-<!doctype html>
 
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VINAYAK PHOTOGRAPHY</title>
-<link rel="stylesheet" href="/static/style.css">
-<style>
-*{box-sizing:border-box}
-body{
-margin:0;
-min-height:100vh;
-display:flex;
-align-items:center;
-justify-content:center;
-background:linear-gradient(135deg,#f8f3e9,#eee2ce);
-font-family:Arial,sans-serif;
-color:#352719;
-padding:20px;
-}
-main{width:100%;max-width:400px}
-.card{
-background:#fffdf8;
-padding:35px 28px;
-border:1px solid #d6b66d;
-border-radius:16px;
-box-shadow:0 12px 35px rgba(65,45,20,.12);
-text-align:center;
-}
-.logo{
-width:80px;
-height:80px;
-object-fit:contain;
-display:block;
-margin:0 auto 15px;
-}
-h1{font-size:23px;letter-spacing:1px;margin:10px 0}
-.muted{color:#8b7655}
-label{display:block;text-align:left;margin:15px 0 7px}
-input{
-width:100%;
-padding:13px;
-border:1px solid #d7c8aa;
-border-radius:8px;
-font-size:16px;
-background:#fff;
-}
-button{
-width:100%;
-padding:14px;
-border:0;
-border-radius:8px;
-background:#a77b32;
-color:white;
-font-size:16px;
-font-weight:bold;
-cursor:pointer;
-}
-button:hover{background:#805a20}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="theme-color" content="#fffdf8">
+    <meta name="application-name" content="VINAYAK PHOTOGRAPHY">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="VINAYAK PHOTOGRAPHY">
+
+    <title>VINAYAK PHOTOGRAPHY | The Wedding Storyteller</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest"
+          href="{{ url_for('static', filename='manifest.json') }}">
+
+    <!-- App Icons -->
+    <link rel="icon"
+          type="image/png"
+          href="{{ url_for('static', filename='logo.png') }}">
+
+    <link rel="apple-touch-icon"
+          href="{{ url_for('static', filename='logo.png') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f8f3e9, #eee2ce);
+            font-family: Arial, sans-serif;
+            color: #352719;
+            padding: 20px;
+        }
+
+        main {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .card {
+            background: #fffdf8;
+            padding: 35px 28px;
+            border: 1px solid #d6b66d;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(65,45,20,.12);
+            text-align: center;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 15px;
+        }
+
+        h1 {
+            font-size: 23px;
+            letter-spacing: 1px;
+            margin: 10px 0;
+        }
+
+        .muted {
+            color: #8b7655;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            margin: 15px 0 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d7c8aa;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #fff;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 8px;
+            background: #a77b32;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #805a20;
+        }
+    </style>
 </head>
+
 <body>
+
 <main>
-<div class="card">
-<img class="logo" src="/static/logo.png" alt="VP Logo">
-<h1>VINAYAK PHOTOGRAPHY</h1>
-<p class="muted">The Wedding Storyteller</p>
-<form method="post">
-<label>Username</label>
-<input name="username" value="admin" required>
-<label>Password</label>
-<input type="password" name="password" required>
-<p><button type="submit">Login</button></p>
-</form>
-<small class="muted">VINAYAK PHOTOGRAPHY · Studio Login</small>
-</div>
+
+    <div class="card">
+
+        <img
+            class="logo"
+            src="{{ url_for('static', filename='logo.png') }}"
+            alt="VINAYAK PHOTOGRAPHY Logo">
+
+        <h1>VINAYAK PHOTOGRAPHY</h1>
+
+        <p class="muted">The Wedding Storyteller</p>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="muted">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="post">
+
+            <label>Username</label>
+
+            <input
+                type="text"
+                name="username"
+                autocomplete="username"
+                required>
+
+            <label>Password</label>
+
+            <input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required>
+
+            <p>
+                <button type="submit">Login</button>
+            </p>
+
+        </form>
+
+        <small class="muted">
+            VINAYAK PHOTOGRAPHY · Studio Login
+        </small>
+
+    </div>
+
 </main>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/service-worker.js")
+            .then(function (registration) {
+                console.log("VINAYAK PWA Ready:", registration.scope);
+            })
+            .catch(function (error) {
+                console.error("PWA Error:", error);
+            });
+    });
+}
+</script>
+
 </body>
 </html>
