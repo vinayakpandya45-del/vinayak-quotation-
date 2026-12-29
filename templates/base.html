@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#171717">
+    <meta name="theme-color" content="#fffdf8">
 
     <title>VINAYAK PHOTOGRAPHY | The Wedding Storyteller</title>
 
@@ -13,8 +13,56 @@
           href="{{ url_for('static', filename='style.css') }}">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            padding-bottom: 85px !important;
+            margin: 0;
+            padding-bottom: 95px !important;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 9990;
+            background: #fffdf8;
+            border-bottom: 1px solid #e5d8bd;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        header .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        header .brand img {
+            max-width: 55px;
+            max-height: 55px;
+            object-fit: contain;
+        }
+
+        header nav {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header nav a {
+            color: #72552d;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        header nav a:hover {
+            color: #b58a42;
+        }
+
+        main {
+            min-height: 70vh;
         }
 
         .main-bottom-nav {
@@ -45,6 +93,7 @@
             gap: 4px;
             font-size: 11px;
             font-weight: 600;
+            padding: 3px 0;
         }
 
         .main-bottom-nav .nav-icon {
@@ -72,6 +121,21 @@
                 border-radius: 14px 14px 0 0;
             }
         }
+
+        @media (max-width: 700px) {
+            header {
+                padding: 12px;
+            }
+
+            header nav {
+                margin-top: 10px;
+                gap: 10px;
+            }
+
+            header nav a {
+                font-size: 12px;
+            }
+        }
     </style>
 
 </head>
@@ -94,23 +158,23 @@
 
     </div>
 
+    {% if session.get('logged_in') %}
+
     <nav>
 
-        {% if session.get('logged_in') %}
+        <a href="/dashboard">Dashboard</a>
 
-            <a href="/dashboard">Dashboard</a>
+        <a href="/quotes/new">New Quote</a>
 
-            <a href="/quotes/new">New Quote</a>
+        <a href="/packages">Packages</a>
 
-            <a href="/packages">Packages</a>
+        <a href="/settings">Settings</a>
 
-            <a href="/settings">Settings</a>
-
-            <a href="/logout">Logout</a>
-
-        {% endif %}
+        <a href="/logout">Logout</a>
 
     </nav>
+
+    {% endif %}
 
 </header>
 
@@ -138,18 +202,13 @@
 
 <nav class="main-bottom-nav">
 
-    <!-- HOME -->
-
     <a href="/dashboard"
-       class="{% if request.path == '/dashboard' %}active{% endif %}">
+       class="{% if request.path == '/dashboard' or request.path == '/' %}active{% endif %}">
 
         <span class="nav-icon">⌂</span>
         <span>HOME</span>
 
     </a>
-
-
-    <!-- QUOTATION -->
 
     <a href="/quotes/new"
        class="{% if request.path.startswith('/quotes') %}active{% endif %}">
@@ -159,9 +218,6 @@
 
     </a>
 
-
-    <!-- EVENT - LIVE GALLERY -->
-
     <a href="/galleries"
        class="{% if request.path.startswith('/galleries') %}active{% endif %}">
 
@@ -169,9 +225,6 @@
         <span>EVENT</span>
 
     </a>
-
-
-    <!-- INVOICE -->
 
     <a href="/invoices"
        class="{% if request.path.startswith('/invoices') %}active{% endif %}">
