@@ -1,75 +1,132 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Event Gallery</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 20px;
-            background: #f5f5f5;
-            font-family: Arial, sans-serif;
-        }
-        .box {
-            max-width: 550px;
-            margin: 40px auto;
-            padding: 25px;
-            background: white;
-            border-radius: 12px;
-        }
-        h2 { margin-top: 0; }
-        label {
-            display: block;
-            margin-top: 18px;
-            font-weight: bold;
-        }
-        input {
-            width: 100%;
-            padding: 13px;
-            margin-top: 7px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-        }
-        button {
-            width: 100%;
-            margin-top: 25px;
-            padding: 14px;
-            border: 0;
-            border-radius: 7px;
-            background: #222;
-            color: white;
-            font-size: 16px;
-        }
-        a { color: #555; }
-    </style>
-</head>
-<body>
 
-<div class="box">
-    <a href="{{ url_for('gallery.gallery_list') }}">← Back to Galleries</a>
+{% extends "base.html" %}
 
-    <h2>Create New Event Gallery</h2>
+{% block body %}
 
-    <form method="POST">
+<style>
+.gallery-create-page {
+    max-width: 600px;
+    margin: 35px auto;
+    padding: 10px;
+}
 
-        <label>Event Name</label>
-        <input type="text" name="name"
-               placeholder="e.g. Wedding - Vinayak Pandya"
-               required>
+.gallery-create-box {
+    background: #fff;
+    padding: 28px;
+    border-radius: 12px;
+    border: 1px solid #e8e0d5;
+    box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    color: #40372b;
+}
 
-        <label>Event Date</label>
-        <input type="date" name="event_date">
+.gallery-create-box h2 {
+    margin-top: 20px;
+    color: #8a6334;
+}
 
-        <label>Location</label>
-        <input type="text" name="location"
-               placeholder="Enter event location">
+.gallery-create-box .back-link {
+    color: #8a6334;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+}
 
-        <button type="submit">Create Gallery</button>
+.gallery-create-box label {
+    display: block;
+    margin-top: 18px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #514536;
+}
 
-    </form>
+.gallery-create-box input {
+    width: 100%;
+    padding: 13px;
+    margin-top: 7px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    font-size: 14px;
+    background: #fff;
+    color: #302820;
+}
+
+.gallery-create-box input:focus {
+    outline: none;
+    border-color: #a47b43;
+    box-shadow: 0 0 0 2px rgba(164,123,67,.12);
+}
+
+.gallery-create-box button {
+    width: 100%;
+    margin-top: 25px;
+    padding: 14px;
+    border: 0;
+    border-radius: 7px;
+    background: #8a6334;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.gallery-create-box button:hover {
+    background: #654622;
+}
+
+@media(max-width:600px) {
+    .gallery-create-page {
+        margin: 15px auto;
+    }
+
+    .gallery-create-box {
+        padding: 20px;
+    }
+}
+</style>
+
+<div class="gallery-create-page">
+
+    <div class="gallery-create-box">
+
+        <a class="back-link"
+           href="{{ url_for('gallery.gallery_list') }}">
+            ← Back to Galleries
+        </a>
+
+        <h2>Create New Event Gallery</h2>
+
+        <p style="color:#777;font-size:14px;">
+            Enter your event details to create a new photo gallery.
+        </p>
+
+        <form method="POST">
+
+            <label>Event Name</label>
+
+            <input type="text"
+                   name="name"
+                   placeholder="e.g. Wedding - Vinayak Pandya"
+                   required>
+
+            <label>Event Date</label>
+
+            <input type="date"
+                   name="event_date">
+
+            <label>Location</label>
+
+            <input type="text"
+                   name="location"
+                   placeholder="Enter event location">
+
+            <button type="submit">
+                Create Gallery
+            </button>
+
+        </form>
+
+    </div>
+
 </div>
 
-</body>
-</html>
+{% endblock %}
