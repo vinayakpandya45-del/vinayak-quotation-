@@ -1,1 +1,159 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"></head><body><main style="max-width:430px;margin:8vh auto"><div class="card" style="text-align:center"><img class="logo" src="/static/logo.png"><h1>VINAYAK PHOTOGRAPHY</h1><p class="muted">The Wedding Storyteller</p><form method="post"><label>Username</label><input name="username" value="admin" required><label>Password</label><input type="password" name="password" required><p><button>Login</button></p></form><small class="muted">Initial login: admin / vinayak123 — change before public launch.</small></div></main></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login | VINAYAK PHOTOGRAPHY</title>
+    <link rel="stylesheet" href="/static/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f7f4ee;
+            font-family: Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            padding: 30px 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.08);
+            text-align: center;
+        }
+
+        .login-logo {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            margin-bottom: 12px;
+        }
+
+        .login-card h1 {
+            color: #8b6335;
+            font-size: 24px;
+            margin: 5px 0;
+        }
+
+        .login-tagline {
+            color: #888;
+            margin-bottom: 28px;
+        }
+
+        .login-card form {
+            text-align: left;
+        }
+
+        .login-card label {
+            display: block;
+            margin: 15px 0 7px;
+            color: #594832;
+            font-weight: bold;
+        }
+
+        .login-card input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd2c1;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .login-card input:focus {
+            border-color: #a77b42;
+        }
+
+        .login-card button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 18px;
+            border: none;
+            border-radius: 8px;
+            background: #8b6335;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .login-card button:hover {
+            background: #704c27;
+        }
+
+        .login-note {
+            display: block;
+            margin-top: 22px;
+            color: #999;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media(max-width:480px) {
+            .login-card {
+                padding: 25px 20px;
+            }
+
+            .login-card h1 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-card">
+
+        <img class="login-logo"
+             src="/static/logo.png"
+             alt="Vinayak Photography Logo"
+             onerror="this.style.display='none'">
+
+        <h1>VINAYAK PHOTOGRAPHY</h1>
+
+        <p class="login-tagline">The Wedding Storyteller</p>
+
+        <form method="post">
+
+            <label>Username</label>
+            <input
+                type="text"
+                name="username"
+                value="admin"
+                autocomplete="username"
+                required
+            >
+
+            <label>Password</label>
+            <input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <small class="login-note">
+            Secure Admin Login<br>
+            VINAYAK PHOTOGRAPHY
+        </small>
+
+    </main>
+
+</body>
+</html>
