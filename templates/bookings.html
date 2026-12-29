@@ -5,7 +5,9 @@
 
 <style>
 .booking-page {
-    padding: 25px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 25px 15px 35px;
     color: #302820;
 }
 
@@ -20,7 +22,26 @@
 
 .booking-header h1 {
     margin: 0;
-    color: #72552d;
+    color: #8b6b35;
+    font-size: 28px;
+}
+
+.booking-header p {
+    color: #88775e;
+    margin: 8px 0 0;
+}
+
+.booking-count {
+    background: #f5efe3;
+    border: 1px solid #e5d8c4;
+    border-radius: 10px;
+    padding: 12px 18px;
+    color: #795b2e;
+}
+
+.booking-count strong {
+    font-size: 20px;
+    margin-left: 5px;
 }
 
 .booking-card {
@@ -46,22 +67,33 @@
 .booking-top h3 {
     margin: 0;
     color: #60451f;
+    font-size: 21px;
 }
 
 .booking-number {
     font-size: 13px;
     color: #88775e;
-    margin-top: 5px;
+    margin-top: 6px;
 }
 
 .booking-status {
     display: inline-block;
-    padding: 7px 13px;
+    padding: 7px 14px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: bold;
     background: #f3ead9;
     color: #795b2e;
+}
+
+.booking-status.completed {
+    background: #e2f3e7;
+    color: #247343;
+}
+
+.booking-status.cancelled {
+    background: #f8e5e1;
+    color: #a13f35;
 }
 
 .booking-grid {
@@ -71,17 +103,56 @@
     margin: 18px 0;
 }
 
+.booking-info {
+    min-width: 0;
+}
+
 .booking-info label {
     display: block;
     color: #99866c;
     font-size: 12px;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
 }
 
 .booking-info strong {
     color: #3b3023;
     font-size: 14px;
     overflow-wrap: anywhere;
+}
+
+.booking-schedule {
+    background: #faf7f0;
+    border: 1px solid #eee4d6;
+    border-radius: 9px;
+    padding: 16px;
+    margin-top: 18px;
+}
+
+.booking-schedule h4 {
+    margin: 0 0 12px;
+    color: #795b2e;
+}
+
+.schedule-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee4d6;
+    font-size: 13px;
+}
+
+.schedule-item:last-child {
+    border-bottom: 0;
+}
+
+.schedule-item strong {
+    color: #493b2b;
+}
+
+.schedule-item span {
+    color: #88775e;
 }
 
 .booking-actions {
@@ -98,11 +169,17 @@
     display: inline-block;
     border: none;
     border-radius: 7px;
-    padding: 10px 15px;
+    padding: 11px 15px;
     text-decoration: none;
     font-size: 13px;
     font-weight: bold;
     cursor: pointer;
+    transition: .2s;
+}
+
+.action-btn:hover {
+    opacity: .85;
+    transform: translateY(-1px);
 }
 
 .edit-btn {
@@ -115,6 +192,16 @@
     color: #65491f;
 }
 
+.complete-btn {
+    background: #e2f3e7;
+    color: #247343;
+}
+
+.cancel-btn {
+    background: #f8e5e1;
+    color: #a13f35;
+}
+
 .booking-actions form {
     margin: 0;
 }
@@ -124,17 +211,51 @@
     border: 1px dashed #cbb995;
     border-radius: 14px;
     text-align: center;
-    padding: 50px 20px;
+    padding: 55px 20px;
     color: #88775e;
+}
+
+.empty-bookings h2 {
+    color: #795b2e;
+    margin-top: 0;
 }
 
 @media(max-width:600px) {
     .booking-page {
-        padding: 14px;
+        padding: 16px 10px 30px;
+    }
+
+    .booking-header h1 {
+        font-size: 24px;
     }
 
     .booking-card {
         padding: 16px;
+    }
+
+    .booking-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px 10px;
+    }
+
+    .booking-actions {
+        align-items: stretch;
+    }
+
+    .booking-actions form,
+    .booking-actions form button,
+    .booking-actions > a {
+        width: 100%;
+        text-align: center;
+    }
+
+    .schedule-item {
+        display: block;
+    }
+
+    .schedule-item span {
+        display: block;
+        margin-top: 5px;
     }
 }
 </style>
@@ -142,14 +263,17 @@
 <div class="booking-page">
 
     <div class="booking-header">
+
         <div>
             <h1>Bookings</h1>
             <p>Manage your confirmed photography bookings.</p>
         </div>
 
-        <div>
-            Total Bookings: <strong>{{ bookings|length }}</strong>
+        <div class="booking-count">
+            Total Bookings:
+            <strong>{{ bookings|length }}</strong>
         </div>
+
     </div>
 
     {% if bookings %}
@@ -168,8 +292,13 @@
                     </div>
                 </div>
 
-                <span class="booking-status">
-                    {{ booking.get('status', 'Confirmed') }}
+                {% set current_status = booking.get('status', 'Confirmed') %}
+
+                <span class="booking-status
+                    {% if current_status == 'Completed' %}completed
+                    {% elif current_status == 'Cancelled' %}cancelled
+                    {% endif %}">
+                    {{ current_status }}
                 </span>
 
             </div>
@@ -208,28 +337,43 @@
 
                 <div class="booking-info">
                     <label>Total Amount</label>
-                    <strong>₹{{ "{:,.2f}".format(booking.get('total', 0)|float) }}</strong>
+                    <strong>
+                        ₹{{ "{:,.2f}".format(booking.get('total', 0)|float) }}
+                    </strong>
                 </div>
 
                 <div class="booking-info">
                     <label>Booking Created</label>
-                    <strong>{{ booking.get('created', '')[:10] }}</strong>
+                    <strong>{{ booking.get('created', '')[:10] or '-' }}</strong>
                 </div>
 
             </div>
 
             {% if booking.get('event_schedule') %}
 
-            <div class="booking-info">
-                <label>Event Schedule</label>
+            <div class="booking-schedule">
+
+                <h4>Event Schedule</h4>
 
                 {% for event in booking.get('event_schedule', []) %}
-                    <p>
-                        <strong>{{ event.get('function', '') }}</strong>
-                        — {{ event.get('display_date', event.get('date', '')) }}
-                        {{ event.get('time', '') }}
-                    </p>
+
+                <div class="schedule-item">
+
+                    <strong>
+                        {{ event.get('function', '') }}
+                    </strong>
+
+                    <span>
+                        {{ event.get('display_date', event.get('date', '')) }}
+                        {% if event.get('time') %}
+                            — {{ event.get('time') }}
+                        {% endif %}
+                    </span>
+
+                </div>
+
                 {% endfor %}
+
             </div>
 
             {% endif %}
@@ -241,12 +385,14 @@
                     ✏ Edit Booking
                 </a>
 
+                {% if current_status != 'Completed' and current_status != 'Cancelled' %}
+
                 <form method="POST"
                       action="{{ url_for('booking_status', booking_id=booking.get('id')) }}">
 
                     <input type="hidden" name="status" value="Completed">
 
-                    <button type="submit" class="action-btn status-btn">
+                    <button type="submit" class="action-btn complete-btn">
                         ✓ Mark Completed
                     </button>
 
@@ -257,11 +403,14 @@
 
                     <input type="hidden" name="status" value="Cancelled">
 
-                    <button type="submit" class="action-btn status-btn">
+                    <button type="submit" class="action-btn cancel-btn"
+                            onclick="return confirm('Are you sure you want to cancel this booking?');">
                         ✕ Cancel Booking
                     </button>
 
                 </form>
+
+                {% endif %}
 
             </div>
 
@@ -272,8 +421,13 @@
     {% else %}
 
         <div class="empty-bookings">
+
             <h2>No Bookings Yet</h2>
-            <p>Accepted quotations will appear here automatically.</p>
+
+            <p>
+                Accepted quotations will appear here automatically.
+            </p>
+
         </div>
 
     {% endif %}
