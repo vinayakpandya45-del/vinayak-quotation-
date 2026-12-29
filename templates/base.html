@@ -5,20 +5,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <meta name="theme-color" content="#fffdf8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="VINAYAK PHOTOGRAPHY">
 
     <title>VINAYAK PHOTOGRAPHY | The Wedding Storyteller</title>
 
-    <!-- App Manifest -->
+    <!-- PWA Manifest -->
     <link rel="manifest"
           href="{{ url_for('static', filename='manifest.json') }}">
 
     <!-- App Icon -->
+    <link rel="icon"
+          type="image/png"
+          href="{{ url_for('static', filename='logo.png') }}">
+
     <link rel="apple-touch-icon"
           href="{{ url_for('static', filename='logo.png') }}">
 
+    <!-- Main CSS -->
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 
@@ -27,9 +33,15 @@
             box-sizing: border-box;
         }
 
+        html {
+            min-height: 100%;
+        }
+
         body {
             margin: 0;
+            min-height: 100vh;
             padding-bottom: 95px !important;
+            background: #fffdf8;
         }
 
         header {
@@ -39,25 +51,38 @@
             background: #fffdf8;
             border-bottom: 1px solid #e5d8bd;
             box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 12px 18px;
         }
 
         header .brand {
             display: flex;
             align-items: center;
             gap: 10px;
+            color: #72552d;
         }
 
         header .brand img {
-            max-width: 55px;
-            max-height: 55px;
+            width: 55px;
+            height: 55px;
             object-fit: contain;
+        }
+
+        header .brand b {
+            font-size: 16px;
+            letter-spacing: 0.4px;
+        }
+
+        header .brand small {
+            color: #927b59;
+            font-size: 11px;
         }
 
         header nav {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 15px;
+            margin-top: 10px;
         }
 
         header nav a {
@@ -73,6 +98,7 @@
 
         main {
             min-height: 70vh;
+            width: 100%;
         }
 
         .main-bottom-nav {
@@ -81,29 +107,36 @@
             left: 0;
             width: 100%;
             z-index: 99999;
+
             display: flex;
             align-items: center;
             justify-content: space-around;
+
             background: #fffdf8;
             border-top: 1px solid #e5d8bd;
             box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
+
             padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
         }
 
         .main-bottom-nav a {
             flex: 1;
             min-width: 0;
-            text-align: center;
-            text-decoration: none;
-            color: #82745f;
+
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 4px;
+
+            padding: 3px 0;
+
+            color: #82745f;
+            text-decoration: none;
+            text-align: center;
+
             font-size: 11px;
             font-weight: 600;
-            padding: 3px 0;
         }
 
         .main-bottom-nav .nav-icon {
@@ -121,11 +154,21 @@
             padding: 5px 15px;
         }
 
+        .flash-message {
+            margin: 12px;
+            padding: 12px 15px;
+            border: 1px solid #e5d8bd;
+            border-radius: 10px;
+            background: #fffaf0;
+            color: #72552d;
+        }
+
         @media (min-width: 701px) {
             .main-bottom-nav {
                 max-width: 600px;
                 left: 50%;
                 transform: translateX(-50%);
+
                 border: 1px solid #e5d8bd;
                 border-bottom: 0;
                 border-radius: 14px 14px 0 0;
@@ -137,6 +180,11 @@
                 padding: 12px;
             }
 
+            header .brand img {
+                width: 48px;
+                height: 48px;
+            }
+
             header nav {
                 margin-top: 10px;
                 gap: 10px;
@@ -145,9 +193,16 @@
             header nav a {
                 font-size: 12px;
             }
+
+            .main-bottom-nav a {
+                font-size: 10px;
+            }
+
+            .main-bottom-nav a.active .nav-icon {
+                padding: 5px 12px;
+            }
         }
     </style>
-
 </head>
 
 <body>
@@ -186,7 +241,7 @@
 
     {% with messages = get_flashed_messages() %}
         {% for m in messages %}
-            <div class="card">
+            <div class="flash-message">
                 {{ m }}
             </div>
         {% endfor %}
@@ -228,6 +283,30 @@
 </nav>
 
 {% endif %}
+
+<!-- PWA Service Worker Registration -->
+<script>
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener("load", function () {
+
+        navigator.serviceWorker.register("/service-worker.js")
+
+            .then(function (registration) {
+                console.log(
+                    "VINAYAK PHOTOGRAPHY App Ready:",
+                    registration.scope
+                );
+            })
+
+            .catch(function (error) {
+                console.error("PWA Registration Error:", error);
+            });
+
+    });
+
+}
+</script>
 
 </body>
 </html>
