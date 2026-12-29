@@ -1,261 +1,281 @@
-<!DOCTYPE html><html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Wedding Invitations - VINAYAK PHOTOGRAPHY</title><style>
-*{box-sizing:border-box}
 
-body{
-    margin:0;
-    padding:20px;
-    background:#f7f4ee;
-    font-family:Arial,sans-serif;
-    color:#333;
+{% extends "base.html" %}
+
+{% block body %}
+
+<style>
+.invitation-page {
+    max-width: 1100px;
+    margin: auto;
+    padding: 10px 0 30px;
+    color: #40372b;
 }
 
-.container{
-    max-width:1100px;
-    margin:auto;
+.invitation-header {
+    background: linear-gradient(135deg,#7d5728,#c39a55);
+    color: white;
+    padding: 28px 22px;
+    border-radius: 16px;
+    margin-bottom: 25px;
 }
 
-.header{
-    background:linear-gradient(135deg,#7d5728,#c39a55);
-    color:white;
-    padding:28px 22px;
-    border-radius:16px;
-    margin-bottom:25px;
+.invitation-header h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
 }
 
-.header h1{
-    margin:0 0 8px;
-    font-size:26px;
+.invitation-header p {
+    margin: 0;
+    opacity: .9;
 }
 
-.header p{
-    margin:0;
-    opacity:.9;
+.invitation-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
 }
 
-.top-actions{
-    display:flex;
-    gap:12px;
-    flex-wrap:wrap;
-    margin-bottom:25px;
+.invitation-btn {
+    display: inline-block;
+    padding: 13px 17px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    text-align: center;
 }
 
-.btn{
-    display:inline-block;
-    padding:13px 17px;
-    border-radius:9px;
-    text-decoration:none;
-    font-weight:bold;
-    border:none;
-    cursor:pointer;
-    font-size:14px;
+.invitation-create {
+    background: #96703a;
+    color: white;
 }
 
-.create-btn{
-    background:#96703a;
-    color:white;
+.invitation-back {
+    background: white;
+    color: #76552c;
+    border: 1px solid #d8c7a8;
 }
 
-.back-btn{
-    background:white;
-    color:#76552c;
-    border:1px solid #d8c7a8;
+.invitation-card {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.05);
+    border: 1px solid #eee7da;
 }
 
-.card{
-    background:white;
-    padding:22px;
-    border-radius:13px;
-    margin-bottom:16px;
-    box-shadow:0 3px 12px rgba(0,0,0,.05);
+.invitation-card h3 {
+    margin: 0 0 10px;
+    color: #76552c;
 }
 
-.card h3{
-    margin:0 0 10px;
-    color:#76552c;
+.invitation-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: #fff1d6;
+    color: #8a6224;
+    margin-bottom: 12px;
 }
 
-.status{
-    display:inline-block;
-    padding:6px 12px;
-    border-radius:20px;
-    font-size:12px;
-    background:#fff1d6;
-    color:#8a6224;
-    margin-bottom:12px;
+.invitation-status.published {
+    background: #dff5e5;
+    color: #26733b;
 }
 
-.status.published{
-    background:#dff5e5;
-    color:#26733b;
+.invitation-card p {
+    line-height: 1.5;
 }
 
-.card-actions{
-    display:flex;
-    flex-wrap:wrap;
-    gap:10px;
-    margin-top:15px;
+.invitation-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
 }
 
-.open-btn{
-    background:#96703a;
-    color:white;
+.invitation-open {
+    background: #96703a;
+    color: white;
 }
 
-.view-btn{
-    background:#eee9df;
-    color:#604820;
+.invitation-view {
+    background: #eee9df;
+    color: #604820;
 }
 
-.rsvp-btn{
-    background:#e5f3ed;
-    color:#247348;
+.invitation-rsvp {
+    background: #e5f3ed;
+    color: #247348;
 }
 
-.delete-btn{
-    background:#fff0f0;
-    color:#bd3030;
+.invitation-delete {
+    background: #fff0f0;
+    color: #bd3030;
 }
 
-.rsvp-count{
-    display:inline-block;
-    background:#f4ead7;
-    color:#79582c;
-    padding:7px 12px;
-    border-radius:20px;
-    font-size:13px;
-    margin-top:5px;
+.invitation-rsvp-count {
+    display: inline-block;
+    background: #f4ead7;
+    color: #79582c;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    margin-top: 5px;
 }
 
-.empty{
-    text-align:center;
-    padding:55px 20px;
-    background:white;
-    border-radius:14px;
+.invitation-empty {
+    text-align: center;
+    padding: 55px 20px;
+    background: white;
+    border-radius: 14px;
+    border: 1px solid #eee7da;
 }
 
-.empty h2{
-    color:#8b6b35;
+.invitation-empty h2 {
+    color: #8b6b35;
 }
 
-.empty p{
-    color:#777;
-    line-height:1.6;
+.invitation-empty p {
+    color: #777;
+    line-height: 1.6;
 }
 
-@media(max-width:600px){
-    body{padding:12px}
-    .header h1{font-size:22px}
-    .card{padding:17px}
-    .btn{text-align:center}
+@media(max-width:600px) {
+    .invitation-header h1 {
+        font-size: 22px;
+    }
+
+    .invitation-card {
+        padding: 17px;
+    }
+
+    .invitation-btn {
+        text-align: center;
+    }
 }
-</style></head><body><div class="container"><div class="header">
-    <h1>💌 Wedding Invitations</h1>
-    <p>Create beautiful digital wedding invitations for your clients.</p>
-</div><div class="top-actions"><a href="{{ url_for('invitations.invitation_new') }}"
-   class="btn create-btn">
-    + Create New Invitation
-</a>
+</style>
 
-<a href="{{ url_for('dashboard') }}"
-   class="btn back-btn">
-    ← Back to Dashboard
-</a>
+<div class="invitation-page">
 
-</div>{% if invitations %}
+    <div class="invitation-header">
+        <h1>💌 Wedding Invitations</h1>
+        <p>Create beautiful digital wedding invitations for your clients.</p>
+    </div>
 
-{% for invitation in invitations|reverse %}
+    <div class="invitation-actions">
 
-<div class="card">
+        <a href="{{ url_for('invitations.invitation_new') }}"
+           class="invitation-btn invitation-create">
+            + Create New Invitation
+        </a>
 
-    <h3>{{ invitation.title or "Wedding Invitation" }}</h3>
+        <a href="{{ url_for('dashboard') }}"
+           class="invitation-btn invitation-back">
+            ← Back to Dashboard
+        </a>
 
-    {% if invitation.published %}
-        <span class="status published">Published</span>
+    </div>
+
+    {% if invitations %}
+
+        {% for invitation in invitations|reverse %}
+
+        <div class="invitation-card">
+
+            <h3>{{ invitation.title or "Wedding Invitation" }}</h3>
+
+            {% if invitation.published %}
+                <span class="invitation-status published">Published</span>
+            {% else %}
+                <span class="invitation-status">Draft</span>
+            {% endif %}
+
+            <p>
+                <strong>Created:</strong>
+                {{ invitation.created or "-" }}
+            </p>
+
+            <p>
+                <strong>Current Step:</strong>
+                {{ invitation.current_step or 1 }} / 6
+            </p>
+
+            {% if invitation.published %}
+                <div class="invitation-rsvp-count">
+                    💌 {{ invitation.rsvp_responses|length }} RSVP Responses
+                </div>
+            {% endif %}
+
+            <div class="invitation-card-actions">
+
+                <a class="invitation-btn invitation-open"
+                   href="{{ url_for('invitations.invitation_step',
+                   invitation_id=invitation.id,
+                   step=1) }}">
+                    ✏️ Open / Edit
+                </a>
+
+                {% if invitation.published %}
+
+                    <a class="invitation-btn invitation-view"
+                       href="{{ url_for('invitations.public_invitation',
+                       token=invitation.token) }}"
+                       target="_blank">
+                        👁 View Invitation
+                    </a>
+
+                    <a class="invitation-btn invitation-rsvp"
+                       href="{{ url_for('invitations.invitation_rsvp_list',
+                       invitation_id=invitation.id) }}">
+                        📋 View RSVP
+                    </a>
+
+                {% endif %}
+
+                <form method="POST"
+                      action="{{ url_for('invitations.invitation_delete',
+                      invitation_id=invitation.id) }}"
+                      onsubmit="return confirm('Are you sure you want to delete this invitation?');">
+
+                    <button type="submit"
+                            class="invitation-btn invitation-delete">
+                        🗑 Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
     {% else %}
-        <span class="status">Draft</span>
+
+        <div class="invitation-empty">
+
+            <h2>Your Wedding Invitations</h2>
+
+            <p>
+                You have not created any wedding invitations yet.
+                Start creating your first beautiful digital invitation.
+            </p>
+
+            <a href="{{ url_for('invitations.invitation_new') }}"
+               class="invitation-btn invitation-create">
+                Create First Invitation
+            </a>
+
+        </div>
+
     {% endif %}
-
-    <p>
-        <strong>Created:</strong>
-        {{ invitation.created or "-" }}
-    </p>
-
-    <p>
-        <strong>Current Step:</strong>
-        {{ invitation.current_step or 1 }} / 6
-    </p>
-
-    {% if invitation.published %}
-    <div class="rsvp-count">
-        💌 {{ invitation.rsvp_responses|length }} RSVP Responses
-    </div>
-    {% endif %}
-
-    <div class="card-actions">
-
-        <a class="btn open-btn"
-           href="{{ url_for('invitations.invitation_step',
-           invitation_id=invitation.id,
-           step=1) }}">
-            ✏️ Open / Edit
-        </a>
-
-        {% if invitation.published %}
-
-        <a class="btn view-btn"
-           href="{{ url_for('invitations.public_invitation',
-           token=invitation.token) }}"
-           target="_blank">
-            👁 View Invitation
-        </a>
-
-        <a class="btn rsvp-btn"
-           href="{{ url_for('invitations.invitation_rsvp_list',
-           invitation_id=invitation.id) }}">
-            📋 View RSVP
-        </a>
-
-        {% endif %}
-
-        <form method="POST"
-              action="{{ url_for('invitations.invitation_delete',
-              invitation_id=invitation.id) }}"
-              onsubmit="return confirm('Are you sure you want to delete this invitation?');">
-
-            <button type="submit" class="btn delete-btn">
-                🗑 Delete
-            </button>
-
-        </form>
-
-    </div>
 
 </div>
 
-{% endfor %}
-
-{% else %}
-
-<div class="empty">
-
-    <h2>Your Wedding Invitations</h2>
-
-    <p>
-        You have not created any wedding invitations yet.
-        Start creating your first beautiful digital invitation.
-    </p>
-
-    <a href="{{ url_for('invitations.invitation_new') }}"
-       class="btn create-btn">
-        Create First Invitation
-    </a>
-
-</div>
-
-{% endif %}
-
-</div></body>
-</html>
+{% endblock %}
