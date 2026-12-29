@@ -6,8 +6,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fffdf8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="VINAYAK PHOTOGRAPHY">
 
     <title>VINAYAK PHOTOGRAPHY | The Wedding Storyteller</title>
+
+    <!-- App Manifest -->
+    <link rel="manifest"
+          href="{{ url_for('static', filename='manifest.json') }}">
+
+    <!-- App Icon -->
+    <link rel="apple-touch-icon"
+          href="{{ url_for('static', filename='logo.png') }}">
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
@@ -161,17 +171,11 @@
     {% if session.get('logged_in') %}
 
     <nav>
-
         <a href="/dashboard">Dashboard</a>
-
         <a href="/quotes/new">New Quote</a>
-
         <a href="/packages">Packages</a>
-
         <a href="/settings">Settings</a>
-
         <a href="/logout">Logout</a>
-
     </nav>
 
     {% endif %}
@@ -181,15 +185,11 @@
 <main>
 
     {% with messages = get_flashed_messages() %}
-
         {% for m in messages %}
-
             <div class="card">
                 {{ m }}
             </div>
-
         {% endfor %}
-
     {% endwith %}
 
     {% block body %}
@@ -197,41 +197,32 @@
 
 </main>
 
-
 {% if session.get('logged_in') %}
 
 <nav class="main-bottom-nav">
 
     <a href="/dashboard"
        class="{% if request.path == '/dashboard' or request.path == '/' %}active{% endif %}">
-
         <span class="nav-icon">⌂</span>
         <span>HOME</span>
-
     </a>
 
     <a href="/quotes/new"
        class="{% if request.path.startswith('/quotes') %}active{% endif %}">
-
         <span class="nav-icon">📄</span>
         <span>QUOTATION</span>
-
     </a>
 
     <a href="/galleries"
        class="{% if request.path.startswith('/galleries') %}active{% endif %}">
-
         <span class="nav-icon">📸</span>
         <span>EVENT</span>
-
     </a>
 
     <a href="/invoices"
        class="{% if request.path.startswith('/invoices') %}active{% endif %}">
-
         <span class="nav-icon">🧾</span>
         <span>INVOICE</span>
-
     </a>
 
 </nav>
