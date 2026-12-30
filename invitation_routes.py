@@ -1,3 +1,4 @@
+
 import uuid
 import secrets
 import logging
@@ -39,30 +40,136 @@ def setup_invitations(load, save, login_required):
         "minimal_ivory"
     ]
 
+    CARD_CATEGORIES = [
+        "Wedding Invitation",
+        "Save the Date",
+        "Royal Wedding",
+        "Floral Wedding",
+        "Traditional Wedding",
+        "Haldi / Mehndi",
+        "Engagement",
+        "Reception",
+        "Birthday"
+    ]
+
+    CARD_DESIGNS = [
+        "floral_pink",
+        "luxury_maroon",
+        "traditional_red",
+        "peacock_blue",
+        "pastel_elegant"
+    ]
+
+    # =====================================================
+    # OLD INVITATION HELPERS
+    # =====================================================
+
     def get_invitations(db):
-        db.setdefault("invitations", [])
+        if not isinstance(db.get("invitations"), list):
+            db["invitations"] = []
         return db["invitations"]
 
     def find_invitation(db, invitation_id):
-        return next(
-            (
-                item for item in get_invitations(db)
-                if item.get("id") == invitation_id
-            ),
-            None
-        )
+        for invitation in get_invitations(db):
+            if invitation.get("id") == invitation_id:
+                return invitation
+        return None
 
     def find_public_invitation(db, token):
-        return next(
-            (
-                item for item in get_invitations(db)
-                if item.get("token") == token
-                and item.get("published") is True
-            ),
-            None
+        for invitation in get_invitations(db):
+            if (
+                invitation.get("token") == token
+                and invitation.get("published")
+            ):
+                return invitation
+        return None
+
+    # =====================================================
+    # NEW INVITATION CARD HELPERS
+    # =====================================================
+
+    def get_invitation_cards(db):
+        if not isinstance(db.get("invitation_cards"), list):
+            db["invitation_cards"] = []
+        return db["invitation_cards"]
+
+    def find_invitation_card(db, card_id):
+        for card in get_invitation_cards(db):
+            if card.get("id") == card_id:
+                return card
+        return None
+
+    def upload_card_file(file, folder):
+        if not file or not file.filename:
+            return None
+
+        result = cloudinary.uploader.upload(
+            file,
+            folder=folder,
+            resource_type="image"
         )
 
-    # INVITATION LIST
+        return {
+            "url": result.get("secure_url", ""),
+            "public_id": result.get("public_id", "")
+        }
+
+    def card_form_data(card=None):
+        card = card or {}
+
+        return {
+            "title": request.form.get(
+                "title", card.get("title", "My Invitation")
+            ).strip(),
+
+            "category": request.form.get(
+                "category", card.get("category", "Wedding Invitation")
+            ),
+
+            "design": request.form.get(
+                "design", card.get("design", "floral_pink")
+            ),
+
+            "orientation": request.form.get(
+                "orientation", card.get("orientation", "portrait")
+            ),
+
+            "groom_name": request.form.get(
+                "groom_name", card.get("groom_name", "")
+            ).strip(),
+
+            "bride_name": request.form.get(
+                "bride_name", card.get("bride_name", "")
+            ).strip(),
+
+            "event_date": request.form.get(
+                "event_date", card.get("event_date", "")
+            ).strip(),
+
+            "event_time": request.form.get(
+                "event_time", card.get("event_time", "")
+            ).strip(),
+
+            "venue": request.form.get(
+                "venue", card.get("venue", "")
+            ).strip(),
+
+            "message": request.form.get(
+                "message", card.get("message", "")
+            ).strip(),
+
+            "host_name": request.form.get(
+                "host_name", card.get("host_name", "")
+            ).strip(),
+
+            "phone": request.form.get(
+                "phone", card.get("phone", "")
+            ).strip()
+        }
+
+    # =====================================================
+    # OLD INVITATIONS LIST
+    # =====================================================
 
     @invitation_bp.route("/invitations")
     @login_required
@@ -72,17 +179,17 @@ def setup_invitations(load, save, login_required):
         invitations = get_invitations(db)
 
         for invitation in invitations:
-            invitation.setdefault("rsvp_responses", [])
-            invitation["rsvp_count"] = len(
-                invitation["rsvp_responses"]
-            )
+            responses = invitation.get("rsvp_responses", [])
+            invitation["rsvp_count"] = len(responses)
 
         return render_template(
             "invitations.html",
             invitations=invitations
         )
 
-    # CREATE INVITATION
+    # =====================================================
+    # CREATE OLD VIDEO INVITATION
+    # =====================================================
 
     @invitation_bp.route("/invitations/new")
     @login_required
@@ -92,9 +199,9 @@ def setup_invitations(load, save, login_required):
 
         invitation = {
             "id": uuid.uuid4().hex,
-            "token": secrets.token_urlsafe(12),
+            "token": secrets.token_urlsafe(24),
             "title": "New Wedding Invitation",
-            "created": datetime.utcnow().strftime("%Y-%m-%d"),
+            "created_at": datetime.utcnow().isoformat(),
             "status": "Draft",
             "published": False,
             "current_step": 1,
@@ -135,7 +242,9 @@ def setup_invitations(load, save, login_required):
             )
         )
 
-    # ADMIN DESIGN EDITOR
+    # =====================================================
+    # OLD INVITATION DESIGNER
+    # =====================================================
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/design",
@@ -167,125 +276,67 @@ def setup_invitations(load, save, login_required):
         if request.method == "POST":
 
             orientation = request.form.get(
-                "orientation",
-                "horizontal"
+                "orientation", "horizontal"
             )
 
             if orientation not in ["horizontal", "vertical"]:
                 orientation = "horizontal"
 
-            design["orientation"] = orientation
-
-            selected_template = request.form.get(
-                "template",
-                "royal_gold"
+            template = request.form.get(
+                "template", "royal_gold"
             )
 
-            if selected_template not in ALLOWED_TEMPLATES:
-                selected_template = "royal_gold"
+            if template not in ALLOWED_TEMPLATES:
+                template = "royal_gold"
 
-            design["template"] = selected_template
+            design["orientation"] = orientation
+            design["template"] = template
 
             for field, default in [
                 ("background_color", "#faf6ed"),
                 ("text_color", "#413123"),
                 ("accent_color", "#966c30")
             ]:
-
                 value = request.form.get(field, default)
 
-                if len(value) == 7 and value.startswith("#"):
-                    try:
-                        int(value[1:], 16)
-                        design[field] = value
-                    except ValueError:
-                        design[field] = default
-                else:
-                    design[field] = default
+                if (
+                    isinstance(value, str)
+                    and len(value) == 7
+                    and value.startswith("#")
+                ):
+                    design[field] = value
 
             design["music_enabled"] = (
                 request.form.get("music_enabled") == "on"
             )
 
-            invitation["music"] = (
-                "on" if design["music_enabled"] else "off"
-            )
-
-            # COUPLE PHOTO UPLOAD
-
             photo = request.files.get("couple_photo")
 
             if photo and photo.filename:
-
-                allowed_extensions = (
-                    ".jpg",
-                    ".jpeg",
-                    ".png",
-                    ".webp"
-                )
-
-                filename = photo.filename.lower()
-
-                if not filename.endswith(allowed_extensions):
-
-                    flash(
-                        "Only JPG, JPEG, PNG and WEBP photos are allowed."
-                    )
-
-                    return redirect(
-                        url_for(
-                            "invitations.invitation_design",
-                            invitation_id=invitation_id
-                        )
-                    )
-
                 try:
-
-                    uploaded_photo = cloudinary.uploader.upload(
+                    uploaded = cloudinary.uploader.upload(
                         photo,
                         folder="vinayak-photography/invitations/couples",
                         resource_type="image"
                     )
 
-                    design["couple_photo_url"] = (
-                        uploaded_photo["secure_url"]
+                    design["couple_photo_url"] = uploaded.get(
+                        "secure_url", ""
                     )
 
-                    design["couple_photo_public_id"] = (
-                        uploaded_photo["public_id"]
+                    design["couple_photo_public_id"] = uploaded.get(
+                        "public_id", ""
                     )
 
                 except Exception:
-
                     logging.exception(
-                        "COUPLE PHOTO UPLOAD ERROR"
+                        "INVITATION PHOTO UPLOAD ERROR"
                     )
-
-                    save(db)
-
-                    flash(
-                        "Photo upload failed. Please check Render logs."
-                    )
-
-                    return redirect(
-                        url_for(
-                            "invitations.invitation_design",
-                            invitation_id=invitation_id
-                        )
-                    )
-
-            invitation["data"]["design"] = design
+                    flash("Couple photo upload failed.")
 
             save(db)
 
-            flash("Invitation design saved successfully!")
-
-            return redirect(
-                url_for(
-                    "invitations.invitation_design",
-                    invitation_id=invitation_id
-                )
-            )
+            flash("Invitation design saved successfully.")
 
         return render_template(
             "invitation_designer.html",
@@ -293,7 +344,9 @@ def setup_invitations(load, save, login_required):
             design=design
         )
 
-    # INVITATION STEPS
+    # =====================================================
+    # OLD INVITATION STEPS
+    # =====================================================
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/step/<int:step>",
@@ -312,58 +365,78 @@ def setup_invitations(load, save, login_required):
             abort(404)
 
         invitation.setdefault("data", {})
-        invitation.setdefault("rsvp_responses", [])
+
+        for section in [
+            "couple",
+            "wedding",
+            "events",
+            "story",
+            "family",
+            "design"
+        ]:
+            invitation["data"].setdefault(section, {})
 
         if request.method == "POST":
 
-            form_data = request.form.to_dict(flat=False)
-
             if step == 1:
-                invitation["data"]["couple"] = form_data
+                invitation["data"]["couple"] = (
+                    request.form.to_dict(flat=False)
+                )
 
             elif step == 2:
-                invitation["data"]["wedding"] = form_data
+                invitation["data"]["wedding"] = (
+                    request.form.to_dict(flat=False)
+                )
 
             elif step == 3:
-                invitation["data"]["events"] = form_data
+                invitation["data"]["events"] = (
+                    request.form.to_dict(flat=False)
+                )
 
             elif step == 4:
-                invitation["data"]["story"] = form_data
+                invitation["data"]["story"] = (
+                    request.form.to_dict(flat=False)
+                )
 
             elif step == 5:
-                invitation["data"]["family"] = form_data
+                invitation["data"]["family"] = (
+                    request.form.to_dict(flat=False)
+                )
 
             elif step == 6:
 
                 invitation["template"] = request.form.get(
-                    "template",
-                    "classic"
+                    "template", "classic"
                 )
 
                 invitation["rsvp_enabled"] = (
                     request.form.get("rsvp_enabled") == "on"
                 )
 
+                invitation["music"] = request.form.get(
+                    "music", ""
+                )
+
                 if request.form.get("publish") == "yes":
 
                     try:
-
                         video = generate_invitation_video(
                             invitation
                         )
 
-                        invitation["video_url"] = video["url"]
-                        invitation["video_public_id"] = video["public_id"]
+                        invitation["video_url"] = video.get(
+                            "url", ""
+                        )
+
+                        invitation["video_public_id"] = video.get(
+                            "public_id", ""
+                        )
+
                         invitation["video_error"] = ""
                         invitation["published"] = True
                         invitation["status"] = "Published"
-
                         invitation["published_at"] = (
                             datetime.utcnow().isoformat()
-                        )
-
-                        flash(
-                            "Invitation video created successfully!"
                         )
 
                     except Exception:
@@ -383,8 +456,8 @@ def setup_invitations(load, save, login_required):
                         save(db)
 
                         flash(
-                            "Video could not be generated. "
-                            "Please check Render logs."
+                            "Video generation failed. "
+                            "Please try again."
                         )
 
                         return redirect(
@@ -396,46 +469,26 @@ def setup_invitations(load, save, login_required):
                         )
 
                 else:
-
                     invitation["published"] = False
                     invitation["status"] = "Draft"
 
             invitation["current_step"] = min(step + 1, 6)
 
-            if step == 1:
-
-                couple = invitation["data"]["couple"]
-
-                groom = " ".join(
-                    couple.get("groom_first_name", [])
-                ).strip()
-
-                bride = " ".join(
-                    couple.get("bride_first_name", [])
-                ).strip()
-
-                if groom or bride:
-
-                    invitation["title"] = (
-                        (groom or "Groom")
-                        + " & "
-                        + (bride or "Bride")
-                    )
-
             save(db)
 
-            if step < 6:
+            if step == 6:
+                flash("Invitation saved successfully.")
 
                 return redirect(
-                    url_for(
-                        "invitations.invitation_step",
-                        invitation_id=invitation_id,
-                        step=step + 1
-                    )
+                    url_for("invitations.invitation_list")
                 )
 
             return redirect(
-                url_for("invitations.invitation_list")
+                url_for(
+                    "invitations.invitation_step",
+                    invitation_id=invitation_id,
+                    step=step + 1
+                )
             )
 
         return render_template(
@@ -446,7 +499,9 @@ def setup_invitations(load, save, login_required):
             step_title=STEPS[step]
         )
 
-    # DELETE INVITATION
+    # =====================================================
+    # DELETE OLD INVITATION
+    # =====================================================
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/delete",
@@ -456,9 +511,15 @@ def setup_invitations(load, save, login_required):
     def invitation_delete(invitation_id):
 
         db = load()
+        invitations = get_invitations(db)
+
+        invitation = find_invitation(db, invitation_id)
+
+        if not invitation:
+            abort(404)
 
         db["invitations"] = [
-            item for item in get_invitations(db)
+            item for item in invitations
             if item.get("id") != invitation_id
         ]
 
@@ -470,7 +531,9 @@ def setup_invitations(load, save, login_required):
             url_for("invitations.invitation_list")
         )
 
+    # =====================================================
     # PUBLIC INVITATION
+    # =====================================================
 
     @invitation_bp.route("/invite/<token>")
     def public_invitation(token):
@@ -486,10 +549,12 @@ def setup_invitations(load, save, login_required):
             invitation=invitation
         )
 
-    # VIDEO DOWNLOAD
+    # =====================================================
+    # PUBLIC INVITATION VIDEO DOWNLOAD
+    # =====================================================
 
     @invitation_bp.route("/invite/<token>/video")
-    def public_invitation_video(token):
+    def invitation_video_download(token):
 
         db = load()
         invitation = find_public_invitation(db, token)
@@ -497,20 +562,18 @@ def setup_invitations(load, save, login_required):
         if not invitation:
             abort(404)
 
-        video_url = invitation.get("video_url", "")
+        video_url = invitation.get("video_url")
 
         if not video_url:
             abort(404)
 
-        download_url = video_url.replace(
-            "/upload/",
-            "/upload/fl_attachment/",
-            1
-        )
+        from flask import redirect
 
-        return redirect(download_url)
+        return redirect(video_url)
 
-    # RSVP SUBMISSION
+    # =====================================================
+    # PUBLIC RSVP
+    # =====================================================
 
     @invitation_bp.route(
         "/invite/<token>/rsvp",
@@ -524,7 +587,7 @@ def setup_invitations(load, save, login_required):
         if not invitation:
             abort(404)
 
-        if not invitation.get("rsvp_enabled", False):
+        if not invitation.get("rsvp_enabled", True):
             abort(404)
 
         guest_name = request.form.get(
@@ -537,24 +600,25 @@ def setup_invitations(load, save, login_required):
 
         attendance = request.form.get(
             "attendance", ""
-        ).strip()
+        ).strip().lower()
 
-        guests = request.form.get(
-            "guests", "1"
-        ).strip()
+        guests_raw = request.form.get("guests", "1")
 
         message = request.form.get(
             "message", ""
         ).strip()
 
-        if not guest_name or attendance not in [
-            "yes", "no", "maybe"
-        ]:
-
-            flash(
-                "Please enter your name and RSVP response."
+        if not guest_name:
+            flash("Please enter your name.")
+            return redirect(
+                url_for(
+                    "invitations.public_invitation",
+                    token=token
+                )
             )
 
+        if attendance not in ["yes", "no", "maybe"]:
+            flash("Please select your attendance.")
             return redirect(
                 url_for(
                     "invitations.public_invitation",
@@ -563,12 +627,11 @@ def setup_invitations(load, save, login_required):
             )
 
         try:
-            guest_count = max(
-                1,
-                min(int(guests), 20)
-            )
-        except (ValueError, TypeError):
-            guest_count = 1
+            guests = int(guests_raw)
+        except (TypeError, ValueError):
+            guests = 1
+
+        guests = max(1, min(guests, 20))
 
         invitation.setdefault("rsvp_responses", [])
 
@@ -577,16 +640,14 @@ def setup_invitations(load, save, login_required):
             "guest_name": guest_name[:100],
             "guest_phone": guest_phone[:30],
             "attendance": attendance,
-            "guests": guest_count,
+            "guests": guests,
             "message": message[:1000],
             "submitted_at": datetime.utcnow().isoformat()
         })
 
         save(db)
 
-        flash(
-            "Thank you! Your RSVP has been submitted."
-        )
+        flash("Your RSVP has been submitted successfully.")
 
         return redirect(
             url_for(
@@ -595,13 +656,15 @@ def setup_invitations(load, save, login_required):
             )
         )
 
-    # ADMIN RSVP LIST
+    # =====================================================
+    # RSVP REPORT
+    # =====================================================
 
     @invitation_bp.route(
         "/invitations/<invitation_id>/rsvp"
     )
     @login_required
-    def invitation_rsvp_list(invitation_id):
+    def invitation_rsvps(invitation_id):
 
         db = load()
         invitation = find_invitation(db, invitation_id)
@@ -609,43 +672,314 @@ def setup_invitations(load, save, login_required):
         if not invitation:
             abort(404)
 
-        responses = invitation.get(
-            "rsvp_responses",
-            []
-        )
+        responses = invitation.get("rsvp_responses", [])
 
-        total = len(responses)
-
-        attending = sum(
-            1 for item in responses
+        attending = [
+            item for item in responses
             if item.get("attendance") == "yes"
-        )
+        ]
 
-        not_attending = sum(
-            1 for item in responses
+        not_attending = [
+            item for item in responses
             if item.get("attendance") == "no"
-        )
+        ]
 
-        maybe = sum(
-            1 for item in responses
+        maybe = [
+            item for item in responses
             if item.get("attendance") == "maybe"
-        )
+        ]
 
         total_guests = sum(
-            item.get("guests", 1)
-            for item in responses
-            if item.get("attendance") == "yes"
+            int(item.get("guests", 1) or 1)
+            for item in attending
         )
 
         return render_template(
             "invitation_rsvps.html",
             invitation=invitation,
             responses=responses,
-            total=total,
-            attending=attending,
-            not_attending=not_attending,
-            maybe=maybe,
+            total=len(responses),
+            attending=len(attending),
+            not_attending=len(not_attending),
+            maybe=len(maybe),
             total_guests=total_guests
         )
+
+    # =====================================================
+    # INVITATION CARD LIST
+    # =====================================================
+
+    @invitation_bp.route("/invitation-cards")
+    @login_required
+    def invitation_card_list():
+
+        db = load()
+        cards = get_invitation_cards(db)
+
+        return render_template(
+            "invitation_cards.html",
+            cards=cards
+        )
+
+    # =====================================================
+    # CREATE INVITATION CARD
+    # =====================================================
+
+    @invitation_bp.route(
+        "/invitation-cards/new",
+        methods=["GET", "POST"]
+    )
+    @login_required
+    def invitation_card_new():
+
+        db = load()
+
+        if request.method == "POST":
+
+            card_data = card_form_data()
+
+            if not card_data["title"]:
+                flash("Please enter invitation title.")
+
+                return render_template(
+                    "invitation_card_form.html",
+                    card=card_data,
+                    categories=CARD_CATEGORIES,
+                    designs=CARD_DESIGNS
+                )
+
+            if card_data["category"] not in CARD_CATEGORIES:
+                card_data["category"] = "Wedding Invitation"
+
+            if card_data["design"] not in CARD_DESIGNS:
+                card_data["design"] = "floral_pink"
+
+            if card_data["orientation"] not in [
+                "portrait",
+                "landscape"
+            ]:
+                card_data["orientation"] = "portrait"
+
+            card_data["id"] = uuid.uuid4().hex
+
+            card_data["created_at"] = (
+                datetime.utcnow().isoformat()
+            )
+
+            card_data["photo_url"] = ""
+            card_data["photo_public_id"] = ""
+            card_data["logo_url"] = ""
+            card_data["logo_public_id"] = ""
+
+            try:
+
+                photo = upload_card_file(
+                    request.files.get("card_photo"),
+                    "vinayak-photography/invitation-cards/photos"
+                )
+
+                if photo:
+                    card_data["photo_url"] = photo["url"]
+                    card_data["photo_public_id"] = photo["public_id"]
+
+                logo = upload_card_file(
+                    request.files.get("card_logo"),
+                    "vinayak-photography/invitation-cards/logos"
+                )
+
+                if logo:
+                    card_data["logo_url"] = logo["url"]
+                    card_data["logo_public_id"] = logo["public_id"]
+
+            except Exception:
+
+                logging.exception(
+                    "INVITATION CARD UPLOAD ERROR"
+                )
+
+                flash("Photo or logo upload failed.")
+
+                return render_template(
+                    "invitation_card_form.html",
+                    card=card_data,
+                    categories=CARD_CATEGORIES,
+                    designs=CARD_DESIGNS
+                )
+
+            get_invitation_cards(db).append(card_data)
+            save(db)
+
+            flash("Invitation card created successfully.")
+
+            return redirect(
+                url_for(
+                    "invitations.invitation_card_preview",
+                    card_id=card_data["id"]
+                )
+            )
+
+        return render_template(
+            "invitation_card_form.html",
+            card={},
+            categories=CARD_CATEGORIES,
+            designs=CARD_DESIGNS
+        )
+
+    # =====================================================
+    # EDIT INVITATION CARD
+    # =====================================================
+
+    @invitation_bp.route(
+        "/invitation-cards/<card_id>/edit",
+        methods=["GET", "POST"]
+    )
+    @login_required
+    def invitation_card_edit(card_id):
+
+        db = load()
+        card = find_invitation_card(db, card_id)
+
+        if not card:
+            abort(404)
+
+        if request.method == "POST":
+
+            updated = card_form_data(card)
+
+            if not updated["title"]:
+                flash("Please enter invitation title.")
+
+                return render_template(
+                    "invitation_card_form.html",
+                    card=card,
+                    categories=CARD_CATEGORIES,
+                    designs=CARD_DESIGNS
+                )
+
+            if updated["category"] not in CARD_CATEGORIES:
+                updated["category"] = "Wedding Invitation"
+
+            if updated["design"] not in CARD_DESIGNS:
+                updated["design"] = "floral_pink"
+
+            if updated["orientation"] not in [
+                "portrait",
+                "landscape"
+            ]:
+                updated["orientation"] = "portrait"
+
+            card.update(updated)
+
+            try:
+
+                photo = upload_card_file(
+                    request.files.get("card_photo"),
+                    "vinayak-photography/invitation-cards/photos"
+                )
+
+                if photo:
+                    card["photo_url"] = photo["url"]
+                    card["photo_public_id"] = photo["public_id"]
+
+                logo = upload_card_file(
+                    request.files.get("card_logo"),
+                    "vinayak-photography/invitation-cards/logos"
+                )
+
+                if logo:
+                    card["logo_url"] = logo["url"]
+                    card["logo_public_id"] = logo["public_id"]
+
+            except Exception:
+
+                logging.exception(
+                    "INVITATION CARD UPDATE UPLOAD ERROR"
+                )
+
+                flash("Photo or logo upload failed.")
+
+                return render_template(
+                    "invitation_card_form.html",
+                    card=card,
+                    categories=CARD_CATEGORIES,
+                    designs=CARD_DESIGNS
+                )
+
+            card["updated_at"] = datetime.utcnow().isoformat()
+
+            save(db)
+
+            flash("Invitation card updated successfully.")
+
+            return redirect(
+                url_for(
+                    "invitations.invitation_card_preview",
+                    card_id=card_id
+                )
+            )
+
+        return render_template(
+            "invitation_card_form.html",
+            card=card,
+            categories=CARD_CATEGORIES,
+            designs=CARD_DESIGNS
+        )
+
+    # =====================================================
+    # INVITATION CARD PREVIEW
+    # =====================================================
+
+    @invitation_bp.route(
+        "/invitation-cards/<card_id>/preview"
+    )
+    @login_required
+    def invitation_card_preview(card_id):
+
+        db = load()
+        card = find_invitation_card(db, card_id)
+
+        if not card:
+            abort(404)
+
+        return render_template(
+            "invitation_card_preview.html",
+            card=card
+        )
+
+    # =====================================================
+    # DELETE INVITATION CARD
+    # =====================================================
+
+    @invitation_bp.route(
+        "/invitation-cards/<card_id>/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def invitation_card_delete(card_id):
+
+        db = load()
+        cards = get_invitation_cards(db)
+
+        card = find_invitation_card(db, card_id)
+
+        if not card:
+            abort(404)
+
+        db["invitation_cards"] = [
+            item for item in cards
+            if item.get("id") != card_id
+        ]
+
+        save(db)
+
+        flash("Invitation card deleted successfully.")
+
+        return redirect(
+            url_for("invitations.invitation_card_list")
+        )
+
+    # =====================================================
+    # RETURN BLUEPRINT
+    # =====================================================
 
     return invitation_bp
