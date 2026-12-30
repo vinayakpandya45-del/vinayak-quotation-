@@ -1411,7 +1411,7 @@ def booking_update_status(booking_id):
 
 
 # =====================================================
-# PACKAGES
+# PACKAGES AND ADD-ONS
 # =====================================================
 
 @app.route("/packages", methods=["GET", "POST"])
@@ -1422,37 +1422,115 @@ def packages():
 
     if request.method == "POST":
 
+        item_type = request.form.get("type", "package").strip()
+        item_id = request.form.get("item_id", "").strip()
         name = request.form.get("name", "").strip()
 
+        if item_type not in ["package", "addon"]:
+            abort(400)
+
         if not name:
-            flash("Package name is required.")
+            flash("Name is required.")
             return redirect(url_for("packages"))
 
-        package = {
-            "id": uuid.uuid4().hex,
-            "name": name,
-            "price": max(0, number(request.form.get("price"))),
-            "details": request.form.get(
-                "details",
-                request.form.get("description", "")
-            ).strip(),
-            "features": request.form.get("features", "").strip(),
-            "created": datetime.now().isoformat()
-        }
+        collection_name = (
+            "addons" if item_type == "addon"
+            else "packages"
+        )
 
-        db.setdefault("packages", []).append(package)
+        collection = db.setdefault(collection_name, [])
+
+        price = max(0, number(request.form.get("price")))
+        details = request.form.get("details", "").strip()
+
+        if item_id:
+
+            item = next(
+                (
+                    x for x in collection
+                    if str(x.get("id")) == item_id
+                ),
+                None
+            )
+
+            if not item:
+                abort(404)
+
+            item.update({
+                "name": name,
+                "price": price,
+                "details": details
+            })
+
+            if item_type == "package":
+                item["features"] = request.form.get(
+                    "features", ""
+                ).strip()
+
+            else:
+                pricing_type = request.form.get(
+                    "pricing_type", "fixed"
+                )
+
+                if pricing_type not in ["fixed", "per_day"]:
+                    pricing_type = "fixed"
+
+                item["pricing_type"] = pricing_type
+
+            flash(
+                "Add-on updated successfully."
+                if item_type == "addon"
+                else "Package updated successfully."
+            )
+
+        else:
+
+            item = {
+                "id": uuid.uuid4().hex,
+                "name": name,
+                "price": price,
+                "details": details,
+                "created": datetime.now().isoformat()
+            }
+
+            if item_type == "package":
+                item["features"] = request.form.get(
+                    "features", ""
+                ).strip()
+
+            else:
+                pricing_type = request.form.get(
+                    "pricing_type", "fixed"
+                )
+
+                if pricing_type not in ["fixed", "per_day"]:
+                    pricing_type = "fixed"
+
+                item["pricing_type"] = pricing_type
+
+            collection.append(item)
+
+            flash(
+                "Add-on added successfully."
+                if item_type == "addon"
+                else "Package added successfully."
+            )
+
         save(db)
-
-        flash("Package added successfully.")
 
         return redirect(url_for("packages"))
 
     return render_template(
         "packages.html",
         db=db,
-        packages=db.get("packages", [])
+        packages=db.get("packages", []),
+        addons=db.get("addons", [])
     )
 
+
+# =====================================================
+# DELETE PACKAGE
+# =====================================================
 
 @app.route("/packages/<package_id>/delete", methods=["POST"])
 @login_required
@@ -1460,56 +1538,28 @@ def package_delete(package_id):
 
     db = load()
 
-    db["packages"] = [
-        p for p in db.get("packages", [])
-        if p.get("id") != package_id
+    packages_list = db.get("packages", [])
+
+    updated = [
+        p for p in packages_list
+        if str(p.get("id")) != str(package_id)
     ]
 
+    if len(updated) == len(packages_list):
+        abort(404)
+
+    db["packages"] = updated
+
     save(db)
-    flash("Package deleted.")
+
+    flash("Package deleted successfully.")
 
     return redirect(url_for("packages"))
 
 
 # =====================================================
-# ADD-ONS
+# DELETE ADD-ON
 # =====================================================
-
-@app.route("/addons", methods=["GET", "POST"])
-@login_required
-def addons():
-
-    db = load()
-
-    if request.method == "POST":
-
-        name = request.form.get("name", "").strip()
-
-        if not name:
-            flash("Add-on name is required.")
-            return redirect(url_for("addons"))
-
-        addon = {
-            "id": uuid.uuid4().hex,
-            "name": name,
-            "price": max(0, number(request.form.get("price"))),
-            "details": request.form.get("details", "").strip(),
-            "created": datetime.now().isoformat()
-        }
-
-        db.setdefault("addons", []).append(addon)
-        save(db)
-
-        flash("Add-on added successfully.")
-
-        return redirect(url_for("addons"))
-
-    return render_template(
-        "addons.html",
-        db=db,
-        addons=db.get("addons", [])
-    )
-
 
 @app.route("/addons/<addon_id>/delete", methods=["POST"])
 @login_required
@@ -1517,15 +1567,23 @@ def addon_delete(addon_id):
 
     db = load()
 
-    db["addons"] = [
-        a for a in db.get("addons", [])
-        if a.get("id") != addon_id
+    addons_list = db.get("addons", [])
+
+    updated = [
+        a for a in addons_list
+        if str(a.get("id")) != str(addon_id)
     ]
 
-    save(db)
-    flash("Add-on deleted.")
+    if len(updated) == len(addons_list):
+        abort(404)
 
-    return redirect(url_for("addons"))
+    db["addons"] = updated
+
+    save(db)
+
+    flash("Add-on deleted successfully.")
+
+    return redirect(url_for("packages"))
 
 
 # =====================================================
