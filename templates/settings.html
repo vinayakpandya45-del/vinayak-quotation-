@@ -158,7 +158,7 @@
 
                     <input
                         name="{{ k }}"
-                        value="{{ s.get(k, '') }}"
+                        value="{{ settings.get(k, '') }}"
                     >
 
                 </div>
@@ -181,7 +181,7 @@
                     id="terms"
                     name="terms"
                     placeholder="Enter your default terms and conditions..."
-                >{{ s.get('terms', '') }}</textarea>
+                >{{ settings.get('terms', '') }}</textarea>
 
             </div>
 
