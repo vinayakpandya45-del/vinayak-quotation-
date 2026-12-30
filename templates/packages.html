@@ -1,312 +1,257 @@
 
 {% extends 'base.html' %}
-
 {% block body %}
 
+<h1>Packages & Add-ons</h1>
+
 <style>
-.packages-page {
-    color: #40372b;
-    padding: 8px 4px 30px;
+.package-section {
+    margin: 25px 0;
 }
 
-.page-heading {
-    color: #8b6b35;
-    font-size: 27px;
-    margin: 5px 0;
-}
-
-.page-subtitle {
-    color: #887d6e;
-    margin: 5px 0 22px;
-    font-size: 14px;
-}
-
-.package-create-grid,
 .package-edit-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 18px;
-    margin-top: 18px;
-}
-
-.packages-page .card {
-    background: #fff;
-    border: 1px solid #e8dfd1;
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 3px 12px rgba(70, 50, 20, .04);
-    min-width: 0;
-}
-
-.packages-page h2 {
-    color: #79582c;
-    font-size: 19px;
-    margin: 0 0 16px;
-}
-
-.packages-page h3 {
-    color: #4a3b29;
-    margin: 0 0 8px;
-    font-size: 17px;
-}
-
-.packages-page label {
-    display: block;
-    font-size: 13px;
-    font-weight: bold;
-    color: #65543d;
-    margin-top: 10px;
-}
-
-.packages-page input,
-.packages-page textarea,
-.packages-page select {
-    width: 100%;
-    margin: 6px 0 10px;
-    padding: 11px;
-    border: 1px solid #ddd5ca;
-    border-radius: 8px;
-    box-sizing: border-box;
-    background: #fffdf9;
-    color: #40372b;
-    font-size: 14px;
-}
-
-.packages-page textarea {
-    min-height: 75px;
-    resize: vertical;
-}
-
-.packages-page button {
-    border: 0;
-    background: #8b6b35;
-    color: white;
-    padding: 10px 15px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.packages-page button:hover {
-    background: #6f5127;
+    margin-top: 20px;
 }
 
 .package-item {
-    border: 1px solid #e9e1d5;
-    border-radius: 11px;
-    padding: 15px;
-    margin-bottom: 12px;
-    background: #fffdf9;
-    overflow-wrap: anywhere;
+    background: #fffdf8;
+    border: 1px solid #e5e1da;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.04);
 }
 
-.package-item strong {
-    color: #8b6b35;
-    font-size: 18px;
+.package-item h3 {
+    margin-top: 0;
+    color: #5c4328;
 }
 
-.package-item p {
-    color: #746958;
-    font-size: 14px;
-    line-height: 1.5;
-    white-space: pre-wrap;
+.package-price {
+    font-size: 22px;
+    font-weight: bold;
+    color: #9a713c;
+    margin: 12px 0;
 }
 
 .package-actions {
     display: flex;
-    gap: 8px;
-    margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.package-actions button,
+.package-form button {
+    border: 0;
+    border-radius: 7px;
+    padding: 10px 16px;
+    cursor: pointer;
+    background: #8b683d;
+    color: white;
+    font-weight: bold;
+}
+
+.package-actions .delete-button {
+    background: #a33b32;
+}
+
+.package-actions .delete-button:hover {
+    background: #812c26;
+}
+
+.package-actions form {
+    margin: 0;
+}
+
+.package-form {
+    background: #fffdf8;
+    border: 1px solid #e5e1da;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 15px;
+}
+
+.package-form input,
+.package-form textarea,
+.package-form select {
+    width: 100%;
+    padding: 11px;
+    margin: 7px 0 14px;
+    border: 1px solid #d8cfc1;
+    border-radius: 7px;
+    box-sizing: border-box;
+    background: white;
 }
 
 .edit-form {
     display: none;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid #e5ddd1;
+    margin-top: 18px;
+    border-top: 1px solid #ddd;
+    padding-top: 15px;
 }
 
 .edit-form.active {
     display: block;
 }
 
-.packages-page .cancel-button {
-    background: #777;
-    margin-left: 5px;
+.cancel-button {
+    background: #777 !important;
 }
 
-.price-type {
+.pricing-label {
     display: inline-block;
-    margin-top: 8px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    background: #f5efe3;
-    color: #79582c;
+    padding: 5px 9px;
+    border-radius: 5px;
+    background: #f1e8d9;
+    color: #6d4d29;
     font-size: 12px;
-    font-weight: bold;
-}
-
-.empty-message {
-    color: #938878;
-    font-size: 14px;
-    padding: 12px 0;
-}
-
-.section-heading {
-    color: #8b6b35;
-    font-size: 21px;
-    margin: 0 0 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #eee5d8;
-}
-
-@media(max-width: 600px) {
-    .page-heading {
-        font-size: 23px;
-    }
-
-    .packages-page .card {
-        padding: 14px;
-    }
-
-    .package-create-grid,
-    .package-edit-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .packages-page button {
-        padding: 10px 12px;
-    }
+    margin-top: 5px;
 }
 </style>
 
-<div class="packages-page">
+<!-- CREATE PACKAGE -->
 
-    <h1 class="page-heading">Packages & Add-ons</h1>
-    <p class="page-subtitle">
-        Manage your photography packages and additional services.
-    </p>
+<div class="package-section">
+    <h2>➕ Create New Package</h2>
 
-    <div class="package-create-grid">
+    <form method="POST" action="{{ url_for('packages') }}"
+          class="package-form">
 
-        <form method="post" class="card">
+        <input type="hidden" name="type" value="package">
 
-            <h2>+ New Package</h2>
+        <label>Package Name</label>
+        <input type="text" name="name" required
+               placeholder="Enter package name">
 
-            <input type="hidden" name="type" value="package">
+        <label>Package Price (₹)</label>
+        <input type="number" name="price" min="0"
+               step="0.01" required>
 
-            <label>Package Name</label>
-            <input name="name" placeholder="Enter package name" required>
+        <label>Package Details</label>
+        <textarea name="details" rows="3"
+                  placeholder="Enter package details"></textarea>
 
-            <label>Price (₹)</label>
-            <input
-                name="price"
-                type="number"
-                step="0.01"
-                min="0"
-                value="0"
-                required
-            >
+        <label>Package Features</label>
+        <textarea name="features" rows="3"
+                  placeholder="Enter package features"></textarea>
 
-            <label>What's Included</label>
-            <textarea name="details" placeholder="Enter package details"></textarea>
+        <button type="submit">Save Package</button>
+    </form>
+</div>
 
-            <button type="submit">Save Package</button>
+<!-- CREATE ADD-ON -->
 
-        </form>
+<div class="package-section">
+    <h2>➕ Create New Add-on</h2>
 
-        <form method="post" class="card">
+    <form method="POST" action="{{ url_for('packages') }}"
+          class="package-form">
 
-            <h2>+ New Add-on</h2>
+        <input type="hidden" name="type" value="addon">
 
-            <input type="hidden" name="type" value="addon">
+        <label>Add-on Name</label>
+        <input type="text" name="name" required
+               placeholder="Enter add-on name">
 
-            <label>Add-on Name</label>
-            <input name="name" placeholder="Enter add-on name" required>
+        <label>Add-on Price (₹)</label>
+        <input type="number" name="price" min="0"
+               step="0.01" required>
 
-            <label>Price (₹)</label>
-            <input
-                name="price"
-                type="number"
-                step="0.01"
-                min="0"
-                value="0"
-                required
-            >
+        <label>Pricing Type</label>
+        <select name="pricing_type">
+            <option value="fixed">Fixed Price</option>
+            <option value="per_day">Per Day</option>
+        </select>
 
-            <label>Price Type</label>
-            <select name="pricing_type" required>
-                <option value="fixed">Fixed Price</option>
-                <option value="per_day">Per Day</option>
-            </select>
+        <label>Add-on Details</label>
+        <textarea name="details" rows="3"
+                  placeholder="Enter add-on details"></textarea>
 
-            <label>Short Note</label>
-            <textarea name="details" placeholder="Enter short note"></textarea>
+        <button type="submit">Save Add-on</button>
+    </form>
+</div>
 
-            <button type="submit">Save Add-on</button>
+<!-- SAVED PACKAGES -->
 
-        </form>
+<div class="package-section">
+    <h2>📦 Saved Packages</h2>
 
-    </div>
+    {% if db.get('packages', []) %}
 
     <div class="package-edit-grid">
 
-        <div class="card">
+        {% for x in db.get('packages', []) %}
 
-            <h2 class="section-heading">Saved Packages</h2>
+        <div class="package-item">
 
-            {% for x in db.packages %}
+            <h3>{{ x.name }}</h3>
 
-            <div class="package-item">
+            <div class="package-price">
+                ₹{{ "%.2f"|format(x.price|float) }}
+            </div>
 
-                <h3>{{ x.name }}</h3>
+            {% if x.details %}
+            <p>{{ x.details }}</p>
+            {% endif %}
 
-                <strong>₹{{ x.price }}</strong>
+            {% if x.features %}
+            <p><strong>Features:</strong><br>
+                {{ x.features }}
+            </p>
+            {% endif %}
 
-                <p>{{ x.details }}</p>
+            <div class="package-actions">
 
-                <div class="package-actions">
-                    <button
-                        type="button"
+                <button type="button"
                         onclick="toggleEdit('package-{{ x.id }}')">
-                        Edit Package
-                    </button>
-                </div>
+                    Edit Package
+                </button>
 
-                <form
-                    method="post"
-                    class="edit-form"
-                    id="package-{{ x.id }}">
+                <form method="POST"
+                      action="{{ url_for('package_delete', package_id=x.id) }}"
+                      onsubmit="return confirm('Are you sure you want to delete this package?');">
+
+                    <button type="submit" class="delete-button">
+                        Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="edit-form" id="package-{{ x.id }}">
+
+                <h3>Edit Package</h3>
+
+                <form method="POST"
+                      action="{{ url_for('packages') }}">
 
                     <input type="hidden" name="type" value="package">
-
-                    <input
-                        type="hidden"
-                        name="item_id"
-                        value="{{ x.id }}"
-                    >
+                    <input type="hidden" name="item_id" value="{{ x.id }}">
 
                     <label>Package Name</label>
-                    <input name="name" value="{{ x.name }}" required>
+                    <input type="text" name="name"
+                           value="{{ x.name }}" required>
 
-                    <label>Price (₹)</label>
-                    <input
-                        name="price"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value="{{ x.price }}"
-                        required
-                    >
+                    <label>Package Price (₹)</label>
+                    <input type="number" name="price"
+                           value="{{ x.price }}" min="0"
+                           step="0.01" required>
 
-                    <label>What's Included</label>
-                    <textarea name="details">{{ x.details }}</textarea>
+                    <label>Package Details</label>
+                    <textarea name="details" rows="3">{{ x.details }}</textarea>
+
+                    <label>Package Features</label>
+                    <textarea name="features" rows="3">{{ x.features }}</textarea>
 
                     <button type="submit">Update Package</button>
 
-                    <button
-                        type="button"
-                        class="cancel-button"
-                        onclick="toggleEdit('package-{{ x.id }}')">
+                    <button type="button"
+                            class="cancel-button"
+                            onclick="toggleEdit('package-{{ x.id }}')">
                         Cancel
                     </button>
 
@@ -314,95 +259,107 @@
 
             </div>
 
-            {% else %}
-
-            <p class="empty-message">No packages added yet.</p>
-
-            {% endfor %}
-
         </div>
 
-        <div class="card">
+        {% endfor %}
 
-            <h2 class="section-heading">Saved Add-ons</h2>
+    </div>
 
-            {% for x in db.addons %}
+    {% else %}
+    <p>No packages added yet.</p>
+    {% endif %}
+</div>
 
-            <div class="package-item">
+<!-- SAVED ADD-ONS -->
 
-                <h3>{{ x.name }}</h3>
+<div class="package-section">
+    <h2>🎬 Saved Add-ons</h2>
 
-                <strong>₹{{ x.price }}</strong>
+    {% if db.get('addons', []) %}
 
+    <div class="package-edit-grid">
+
+        {% for x in db.get('addons', []) %}
+
+        <div class="package-item">
+
+            <h3>{{ x.name }}</h3>
+
+            <div class="package-price">
+                ₹{{ "%.2f"|format(x.price|float) }}
+            </div>
+
+            <div class="pricing-label">
                 {% if x.get('pricing_type', 'fixed') == 'per_day' %}
-                    <div class="price-type">Per Day</div>
+                    Per Day
                 {% else %}
-                    <div class="price-type">Fixed Price</div>
+                    Fixed Price
                 {% endif %}
+            </div>
 
-                <p>{{ x.details }}</p>
+            {% if x.details %}
+            <p>{{ x.details }}</p>
+            {% endif %}
 
-                <div class="package-actions">
-                    <button
-                        type="button"
+            <div class="package-actions">
+
+                <button type="button"
                         onclick="toggleEdit('addon-{{ x.id }}')">
-                        Edit Add-on
-                    </button>
-                </div>
+                    Edit Add-on
+                </button>
 
-                <form
-                    method="post"
-                    class="edit-form"
-                    id="addon-{{ x.id }}">
+                <form method="POST"
+                      action="{{ url_for('addon_delete', addon_id=x.id) }}"
+                      onsubmit="return confirm('Are you sure you want to delete this add-on?');">
+
+                    <button type="submit" class="delete-button">
+                        Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="edit-form" id="addon-{{ x.id }}">
+
+                <h3>Edit Add-on</h3>
+
+                <form method="POST"
+                      action="{{ url_for('packages') }}">
 
                     <input type="hidden" name="type" value="addon">
-
-                    <input
-                        type="hidden"
-                        name="item_id"
-                        value="{{ x.id }}"
-                    >
+                    <input type="hidden" name="item_id" value="{{ x.id }}">
 
                     <label>Add-on Name</label>
-                    <input name="name" value="{{ x.name }}" required>
+                    <input type="text" name="name"
+                           value="{{ x.name }}" required>
 
-                    <label>Price (₹)</label>
-                    <input
-                        name="price"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value="{{ x.price }}"
-                        required
-                    >
+                    <label>Add-on Price (₹)</label>
+                    <input type="number" name="price"
+                           value="{{ x.price }}" min="0"
+                           step="0.01" required>
 
-                    <label>Price Type</label>
-
-                    <select name="pricing_type" required>
-
-                        <option
-                            value="fixed"
+                    <label>Pricing Type</label>
+                    <select name="pricing_type">
+                        <option value="fixed"
                             {% if x.get('pricing_type', 'fixed') == 'fixed' %}selected{% endif %}>
                             Fixed Price
                         </option>
 
-                        <option
-                            value="per_day"
-                            {% if x.get('pricing_type', 'fixed') == 'per_day' %}selected{% endif %}>
+                        <option value="per_day"
+                            {% if x.get('pricing_type') == 'per_day' %}selected{% endif %}>
                             Per Day
                         </option>
-
                     </select>
 
-                    <label>Short Note</label>
-                    <textarea name="details">{{ x.details }}</textarea>
+                    <label>Add-on Details</label>
+                    <textarea name="details" rows="3">{{ x.details }}</textarea>
 
                     <button type="submit">Update Add-on</button>
 
-                    <button
-                        type="button"
-                        class="cancel-button"
-                        onclick="toggleEdit('addon-{{ x.id }}')">
+                    <button type="button"
+                            class="cancel-button"
+                            onclick="toggleEdit('addon-{{ x.id }}')">
                         Cancel
                     </button>
 
@@ -410,25 +367,24 @@
 
             </div>
 
-            {% else %}
-
-            <p class="empty-message">No add-ons added yet.</p>
-
-            {% endfor %}
-
         </div>
+
+        {% endfor %}
 
     </div>
 
+    {% else %}
+    <p>No add-ons added yet.</p>
+    {% endif %}
 </div>
 
 <script>
 function toggleEdit(id) {
-    const form = document.getElementById(id);
+    const element = document.getElementById(id);
 
-    if (!form) return;
-
-    form.classList.toggle("active");
+    if (element) {
+        element.classList.toggle("active");
+    }
 }
 </script>
 
