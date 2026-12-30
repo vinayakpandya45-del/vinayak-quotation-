@@ -1,0 +1,398 @@
+
+{% extends "base.html" %}
+
+{% block body %}
+
+<style>
+.preview-page {
+    max-width: 950px;
+    margin: auto;
+    padding: 15px 5px 35px;
+    color: #40372b;
+}
+
+.preview-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.preview-actions a,
+.preview-actions button {
+    padding: 11px 17px;
+    border: 0;
+    border-radius: 8px;
+    background: #805b2b;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.invitation-design {
+    max-width: 650px;
+    margin: auto;
+    padding: 12px;
+    background: #b18a46;
+    border-radius: 5px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.15);
+}
+
+.invitation-inner {
+    position: relative;
+    text-align: center;
+    padding: 45px 25px;
+    min-height: 620px;
+    background: #fff9ed;
+    border: 2px solid #d5b36d;
+    outline: 1px solid #d5b36d;
+    outline-offset: -9px;
+    box-sizing: border-box;
+}
+
+.design-floral {
+    background: #fff5f7;
+    border-color: #d99aa9;
+}
+
+.design-maroon {
+    background: #4d1423;
+    color: #f8dfaa;
+    border-color: #d8b46a;
+}
+
+.design-red {
+    background: #fff1e8;
+    border-color: #a73529;
+}
+
+.design-blue {
+    background: #eaf3f7;
+    border-color: #39718b;
+}
+
+.design-pastel {
+    background: #fff3eb;
+    border-color: #d9a58f;
+}
+
+.card-logo {
+    max-width: 85px;
+    max-height: 65px;
+    object-fit: contain;
+    margin-bottom: 12px;
+}
+
+.card-photo {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid #c5a15c;
+    margin: 15px auto;
+}
+
+.card-heading {
+    font-family: Georgia,serif;
+    font-size: 17px;
+    letter-spacing: 2px;
+    margin: 12px 0;
+}
+
+.card-names {
+    font-family: Georgia,serif;
+    font-size: 37px;
+    color: #9b7434;
+    margin: 24px 0;
+    line-height: 1.35;
+}
+
+.design-maroon .card-names {
+    color: #f3d18b;
+}
+
+.card-amp {
+    font-size: 24px;
+    display: block;
+    margin: 4px;
+}
+
+.card-message {
+    font-family: Georgia,serif;
+    font-size: 16px;
+    line-height: 1.8;
+    max-width: 470px;
+    margin: 15px auto;
+    white-space: pre-line;
+}
+
+.card-event {
+    margin: 25px auto;
+    padding: 15px;
+    border-top: 1px solid #c5a15c;
+    border-bottom: 1px solid #c5a15c;
+    line-height: 1.8;
+}
+
+.card-venue {
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-line;
+}
+
+.card-host {
+    margin-top: 25px;
+    font-weight: bold;
+}
+
+.card-phone {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.card-footer {
+    margin-top: 35px;
+    font-family: Georgia,serif;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+
+@media(max-width:600px) {
+    .invitation-inner {
+        padding: 38px 18px;
+        min-height: 560px;
+    }
+
+    .card-names {
+        font-size: 29px;
+    }
+
+    .card-message {
+        font-size: 14px;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #print-card,
+    #print-card * {
+        visibility: visible;
+    }
+
+    #print-card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none;
+    }
+
+    .preview-actions {
+        display: none !important;
+    }
+
+    @page {
+        size: A5 portrait;
+        margin: 5mm;
+    }
+}
+</style>
+
+<div class="preview-page">
+
+    <div class="preview-actions">
+
+        <a href="{{ url_for(
+            'invitations.invitation_card_edit',
+            card_id=card.get('id')
+        ) }}">
+            Edit Card
+        </a>
+
+        <button onclick="window.print()">
+            Print / Save PDF
+        </button>
+
+        <a href="{{ url_for('invitations.invitation_card_list') }}">
+            Back
+        </a>
+
+        <button onclick="shareInvitation()">
+            WhatsApp Share
+        </button>
+
+    </div>
+
+    <div
+        id="print-card"
+        class="invitation-design"
+    >
+
+        <div
+            class="invitation-inner
+            {% if card.get('design') == 'floral_pink' %}
+                design-floral
+            {% elif card.get('design') == 'luxury_maroon' %}
+                design-maroon
+            {% elif card.get('design') == 'traditional_red' %}
+                design-red
+            {% elif card.get('design') == 'peacock_blue' %}
+                design-blue
+            {% elif card.get('design') == 'pastel_elegant' %}
+                design-pastel
+            {% endif %}"
+        >
+
+            {% if card.get('logo_url') %}
+
+            <img
+                class="card-logo"
+                src="{{ card.get('logo_url') }}"
+                alt="Studio Logo"
+            >
+
+            {% endif %}
+
+            <div class="card-heading">
+                ॐ श्री गणेशाय नमः
+            </div>
+
+            <div class="card-heading">
+                TOGETHER WITH THEIR FAMILIES
+            </div>
+
+            {% if card.get('photo_url') %}
+
+            <img
+                class="card-photo"
+                src="{{ card.get('photo_url') }}"
+                alt="Invitation Photo"
+            >
+
+            {% endif %}
+
+            <div class="card-names">
+
+                {% if card.get('bride_name') %}
+                    {{ card.get('bride_name') }}
+                {% endif %}
+
+                {% if card.get('bride_name') and card.get('groom_name') %}
+                    <span class="card-amp">&amp;</span>
+                {% endif %}
+
+                {% if card.get('groom_name') %}
+                    {{ card.get('groom_name') }}
+                {% endif %}
+
+                {% if not card.get('bride_name') and not card.get('groom_name') %}
+                    {{ card.get('title') }}
+                {% endif %}
+
+            </div>
+
+            <div class="card-message">
+
+                {% if card.get('message') %}
+                    {{ card.get('message') }}
+                {% else %}
+                    Cordially invite you to join them
+                    on this beautiful occasion
+                    and bless them with your presence.
+                {% endif %}
+
+            </div>
+
+            <div class="card-event">
+
+                {% if card.get('event_date') %}
+
+                <strong>
+                    {{ card.get('event_date') }}
+                </strong>
+
+                {% endif %}
+
+                {% if card.get('event_time') %}
+
+                <div>
+                    {{ card.get('event_time') }}
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% if card.get('venue') %}
+
+            <div class="card-venue">
+
+                <strong>VENUE</strong>
+
+                <div>
+                    {{ card.get('venue') }}
+                </div>
+
+            </div>
+
+            {% endif %}
+
+            {% if card.get('host_name') %}
+
+            <div class="card-host">
+                With Best Compliments From
+                <br>
+                {{ card.get('host_name') }}
+            </div>
+
+            {% endif %}
+
+            {% if card.get('phone') %}
+
+            <div class="card-phone">
+                RSVP: {{ card.get('phone') }}
+            </div>
+
+            {% endif %}
+
+            <div class="card-footer">
+                YOU ARE CORDIALLY INVITED
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function shareInvitation() {
+
+    const name =
+        {{ (card.get('bride_name', '') ~ ' & ' ~ card.get('groom_name', ''))|tojson }};
+
+    const date =
+        {{ card.get('event_date', '')|tojson }};
+
+    const venue =
+        {{ card.get('venue', '')|tojson }};
+
+    const message =
+        "Invitation: " + name +
+        "\nDate: " + date +
+        "\nVenue: " + venue +
+        "\n\nPlease join us and bless us with your presence.";
+
+    const url =
+        "https://wa.me/?text=" +
+        encodeURIComponent(message);
+
+    window.open(url, "_blank");
+}
+</script>
+
+{% endblock %}
