@@ -5,7 +5,7 @@
 
 <style>
 .card-form-page {
-    max-width: 900px;
+    max-width: 1000px;
     margin: auto;
     padding: 15px 5px 35px;
     color: #40372b;
@@ -19,9 +19,7 @@
     margin-bottom: 20px;
 }
 
-.form-header h2 {
-    margin: 0 0 7px;
-}
+.form-header h2 { margin: 0 0 7px; }
 
 .form-box {
     background: #fffdf8;
@@ -37,9 +35,7 @@
     margin: 22px 0 15px;
 }
 
-.form-group {
-    margin-bottom: 16px;
-}
+.form-group { margin-bottom: 16px; }
 
 .form-group label {
     display: block;
@@ -71,6 +67,101 @@
     gap: 15px;
 }
 
+.template-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 14px;
+}
+
+.template-option {
+    position: relative;
+    cursor: pointer;
+}
+
+.template-option input {
+    position: absolute;
+    opacity: 0;
+}
+
+.template-design {
+    border: 2px solid #e4d8c5;
+    border-radius: 12px;
+    overflow: hidden;
+    background: white;
+    transition: .2s;
+}
+
+.template-option input:checked + .template-design {
+    border: 3px solid #98702f;
+    box-shadow: 0 0 0 3px #ead9b8;
+}
+
+.template-art {
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 15px;
+    box-sizing: border-box;
+    font-family: Georgia,serif;
+}
+
+.template-art small {
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.template-art strong {
+    font-size: 23px;
+    line-height: 1.3;
+}
+
+.template-art span {
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.floral {
+    background: #fff0f3;
+    color: #a04e68;
+    border: 7px double #d9a0b0;
+}
+
+.maroon {
+    background: #571b2c;
+    color: #f4d89c;
+    border: 7px double #d5ad62;
+}
+
+.traditional {
+    background: #9e2528;
+    color: #ffe4a1;
+    border: 7px double #e7c16d;
+}
+
+.peacock {
+    background: #123f50;
+    color: #e9d28a;
+    border: 7px double #b6a05e;
+}
+
+.pastel {
+    background: #f5eddf;
+    color: #786044;
+    border: 7px double #c8ae85;
+}
+
+.template-name {
+    text-align: center;
+    font-weight: bold;
+    padding: 11px 5px;
+    color: #60451f;
+    font-size: 14px;
+}
+
 .form-buttons {
     display: flex;
     gap: 10px;
@@ -78,8 +169,7 @@
     margin-top: 25px;
 }
 
-.save-btn,
-.cancel-btn {
+.save-btn,.cancel-btn {
     display: inline-block;
     padding: 12px 22px;
     border: 0;
@@ -90,15 +180,8 @@
     font-size: 14px;
 }
 
-.save-btn {
-    background: #805b2b;
-    color: white;
-}
-
-.cancel-btn {
-    background: #eee5d7;
-    color: #60451f;
-}
+.save-btn { background: #805b2b; color: white; }
+.cancel-btn { background: #eee5d7; color: #60451f; }
 
 .upload-note {
     font-size: 12px;
@@ -107,325 +190,236 @@
 }
 
 @media(max-width:600px) {
-    .form-grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-    }
-
-    .form-box {
-        padding: 14px;
-    }
+    .form-grid { grid-template-columns: 1fr; gap: 0; }
+    .form-box { padding: 14px; }
+    .template-art { min-height: 155px; }
+    .template-art strong { font-size: 19px; }
 }
 </style>
 
 <div class="card-form-page">
 
     <div class="form-header">
-
         <h2>
-            {% if card %}
-                Edit Invitation Card
-            {% else %}
-                Create Invitation Card
-            {% endif %}
+            {% if card %}Edit Invitation Card{% else %}Create Invitation Card{% endif %}
         </h2>
-
-        <p>
-            Fill in your event details and create a beautiful invitation.
-        </p>
-
+        <p>Choose a ready-made design and fill in your event details.</p>
     </div>
 
     <div class="form-box">
 
-        <form
-            method="POST"
-            enctype="multipart/form-data"
-        >
+        <form method="POST" enctype="multipart/form-data">
 
-            <h3 class="form-section">
-                Card Information
-            </h3>
+            <h3 class="form-section">1. Choose Your Invitation Template</h3>
 
-            <div class="form-group">
+            {% set selected_design = card.get('design', 'floral_pink') if card else 'floral_pink' %}
 
-                <label>Card Title</label>
+            <div class="template-grid">
 
-                <input
-                    type="text"
-                    name="title"
-                    value="{{ card.get('title', '') if card else '' }}"
-                    placeholder="Example: Prerna & Sumit Wedding"
-                    required
-                >
+                <label class="template-option">
+                    <input type="radio" name="design" value="floral_pink"
+                    {% if selected_design == 'floral_pink' %}checked{% endif %}>
+                    <div class="template-design">
+                        <div class="template-art floral">
+                            <small>WEDDING INVITATION</small>
+                            <strong>Wedding<br>Celebration</strong>
+                            <span>With love & blessings</span>
+                        </div>
+                        <div class="template-name">🌸 Floral Pink</div>
+                    </div>
+                </label>
+
+                <label class="template-option">
+                    <input type="radio" name="design" value="luxury_maroon"
+                    {% if selected_design == 'luxury_maroon' %}checked{% endif %}>
+                    <div class="template-design">
+                        <div class="template-art maroon">
+                            <small>ROYAL WEDDING</small>
+                            <strong>Wedding<br>Invitation</strong>
+                            <span>A royal celebration</span>
+                        </div>
+                        <div class="template-name">👑 Luxury Maroon</div>
+                    </div>
+                </label>
+
+                <label class="template-option">
+                    <input type="radio" name="design" value="traditional_red"
+                    {% if selected_design == 'traditional_red' %}checked{% endif %}>
+                    <div class="template-design">
+                        <div class="template-art traditional">
+                            <small>शुभ विवाह</small>
+                            <strong>Wedding<br>Invitation</strong>
+                            <span>With family blessings</span>
+                        </div>
+                        <div class="template-name">🪔 Traditional Red</div>
+                    </div>
+                </label>
+
+                <label class="template-option">
+                    <input type="radio" name="design" value="peacock_blue"
+                    {% if selected_design == 'peacock_blue' %}checked{% endif %}>
+                    <div class="template-design">
+                        <div class="template-art peacock">
+                            <small>THE WEDDING DAY</small>
+                            <strong>Celebrate<br>Love</strong>
+                            <span>Save this special date</span>
+                        </div>
+                        <div class="template-name">🦚 Peacock Blue</div>
+                    </div>
+                </label>
+
+                <label class="template-option">
+                    <input type="radio" name="design" value="pastel_elegant"
+                    {% if selected_design == 'pastel_elegant' %}checked{% endif %}>
+                    <div class="template-design">
+                        <div class="template-art pastel">
+                            <small>YOU ARE INVITED</small>
+                            <strong>Special<br>Celebration</strong>
+                            <span>Elegant moments forever</span>
+                        </div>
+                        <div class="template-name">✨ Pastel Elegant</div>
+                    </div>
+                </label>
 
             </div>
 
+            <h3 class="form-section">2. Card Information</h3>
+
+            <div class="form-group">
+                <label>Card Title</label>
+                <input type="text" name="title"
+                    value="{{ card.get('title', '') if card else '' }}"
+                    placeholder="Example: Prerna & Sumit Wedding" required>
+            </div>
+
             <div class="form-grid">
-
                 <div class="form-group">
-
                     <label>Invitation Category</label>
-
                     <select name="category">
-
                         {% for category in categories %}
-
-                        <option
-                            value="{{ category }}"
-                            {% if card and card.get('category') == category %}selected{% endif %}
-                        >
+                        <option value="{{ category }}"
+                        {% if card and card.get('category') == category %}selected{% endif %}>
                             {{ category }}
                         </option>
-
                         {% endfor %}
-
                     </select>
-
                 </div>
 
                 <div class="form-group">
-
-                    <label>Card Design</label>
-
-                    <select name="design">
-
-                        {% for design in designs %}
-
-                        <option
-                            value="{{ design }}"
-                            {% if card and card.get('design') == design %}selected{% endif %}
-                        >
-                            {{ design.replace('_', ' ').title() }}
+                    <label>Card Orientation</label>
+                    <select name="orientation">
+                        <option value="vertical"
+                        {% if not card or card.get('orientation') == 'vertical' %}selected{% endif %}>
+                            Vertical Portrait
                         </option>
-
-                        {% endfor %}
-
+                        <option value="horizontal"
+                        {% if card and card.get('orientation') == 'horizontal' %}selected{% endif %}>
+                            Horizontal Landscape
+                        </option>
                     </select>
-
                 </div>
-
             </div>
 
-            <div class="form-group">
-
-                <label>Card Orientation</label>
-
-                <select name="orientation">
-
-                    <option
-                        value="vertical"
-                        {% if not card or card.get('orientation') == 'vertical' %}selected{% endif %}
-                    >
-                        Vertical Portrait
-                    </option>
-
-                    <option
-                        value="horizontal"
-                        {% if card and card.get('orientation') == 'horizontal' %}selected{% endif %}
-                    >
-                        Horizontal Landscape
-                    </option>
-
-                </select>
-
-            </div>
-
-            <h3 class="form-section">
-                Names & Event Details
-            </h3>
+            <h3 class="form-section">3. Names & Event Details</h3>
 
             <div class="form-grid">
-
                 <div class="form-group">
-
                     <label>Groom / Person Name</label>
-
-                    <input
-                        type="text"
-                        name="groom_name"
-                        value="{{ card.get('groom_name', '') if card else '' }}"
-                        placeholder="Groom name"
-                    >
-
+                    <input type="text" name="groom_name"
+                    value="{{ card.get('groom_name', '') if card else '' }}"
+                    placeholder="Groom name">
                 </div>
 
                 <div class="form-group">
-
                     <label>Bride / Person Name</label>
-
-                    <input
-                        type="text"
-                        name="bride_name"
-                        value="{{ card.get('bride_name', '') if card else '' }}"
-                        placeholder="Bride name"
-                    >
-
+                    <input type="text" name="bride_name"
+                    value="{{ card.get('bride_name', '') if card else '' }}"
+                    placeholder="Bride name">
                 </div>
-
             </div>
 
             <div class="form-grid">
-
                 <div class="form-group">
-
                     <label>Event Date</label>
-
-                    <input
-                        type="date"
-                        name="event_date"
-                        value="{{ card.get('event_date', '') if card else '' }}"
-                    >
-
+                    <input type="date" name="event_date"
+                    value="{{ card.get('event_date', '') if card else '' }}">
                 </div>
 
                 <div class="form-group">
-
                     <label>Event Time</label>
-
-                    <input
-                        type="text"
-                        name="event_time"
-                        value="{{ card.get('event_time', '') if card else '' }}"
-                        placeholder="Example: 8:00 PM"
-                    >
-
+                    <input type="text" name="event_time"
+                    value="{{ card.get('event_time', '') if card else '' }}"
+                    placeholder="Example: 8:00 PM">
                 </div>
-
             </div>
 
             <div class="form-group">
-
                 <label>Venue / Location</label>
-
-                <textarea
-                    name="venue"
-                    placeholder="Enter complete venue address"
-                >{{ card.get('venue', '') if card else '' }}</textarea>
-
+                <textarea name="venue"
+                placeholder="Enter complete venue address">{{ card.get('venue', '') if card else '' }}</textarea>
             </div>
 
             <div class="form-group">
-
                 <label>Invitation Message</label>
-
-                <textarea
-                    name="message"
-                    placeholder="Together with their families, we cordially invite you..."
-                >{{ card.get('message', '') if card else '' }}</textarea>
-
+                <textarea name="message"
+                placeholder="Together with their families, we cordially invite you...">{{ card.get('message', '') if card else '' }}</textarea>
             </div>
 
             <div class="form-grid">
-
                 <div class="form-group">
-
                     <label>Hosted By / Family Name</label>
-
-                    <input
-                        type="text"
-                        name="host_name"
-                        value="{{ card.get('host_name', '') if card else '' }}"
-                        placeholder="Family name"
-                    >
-
+                    <input type="text" name="host_name"
+                    value="{{ card.get('host_name', '') if card else '' }}"
+                    placeholder="Family name">
                 </div>
 
                 <div class="form-group">
-
                     <label>Contact Number</label>
-
-                    <input
-                        type="text"
-                        name="phone"
-                        value="{{ card.get('phone', '') if card else '' }}"
-                        placeholder="Contact number"
-                    >
-
+                    <input type="text" name="phone"
+                    value="{{ card.get('phone', '') if card else '' }}"
+                    placeholder="Contact number">
                 </div>
-
             </div>
 
-            <h3 class="form-section">
-                Upload Photo & Logo
-            </h3>
+            <h3 class="form-section">4. Upload Photo & Logo</h3>
 
             <div class="form-group">
-
                 <label>Upload Photo</label>
-
-                <input
-                    type="file"
-                    name="card_photo"
-                    accept=".jpg,.jpeg,.png,.webp"
-                >
-
-                <div class="upload-note">
-                    JPG, JPEG, PNG and WEBP supported.
-                </div>
+                <input type="file" name="card_photo"
+                    accept=".jpg,.jpeg,.png,.webp">
+                <div class="upload-note">JPG, JPEG, PNG and WEBP supported.</div>
 
                 {% if card and card.get('photo_url') %}
-
                 <p>Existing photo:</p>
-
-                <img
-                    src="{{ card.get('photo_url') }}"
-                    style="max-width:140px;border-radius:8px;"
-                >
-
+                <img src="{{ card.get('photo_url') }}"
+                    style="max-width:140px;border-radius:8px;" alt="Existing photo">
                 {% endif %}
-
             </div>
 
             <div class="form-group">
-
                 <label>Upload Studio Logo</label>
-
-                <input
-                    type="file"
-                    name="card_logo"
-                    accept=".jpg,.jpeg,.png,.webp"
-                >
+                <input type="file" name="card_logo"
+                    accept=".jpg,.jpeg,.png,.webp">
 
                 {% if card and card.get('logo_url') %}
-
                 <p>Existing logo:</p>
-
-                <img
-                    src="{{ card.get('logo_url') }}"
-                    style="max-width:100px;border-radius:8px;"
-                >
-
+                <img src="{{ card.get('logo_url') }}"
+                    style="max-width:100px;border-radius:8px;" alt="Existing logo">
                 {% endif %}
-
             </div>
 
             <div class="form-buttons">
-
-                <button
-                    type="submit"
-                    class="save-btn"
-                >
-                    {% if card %}
-                        Update Card
-                    {% else %}
-                        Save Invitation Card
-                    {% endif %}
+                <button type="submit" class="save-btn">
+                    {% if card %}Update Card{% else %}Save Invitation Card{% endif %}
                 </button>
 
-                <a
-                    href="{{ url_for('invitations.invitation_card_list') }}"
-                    class="cancel-btn"
-                >
-                    Cancel
-                </a>
-
+                <a href="{{ url_for('invitations.invitation_card_list') }}"
+                    class="cancel-btn">Cancel</a>
             </div>
 
         </form>
 
     </div>
-
 </div>
 
 {% endblock %}
