@@ -1,3 +1,4 @@
+
 import os
 import json
 import uuid
@@ -19,7 +20,8 @@ from flask import (
     session,
     flash,
     abort,
-    make_response
+    make_response,
+    jsonify
 )
 
 from gallery_routes import setup_gallery
@@ -2189,7 +2191,39 @@ def service_worker():
 
     response.headers["Service-Worker-Allowed"] = "/"
     response.headers["Content-Type"] = "application/javascript"
+    response.headers["Cache-Control"] = "no-cache"
 
+    return response
+
+
+# =====================================================
+# ANDROID DIGITAL ASSET LINKS
+# =====================================================
+
+@app.route("/.well-known/assetlinks.json")
+def android_assetlinks():
+
+    assetlinks_data = [
+        {
+            "relation": [
+                "delegate_permission/common.handle_all_urls"
+            ],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "com.onrender.vinayak_quotation.twa",
+                "sha256_cert_fingerprints": [
+                    "28:04:46:BF:0C:CF:9C:E9:AD:6E:68:CA:5F:80:BE:29:53:E2:60:75:95:70:D6:5E:A9:37:9E:2F:8C:BF:86:00"
+                ]
+            }
+        }
+    ]
+
+    response = make_response(
+        jsonify(assetlinks_data),
+        200
+    )
+
+    response.headers["Content-Type"] = "application/json"
     response.headers["Cache-Control"] = "no-cache"
 
     return response
