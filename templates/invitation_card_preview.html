@@ -28,6 +28,7 @@
     text-decoration: none;
     font-weight: bold;
     cursor: pointer;
+    font-size: 14px;
 }
 
 .invitation-design {
@@ -37,6 +38,7 @@
     background: #b18a46;
     border-radius: 5px;
     box-shadow: 0 8px 30px rgba(0,0,0,.15);
+    box-sizing: border-box;
 }
 
 .invitation-inner {
@@ -49,10 +51,12 @@
     outline: 1px solid #d5b36d;
     outline-offset: -9px;
     box-sizing: border-box;
+    overflow-wrap: anywhere;
 }
 
 .design-floral {
-    background: #fff5f7;
+    background: #fff2f5;
+    color: #85475c;
     border-color: #d99aa9;
 }
 
@@ -64,24 +68,61 @@
 
 .design-red {
     background: #fff1e8;
+    color: #7e251f;
     border-color: #a73529;
 }
 
 .design-blue {
     background: #eaf3f7;
+    color: #164b62;
     border-color: #39718b;
 }
 
 .design-pastel {
     background: #fff3eb;
+    color: #786044;
     border-color: #d9a58f;
 }
 
+.design-floral::before,
+.design-pastel::before {
+    content: "❀  ✿  ❀";
+    display: block;
+    font-size: 27px;
+    color: #bd8192;
+    margin-bottom: 12px;
+}
+
+.design-maroon::before {
+    content: "✦  ❖  ✦";
+    display: block;
+    font-size: 25px;
+    color: #e6c47e;
+    margin-bottom: 12px;
+}
+
+.design-red::before {
+    content: "❁  ॐ  ❁";
+    display: block;
+    font-size: 25px;
+    color: #a73529;
+    margin-bottom: 12px;
+}
+
+.design-blue::before {
+    content: "❋  ✦  ❋";
+    display: block;
+    font-size: 25px;
+    color: #39718b;
+    margin-bottom: 12px;
+}
+
 .card-logo {
-    max-width: 85px;
+    display: block;
+    max-width: 95px;
     max-height: 65px;
     object-fit: contain;
-    margin-bottom: 12px;
+    margin: 0 auto 12px;
 }
 
 .card-photo {
@@ -95,9 +136,16 @@
 
 .card-heading {
     font-family: Georgia,serif;
-    font-size: 17px;
+    font-size: 16px;
     letter-spacing: 2px;
     margin: 12px 0;
+}
+
+.card-title {
+    font-family: Georgia,serif;
+    font-size: 19px;
+    margin: 18px 0;
+    letter-spacing: 1px;
 }
 
 .card-names {
@@ -110,6 +158,18 @@
 
 .design-maroon .card-names {
     color: #f3d18b;
+}
+
+.design-blue .card-names {
+    color: #28617a;
+}
+
+.design-red .card-names {
+    color: #a73529;
+}
+
+.design-floral .card-names {
+    color: #ad627b;
 }
 
 .card-amp {
@@ -144,6 +204,7 @@
 .card-host {
     margin-top: 25px;
     font-weight: bold;
+    line-height: 1.7;
 }
 
 .card-phone {
@@ -158,6 +219,35 @@
     font-size: 13px;
 }
 
+/* Horizontal card layout */
+
+.invitation-design.horizontal {
+    max-width: 900px;
+}
+
+.horizontal .invitation-inner {
+    min-height: 440px;
+    padding: 35px 35px;
+}
+
+.horizontal .card-names {
+    font-size: 32px;
+    margin: 15px 0;
+}
+
+.horizontal .card-photo {
+    width: 110px;
+    height: 110px;
+}
+
+.horizontal .card-event {
+    margin: 15px auto;
+}
+
+.horizontal .card-footer {
+    margin-top: 20px;
+}
+
 @media(max-width:600px) {
     .invitation-inner {
         padding: 38px 18px;
@@ -170,6 +260,14 @@
 
     .card-message {
         font-size: 14px;
+    }
+
+    .horizontal .invitation-inner {
+        padding: 28px 15px;
+    }
+
+    .horizontal .card-names {
+        font-size: 25px;
     }
 }
 
@@ -188,7 +286,9 @@
         left: 0;
         top: 0;
         width: 100%;
+        max-width: none;
         box-shadow: none;
+        margin: 0;
     }
 
     .preview-actions {
@@ -198,6 +298,10 @@
     @page {
         size: A5 portrait;
         margin: 5mm;
+    }
+
+    .invitation-design.horizontal {
+        width: 100%;
     }
 }
 </style>
@@ -210,15 +314,15 @@
             'invitations.invitation_card_edit',
             card_id=card.get('id')
         ) }}">
-            Edit Card
+            ✏️ Edit Card
         </a>
 
         <button onclick="window.print()">
-            Print / Save PDF
+            📄 Print / Save PDF
         </button>
 
         <a href="{{ url_for('invitations.invitation_card_list') }}">
-            Back
+            ← Back
         </a>
 
         <button onclick="shareInvitation()">
@@ -227,34 +331,32 @@
 
     </div>
 
+    {% set design = card.get('design', 'floral_pink') %}
+    {% set orientation = card.get('orientation', 'vertical') %}
+
     <div
         id="print-card"
-        class="invitation-design"
+        class="invitation-design {% if orientation == 'horizontal' %}horizontal{% endif %}"
     >
 
-        <div
-            class="invitation-inner
-            {% if card.get('design') == 'floral_pink' %}
+        <div class="invitation-inner
+            {% if design == 'floral_pink' %}
                 design-floral
-            {% elif card.get('design') == 'luxury_maroon' %}
+            {% elif design == 'luxury_maroon' %}
                 design-maroon
-            {% elif card.get('design') == 'traditional_red' %}
+            {% elif design == 'traditional_red' %}
                 design-red
-            {% elif card.get('design') == 'peacock_blue' %}
+            {% elif design == 'peacock_blue' %}
                 design-blue
-            {% elif card.get('design') == 'pastel_elegant' %}
+            {% elif design == 'pastel_elegant' %}
                 design-pastel
-            {% endif %}"
-        >
+            {% endif %}">
 
             {% if card.get('logo_url') %}
-
             <img
                 class="card-logo"
                 src="{{ card.get('logo_url') }}"
-                alt="Studio Logo"
-            >
-
+                alt="Studio Logo">
             {% endif %}
 
             <div class="card-heading">
@@ -266,13 +368,16 @@
             </div>
 
             {% if card.get('photo_url') %}
-
             <img
                 class="card-photo"
                 src="{{ card.get('photo_url') }}"
-                alt="Invitation Photo"
-            >
+                alt="Invitation Photo">
+            {% endif %}
 
+            {% if card.get('title') %}
+            <div class="card-title">
+                {{ card.get('title') }}
+            </div>
             {% endif %}
 
             <div class="card-names">
@@ -296,7 +401,6 @@
             </div>
 
             <div class="card-message">
-
                 {% if card.get('message') %}
                     {{ card.get('message') }}
                 {% else %}
@@ -304,59 +408,39 @@
                     on this beautiful occasion
                     and bless them with your presence.
                 {% endif %}
-
             </div>
 
             <div class="card-event">
 
                 {% if card.get('event_date') %}
-
-                <strong>
-                    {{ card.get('event_date') }}
-                </strong>
-
+                <strong>{{ card.get('event_date') }}</strong>
                 {% endif %}
 
                 {% if card.get('event_time') %}
-
-                <div>
-                    {{ card.get('event_time') }}
-                </div>
-
+                <div>{{ card.get('event_time') }}</div>
                 {% endif %}
 
             </div>
 
             {% if card.get('venue') %}
-
             <div class="card-venue">
-
                 <strong>VENUE</strong>
-
-                <div>
-                    {{ card.get('venue') }}
-                </div>
-
+                <div>{{ card.get('venue') }}</div>
             </div>
-
             {% endif %}
 
             {% if card.get('host_name') %}
-
             <div class="card-host">
                 With Best Compliments From
                 <br>
                 {{ card.get('host_name') }}
             </div>
-
             {% endif %}
 
             {% if card.get('phone') %}
-
             <div class="card-phone">
                 RSVP: {{ card.get('phone') }}
             </div>
-
             {% endif %}
 
             <div class="card-footer">
@@ -372,24 +456,30 @@
 <script>
 function shareInvitation() {
 
-    const name =
-        {{ (card.get('bride_name', '') ~ ' & ' ~ card.get('groom_name', ''))|tojson }};
+    const bride = {{ card.get('bride_name', '')|tojson }};
+    const groom = {{ card.get('groom_name', '')|tojson }};
+    const title = {{ card.get('title', '')|tojson }};
+    const date = {{ card.get('event_date', '')|tojson }};
+    const time = {{ card.get('event_time', '')|tojson }};
+    const venue = {{ card.get('venue', '')|tojson }};
+    const phone = {{ card.get('phone', '')|tojson }};
 
-    const date =
-        {{ card.get('event_date', '')|tojson }};
+    let name = [bride, groom].filter(Boolean).join(" & ");
 
-    const venue =
-        {{ card.get('venue', '')|tojson }};
+    if (!name) {
+        name = title;
+    }
 
     const message =
-        "Invitation: " + name +
+        "💌 Invitation: " + name +
         "\nDate: " + date +
+        "\nTime: " + time +
         "\nVenue: " + venue +
+        "\nRSVP: " + phone +
         "\n\nPlease join us and bless us with your presence.";
 
     const url =
-        "https://wa.me/?text=" +
-        encodeURIComponent(message);
+        "https://wa.me/?text=" + encodeURIComponent(message);
 
     window.open(url, "_blank");
 }
