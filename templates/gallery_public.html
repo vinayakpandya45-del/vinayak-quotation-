@@ -471,5 +471,91 @@ img {
 
 {% endif %}
 
+<!-- CANON LIVE PHOTO AUTO REFRESH -->
+<script>
+(function () {
+
+    let updating = false;
+
+    async function refreshLiveGallery() {
+
+        if (updating || document.hidden) return;
+
+        updating = true;
+
+        try {
+
+            const response = await fetch(window.location.href, {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    "Cache-Control": "no-cache"
+                }
+            });
+
+            if (!response.ok) return;
+
+            const html = await response.text();
+
+            const parser = new DOMParser();
+            const newPage = parser.parseFromString(html, "text/html");
+
+            // Update photo grid
+            const oldGrid = document.querySelector(".grid");
+            const newGrid = newPage.querySelector(".grid");
+
+            if (oldGrid && newGrid &&
+                oldGrid.innerHTML !== newGrid.innerHTML) {
+
+                oldGrid.innerHTML = newGrid.innerHTML;
+            }
+
+            // Update photo count tabs
+            const oldTabs = document.querySelector(".tabs");
+            const newTabs = newPage.querySelector(".tabs");
+
+            if (oldTabs && newTabs) {
+                oldTabs.innerHTML = newTabs.innerHTML;
+            }
+
+            // Update function folders
+            const oldFolders = document.querySelector(".folder-tabs");
+            const newFolders = newPage.querySelector(".folder-tabs");
+
+            if (oldFolders && newFolders) {
+                oldFolders.innerHTML = newFolders.innerHTML;
+            }
+
+            // Update pagination
+            const oldPagination = document.querySelector(".pagination");
+            const newPagination = newPage.querySelector(".pagination");
+
+            if (oldPagination && newPagination) {
+                oldPagination.innerHTML = newPagination.innerHTML;
+            }
+
+            // Update page information
+            const oldInfo = document.querySelector(".page-info");
+            const newInfo = newPage.querySelector(".page-info");
+
+            if (oldInfo && newInfo) {
+                oldInfo.textContent = newInfo.textContent;
+            }
+
+        } catch (error) {
+            console.log("Live Gallery refresh:", error);
+        } finally {
+            updating = false;
+        }
+    }
+
+    // Check for new photos every 5 seconds
+    setInterval(refreshLiveGallery, 5000);
+
+})();
+</script>
+</body>
+</html>
+
 </body>
 </html>
