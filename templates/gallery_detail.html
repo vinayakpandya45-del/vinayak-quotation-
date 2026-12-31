@@ -70,6 +70,12 @@
     background: #faf8f5;
 }
 
+.gallery-admin input[type="checkbox"],
+.gallery-admin input[type="radio"] {
+    width: auto;
+    margin: 0;
+}
+
 .gallery-admin .photo-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill,minmax(180px,1fr));
@@ -219,6 +225,29 @@
     margin-top: 12px;
 }
 
+.gallery-admin .security-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+    margin: 12px 0;
+    background: #faf8f5;
+    border: 1px solid #eee5d9;
+    border-radius: 9px;
+}
+
+.gallery-admin .security-option input {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.gallery-admin .security-option strong {
+    display: block;
+    margin-bottom: 5px;
+}
+
 @media(max-width:600px) {
     .gallery-admin .card {
         padding: 15px;
@@ -319,6 +348,62 @@
     </div>
 
     {% endif %}
+
+    <!-- CLIENT GALLERY SECURITY -->
+
+    <div class="card">
+
+        <h3>Client Gallery Security Settings</h3>
+
+        <p class="small">
+            These settings apply to all clients opening this event gallery.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('gallery.gallery_client_settings', gallery_id=gallery.id) }}">
+
+            <label class="security-option">
+
+                <input type="checkbox"
+                       name="download_enabled"
+                       {% if gallery.get('download_enabled', true) %}checked{% endif %}>
+
+                <span>
+                    <strong>Download Button</strong>
+
+                    <span class="small">
+                        ON: All clients can download photos.
+                        OFF: Download button is hidden and the download route is blocked.
+                    </span>
+                </span>
+
+            </label>
+
+            <label class="security-option">
+
+                <input type="checkbox"
+                       name="screenshot_protection"
+                       {% if gallery.get('screenshot_protection', false) %}checked{% endif %}>
+
+                <span>
+                    <strong>Screenshot Protection</strong>
+
+                    <span class="small">
+                        ON: Attempts to discourage right-click, image dragging
+                        and some keyboard save commands.
+                        This cannot guarantee blocking screenshots or screen recording.
+                    </span>
+                </span>
+
+            </label>
+
+            <button class="green" type="submit">
+                Save Client Settings
+            </button>
+
+        </form>
+
+    </div>
 
     <!-- FOLDERS -->
 
