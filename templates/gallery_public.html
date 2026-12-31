@@ -4,215 +4,224 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title>
 
 <style>
-*{box-sizing:border-box}
-
-body{
-    margin:0;
-    background:#111;
-    color:white;
-    font-family:Arial,sans-serif;
+* {
+    box-sizing: border-box;
 }
 
-header{
-    text-align:center;
-    padding:30px 15px;
-    background:#1c1c1c;
+body {
+    margin: 0;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
 }
 
-header h1{
-    margin:0;
-    font-size:25px;
+header {
+    text-align: center;
+    padding: 30px 15px;
+    background: #1c1c1c;
 }
 
-header p{
-    color:#bbb;
+header h1 {
+    margin: 0;
+    font-size: 25px;
 }
 
-.container{
-    max-width:1200px;
-    margin:auto;
-    padding:20px;
+header p {
+    color: #bbb;
 }
 
-.tabs{
-    display:flex;
-    gap:10px;
-    margin-bottom:18px;
-    flex-wrap:wrap;
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
 }
 
-.tabs a{
-    padding:11px 20px;
-    border-radius:25px;
-    background:#333;
-    color:white;
-    text-decoration:none;
-    font-size:14px;
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
 }
 
-.tabs a.active{
-    background:#b38b55;
+.tabs a {
+    padding: 11px 20px;
+    border-radius: 25px;
+    background: #333;
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
 }
 
-.folder-heading{
-    color:#bbb;
-    font-size:14px;
-    margin:22px 0 12px;
+.tabs a.active {
+    background: #b38b55;
 }
 
-.folder-tabs{
-    display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-    margin-bottom:25px;
+.folder-heading {
+    color: #bbb;
+    font-size: 14px;
+    margin: 22px 0 12px;
 }
 
-.folder-tabs a{
-    padding:10px 16px;
-    border-radius:8px;
-    background:#292929;
-    color:white;
-    text-decoration:none;
-    font-size:14px;
-    border:1px solid #444;
+.folder-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
 }
 
-.folder-tabs a.active{
-    background:#b38b55;
-    border-color:#b38b55;
+.folder-tabs a {
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #292929;
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    border: 1px solid #444;
 }
 
-.folder-tabs a span{
-    color:#ddd;
-    font-size:12px;
+.folder-tabs a.active {
+    background: #b38b55;
+    border-color: #b38b55;
 }
 
-.grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
-    gap:12px;
+.folder-tabs a span {
+    color: #ddd;
+    font-size: 12px;
 }
 
-.photo{
-    overflow:hidden;
-    border-radius:8px;
-    background:#222;
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(160px,1fr));
+    gap: 12px;
 }
 
-.photo img{
-    width:100%;
-    height:190px;
-    object-fit:cover;
-    display:block;
-    cursor:pointer;
+.photo {
+    overflow: hidden;
+    border-radius: 8px;
+    background: #222;
 }
 
-.actions{
-    display:flex;
-    gap:2px;
+.photo img {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
 }
 
-.actions a{
-    flex:1;
-    display:block;
-    text-align:center;
-    padding:11px 5px;
-    color:white;
-    text-decoration:none;
-    background:#292929;
-    font-size:13px;
+.actions {
+    display: flex;
+    gap: 2px;
 }
 
-.actions a.download{
-    background:#b38b55;
+.actions a {
+    flex: 1;
+    display: block;
+    text-align: center;
+    padding: 11px 5px;
+    color: white;
+    text-decoration: none;
+    background: #292929;
+    font-size: 13px;
 }
 
-.empty{
-    text-align:center;
-    padding:50px 15px;
-    color:#aaa;
-    grid-column:1/-1;
+.actions a.download {
+    background: #b38b55;
 }
 
-.pagination{
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:8px;
-    margin:30px 0;
+.empty {
+    text-align: center;
+    padding: 50px 15px;
+    color: #aaa;
+    grid-column: 1/-1;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 30px 0;
 }
 
 .pagination a,
-.pagination span{
-    padding:10px 14px;
-    border-radius:6px;
-    background:#292929;
-    color:white;
-    text-decoration:none;
+.pagination span {
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #292929;
+    color: white;
+    text-decoration: none;
 }
 
-.pagination a.active{
-    background:#b38b55;
+.pagination a.active {
+    background: #b38b55;
 }
 
-.pagination .disabled{
-    opacity:.4;
+.pagination .disabled {
+    opacity: .4;
 }
 
-.page-info{
-    text-align:center;
-    color:#aaa;
-    margin-top:15px;
-    font-size:14px;
+.page-info {
+    text-align: center;
+    color: #aaa;
+    margin-top: 15px;
+    font-size: 14px;
 }
 
-footer{
-    text-align:center;
-    padding:30px;
-    color:#888;
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #888;
 }
 
-@media(max-width:600px){
-    header{
-        padding:24px 12px;
+@media(max-width:600px) {
+
+    header {
+        padding: 24px 12px;
     }
 
-    header h1{
-        font-size:21px;
+    header h1 {
+        font-size: 21px;
     }
 
-    .container{
-        padding:12px;
+    .container {
+        padding: 12px;
     }
 
-    .grid{
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:8px;
+    .grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 8px;
     }
 
-    .photo img{
-        height:160px;
+    .photo img {
+        height: 160px;
     }
 
-    .actions a{
-        font-size:12px;
-        padding:10px 3px;
+    .actions a {
+        font-size: 12px;
+        padding: 10px 3px;
     }
 
-    .tabs a{
-        padding:10px 15px;
+    .tabs a {
+        padding: 10px 15px;
     }
 }
 </style>
 </head>
 
-<body>
+<body
+    {% if screenshot_protection %}
+    oncontextmenu="return false"
+    {% endif %}
+>
 
 <header>
+
     <h1>{{ gallery.name }}</h1>
 
     <p>
@@ -224,33 +233,46 @@ footer{
 
     <p>VINAYAK PHOTOGRAPHY</p>
     <p>The Wedding Storyteller</p>
+
 </header>
 
 <div class="container">
+
+    <!-- PHOTO TABS -->
 
     <div class="tabs">
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all', folder=selected_folder or '') }}"
            class="{{ 'active' if view == 'all' else '' }}">
+
             All Photos ({{ all_count }})
+
         </a>
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='highlights', folder=selected_folder or '') }}"
            class="{{ 'active' if view == 'highlights' else '' }}">
+
             Highlights ({{ highlight_count }})
+
         </a>
 
     </div>
 
+    <!-- FOLDERS -->
+
     {% if folders %}
 
-    <div class="folder-heading">VIEW PHOTOS BY FUNCTION</div>
+    <div class="folder-heading">
+        VIEW PHOTOS BY FUNCTION
+    </div>
 
     <div class="folder-tabs">
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view=view) }}"
            class="{{ 'active' if not selected_folder else '' }}">
+
             All Functions
+
         </a>
 
         {% for folder in folders %}
@@ -259,7 +281,10 @@ footer{
            class="{{ 'active' if selected_folder == folder else '' }}">
 
             {{ folder }}
-            <span>({{ folder_counts.get(folder, 0) }})</span>
+
+            <span>
+                ({{ folder_counts.get(folder, 0) }})
+            </span>
 
         </a>
 
@@ -268,6 +293,8 @@ footer{
     </div>
 
     {% endif %}
+
+    <!-- PHOTOS -->
 
     <div class="grid">
 
@@ -281,7 +308,11 @@ footer{
 
                 <img src="{{ photo.display_url or photo.url }}"
                      loading="lazy"
-                     alt="{{ photo.name }}">
+                     alt="{{ photo.name }}"
+                     {% if screenshot_protection %}
+                     draggable="false"
+                     oncontextmenu="return false"
+                     {% endif %}>
 
             </a>
 
@@ -290,14 +321,21 @@ footer{
                 <a href="{{ photo.display_url or photo.url }}"
                    target="_blank"
                    rel="noopener">
+
                     View
+
                 </a>
 
+                {% if download_enabled and photo.download_url %}
+
                 <a class="download"
-                   href="{{ photo.download_url or photo.url|replace('/upload/', '/upload/f_jpg,fl_attachment/') }}"
-                   rel="noopener">
+                   href="{{ photo.download_url }}">
+
                     Download JPG
+
                 </a>
+
+                {% endif %}
 
             </div>
 
@@ -306,13 +344,18 @@ footer{
         {% else %}
 
         <div class="empty">
+
             <h3>No Photos Available</h3>
+
             <p>Photos will appear here when uploaded.</p>
+
         </div>
 
         {% endfor %}
 
     </div>
+
+    <!-- PAGINATION -->
 
     {% if total_pages > 1 %}
 
@@ -321,7 +364,9 @@ footer{
         {% if page > 1 %}
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page-1, view=view, folder=selected_folder or '') }}">
+
             Previous
+
         </a>
 
         {% else %}
@@ -336,13 +381,17 @@ footer{
 
             <a class="active"
                href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
+
                 {{ p }}
+
             </a>
 
             {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
 
             <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
+
                 {{ p }}
+
             </a>
 
             {% endif %}
@@ -352,7 +401,9 @@ footer{
         {% if page < total_pages %}
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page+1, view=view, folder=selected_folder or '') }}">
+
             Next
+
         </a>
 
         {% else %}
@@ -374,6 +425,51 @@ footer{
 <footer>
     © VINAYAK PHOTOGRAPHY – The Wedding Storyteller
 </footer>
+
+{% if screenshot_protection %}
+
+<script>
+(function() {
+
+    // Discourage right-click menu.
+    document.addEventListener("contextmenu", function(e) {
+        e.preventDefault();
+    });
+
+    // Discourage dragging images.
+    document.addEventListener("dragstart", function(e) {
+        if (e.target.tagName === "IMG") {
+            e.preventDefault();
+        }
+    });
+
+    // Discourage common save and print keyboard shortcuts.
+    document.addEventListener("keydown", function(e) {
+
+        const key = e.key.toLowerCase();
+
+        if (
+            e.key === "PrintScreen" ||
+            (e.ctrlKey && ["s", "u", "p"].includes(key)) ||
+            (e.metaKey && ["s", "p"].includes(key))
+        ) {
+            e.preventDefault();
+        }
+
+    });
+
+})();
+</script>
+
+<style>
+img {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+</style>
+
+{% endif %}
 
 </body>
 </html>
