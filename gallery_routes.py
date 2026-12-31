@@ -1,6 +1,8 @@
 
 import os
 import uuid
+import hmac
+import io
 import logging
 import math
 
@@ -18,7 +20,8 @@ from flask import (
     redirect,
     url_for,
     flash,
-    abort
+    abort,
+    jsonify
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -53,37 +56,45 @@ def setup_gallery(load, save, login_required):
 
     cloudinary.config(secure=True)
 
-    # ---------------- HELPERS ----------------
+    # =====================================================
+    # HELPERS
+    # =====================================================
 
     def find_gallery(db, gallery_id):
+
         return next(
             (
-                x for x in db.get("galleries", [])
-                if x.get("id") == gallery_id
+                item for item in db.get("galleries", [])
+                if item.get("id") == gallery_id
             ),
             None
         )
 
     def find_gallery_by_token(db, token):
+
         return next(
             (
-                x for x in db.get("galleries", [])
-                if x.get("token") == token
+                item for item in db.get("galleries", [])
+                if item.get("token") == token
             ),
             None
         )
 
     def get_folder_names(gallery):
+
         names = []
 
         for name in gallery.get("folders", []):
+
             if isinstance(name, str) and name.strip():
+
                 name = name.strip()
 
                 if name not in names:
                     names.append(name)
 
         for photo in gallery.get("photos", []):
+
             name = (photo.get("folder") or "").strip()
 
             if name and name not in names:
@@ -92,6 +103,7 @@ def setup_gallery(load, save, login_required):
         return names
 
     def clean_folder_name(name):
+
         name = " ".join((name or "").split())
 
         if not name or len(name) > 50:
@@ -99,7 +111,9 @@ def setup_gallery(load, save, login_required):
 
         return name
 
-    # ---------------- WATERMARK URL ----------------
+    # =====================================================
+    # WATERMARK URL
+    # =====================================================
 
     def watermark_url(photo, gallery, download=False):
 
@@ -122,6 +136,7 @@ def setup_gallery(load, save, login_required):
         logo_id = gallery.get("watermark_logo_id")
 
         if not logo_id:
+
             if download:
                 return original_url.replace(
                     "/upload/",
@@ -187,7 +202,9 @@ def setup_gallery(load, save, login_required):
             1
         )
 
-    # ---------------- GALLERY LIST ----------------
+    # =====================================================
+    # GALLERY LIST
+    # =====================================================
 
     @gallery_bp.route("/galleries")
     @login_required
@@ -207,7 +224,9 @@ def setup_gallery(load, save, login_required):
             galleries=galleries
         )
 
-    # ---------------- CREATE GALLERY ----------------
+    # =====================================================
+    # CREATE GALLERY
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/new",
@@ -218,15 +237,20 @@ def setup_gallery(load, save, login_required):
 
         if request.method == "POST":
 
-            name = request.form.get("name", "").strip()
+            name = request.form.get(
+                "name", ""
+            ).strip()
+
             event_date = request.form.get(
                 "event_date", ""
             ).strip()
+
             location = request.form.get(
                 "location", ""
             ).strip()
 
             if not name:
+
                 flash("Please enter event name.")
 
                 return redirect(url_for(
@@ -237,16 +261,20 @@ def setup_gallery(load, save, login_required):
             db.setdefault("galleries", [])
 
             gallery = {
+
                 "id": uuid.uuid4().hex,
                 "token": uuid.uuid4().hex[:16],
+
                 "name": name,
                 "event_date": event_date,
                 "location": location,
+
                 "status": "Unpublished",
 
                 "watermark": False,
                 "watermark_logo_id": "",
                 "watermark_logo_url": "",
+
                 "watermark_position": "bottom_right",
                 "watermark_size": "medium",
                 "watermark_opacity": 75,
@@ -262,6 +290,7 @@ def setup_gallery(load, save, login_required):
             }
 
             db["galleries"].append(gallery)
+
             save(db)
 
             flash("Event Gallery created successfully.")
@@ -273,7 +302,9 @@ def setup_gallery(load, save, login_required):
 
         return render_template("gallery_new.html")
 
-    # ---------------- GALLERY DETAIL ----------------
+    # =====================================================
+    # GALLERY DETAIL
+    # =====================================================
 
     @gallery_bp.route("/galleries/<gallery_id>")
     @login_required
@@ -316,7 +347,9 @@ def setup_gallery(load, save, login_required):
             qr_image_url=qr_image_url
         )
 
-    # ---------------- CLIENT SETTINGS ----------------
+    # =====================================================
+    # CLIENT SETTINGS
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/client-settings",
@@ -348,7 +381,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- CREATE FOLDER ----------------
+    # =====================================================
+    # CREATE FOLDER
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/create",
@@ -368,6 +403,7 @@ def setup_gallery(load, save, login_required):
         )
 
         if not name:
+
             flash("Please enter a valid folder name.")
 
             return redirect(url_for(
@@ -378,8 +414,9 @@ def setup_gallery(load, save, login_required):
         folders = get_folder_names(gallery)
 
         if name.casefold() in [
-            x.casefold() for x in folders
+            item.casefold() for item in folders
         ]:
+
             flash("This folder already exists.")
 
             return redirect(url_for(
@@ -399,7 +436,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- RENAME FOLDER ----------------
+    # =====================================================
+    # RENAME FOLDER
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/rename",
@@ -425,6 +464,7 @@ def setup_gallery(load, save, login_required):
         folders = get_folder_names(gallery)
 
         if old_name not in folders or not new_name:
+
             flash("Invalid folder name.")
 
             return redirect(url_for(
@@ -435,8 +475,9 @@ def setup_gallery(load, save, login_required):
         if new_name.casefold() != old_name.casefold():
 
             if new_name.casefold() in [
-                x.casefold() for x in folders
+                item.casefold() for item in folders
             ]:
+
                 flash("A folder with this name already exists.")
 
                 return redirect(url_for(
@@ -445,11 +486,12 @@ def setup_gallery(load, save, login_required):
                 ))
 
         gallery["folders"] = [
-            new_name if x == old_name else x
-            for x in folders
+            new_name if item == old_name else item
+            for item in folders
         ]
 
         for photo in gallery.get("photos", []):
+
             if (photo.get("folder") or "").strip() == old_name:
                 photo["folder"] = new_name
 
@@ -462,7 +504,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- DELETE FOLDER ----------------
+    # =====================================================
+    # DELETE FOLDER
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/delete",
@@ -484,6 +528,7 @@ def setup_gallery(load, save, login_required):
         folders = get_folder_names(gallery)
 
         if name not in folders:
+
             flash("Folder not found.")
 
             return redirect(url_for(
@@ -492,11 +537,12 @@ def setup_gallery(load, save, login_required):
             ))
 
         for photo in gallery.get("photos", []):
+
             if (photo.get("folder") or "").strip() == name:
                 photo["folder"] = ""
 
         gallery["folders"] = [
-            x for x in folders if x != name
+            item for item in folders if item != name
         ]
 
         save(db)
@@ -510,7 +556,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- PHOTO UPLOAD ----------------
+    # =====================================================
+    # NORMAL PHOTO UPLOAD
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/upload",
@@ -534,6 +582,7 @@ def setup_gallery(load, save, login_required):
         folders = get_folder_names(gallery)
 
         if folder_name and folder_name not in folders:
+
             flash("Please select a valid folder.")
 
             return redirect(url_for(
@@ -547,6 +596,7 @@ def setup_gallery(load, save, login_required):
         ]
 
         if not selected_files:
+
             flash("Please select at least one photo.")
 
             return redirect(url_for(
@@ -555,6 +605,7 @@ def setup_gallery(load, save, login_required):
             ))
 
         if len(selected_files) > MAX_BATCH_PHOTOS:
+
             flash("You can upload maximum 5 photos at a time.")
 
             return redirect(url_for(
@@ -567,6 +618,7 @@ def setup_gallery(load, save, login_required):
         )
 
         if remaining <= 0 or len(selected_files) > remaining:
+
             flash("Gallery photo limit reached.")
 
             return redirect(url_for(
@@ -582,6 +634,7 @@ def setup_gallery(load, save, login_required):
             extension = Path(filename).suffix.lower()
 
             if extension not in ALLOWED_EXTENSIONS:
+
                 flash(filename + ": Unsupported file format.")
                 continue
 
@@ -590,6 +643,7 @@ def setup_gallery(load, save, login_required):
             photo.stream.seek(0)
 
             if file_size <= 0 or file_size > MAX_PHOTO_SIZE:
+
                 flash(filename + ": Maximum photo size is 20 MB.")
                 continue
 
@@ -613,12 +667,16 @@ def setup_gallery(load, save, login_required):
                 )
 
                 photo_data = {
+
                     "id": uuid.uuid4().hex,
                     "name": filename,
+
                     "url": result["secure_url"],
                     "public_id": result["public_id"],
+
                     "folder": folder_name,
                     "highlight": False,
+
                     "uploaded": datetime.now().isoformat()
                 }
 
@@ -629,18 +687,24 @@ def setup_gallery(load, save, login_required):
                 uploaded += 1
 
             except Exception:
+
                 failed += 1
+
                 logging.exception("PHOTO UPLOAD FAILED")
+
                 flash(filename + " upload failed.")
 
         if uploaded:
+
             save(db)
+
             flash(
                 str(uploaded)
                 + " photo(s) uploaded successfully."
             )
 
         if failed:
+
             flash(
                 str(failed)
                 + " photo(s) could not be uploaded."
@@ -651,7 +715,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- LOGO UPLOAD ----------------
+    # =====================================================
+    # WATERMARK LOGO UPLOAD
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark/logo",
@@ -669,6 +735,7 @@ def setup_gallery(load, save, login_required):
         logo = request.files.get("logo")
 
         if not logo or not logo.filename:
+
             flash("Please select a Logo.")
 
             return redirect(url_for(
@@ -679,6 +746,7 @@ def setup_gallery(load, save, login_required):
         extension = Path(logo.filename).suffix.lower()
 
         if extension != ".png":
+
             flash("Please upload a transparent PNG Logo.")
 
             return redirect(url_for(
@@ -691,6 +759,7 @@ def setup_gallery(load, save, login_required):
         logo.stream.seek(0)
 
         if size <= 0 or size > MAX_LOGO_SIZE:
+
             flash("Logo size must be under 5 MB.")
 
             return redirect(url_for(
@@ -717,7 +786,9 @@ def setup_gallery(load, save, login_required):
             flash("Watermark Logo uploaded successfully.")
 
         except Exception:
+
             logging.exception("WATERMARK LOGO UPLOAD FAILED")
+
             flash("Logo upload failed. Please try again.")
 
         return redirect(url_for(
@@ -725,7 +796,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- WATERMARK SETTINGS ----------------
+    # =====================================================
+    # WATERMARK SETTINGS
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark/settings",
@@ -749,10 +822,13 @@ def setup_gallery(load, save, login_required):
         )
 
         try:
+
             opacity = int(
                 request.form.get("opacity", 75)
             )
+
         except (TypeError, ValueError):
+
             opacity = 75
 
         if position not in POSITIONS:
@@ -777,7 +853,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- WATERMARK ON/OFF ----------------
+    # =====================================================
+    # WATERMARK ON / OFF
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark",
@@ -793,6 +871,7 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         if not gallery.get("watermark_logo_id"):
+
             flash("Please upload a Logo first.")
 
         else:
@@ -810,7 +889,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- PUBLISH GALLERY ----------------
+    # =====================================================
+    # PUBLISH / UNPUBLISH
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/publish",
@@ -840,7 +921,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- DELETE EVENT ----------------
+    # =====================================================
+    # DELETE EVENT
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/delete",
@@ -862,6 +945,7 @@ def setup_gallery(load, save, login_required):
                 public_id = photo.get("public_id")
 
                 if public_id:
+
                     cloudinary.uploader.destroy(
                         public_id,
                         resource_type="image"
@@ -870,14 +954,15 @@ def setup_gallery(load, save, login_required):
             logo_id = gallery.get("watermark_logo_id")
 
             if logo_id:
+
                 cloudinary.uploader.destroy(
                     logo_id,
                     resource_type="image"
                 )
 
             db["galleries"] = [
-                x for x in db.get("galleries", [])
-                if x.get("id") != gallery_id
+                item for item in db.get("galleries", [])
+                if item.get("id") != gallery_id
             ]
 
             save(db)
@@ -887,14 +972,18 @@ def setup_gallery(load, save, login_required):
             )
 
         except Exception:
+
             logging.exception("EVENT DELETE FAILED")
+
             flash(
                 "Event deletion failed. Please check Cloudinary."
             )
 
         return redirect(url_for("gallery.gallery_list"))
 
-    # ---------------- HIGHLIGHT PHOTO ----------------
+    # =====================================================
+    # HIGHLIGHT PHOTO
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/highlight/<photo_id>",
@@ -911,8 +1000,8 @@ def setup_gallery(load, save, login_required):
 
         photo = next(
             (
-                x for x in gallery.get("photos", [])
-                if x.get("id") == photo_id
+                item for item in gallery.get("photos", [])
+                if item.get("id") == photo_id
             ),
             None
         )
@@ -931,7 +1020,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- DELETE PHOTO ----------------
+    # =====================================================
+    # DELETE PHOTO
+    # =====================================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/delete/<photo_id>",
@@ -948,8 +1039,8 @@ def setup_gallery(load, save, login_required):
 
         photo = next(
             (
-                x for x in gallery.get("photos", [])
-                if x.get("id") == photo_id
+                item for item in gallery.get("photos", [])
+                if item.get("id") == photo_id
             ),
             None
         )
@@ -971,12 +1062,15 @@ def setup_gallery(load, save, login_required):
                 if result.get("result") not in (
                     "ok", "not found"
                 ):
+
                     raise Exception(
                         "Cloudinary could not delete photo."
                     )
 
             except Exception:
+
                 logging.exception("PHOTO DELETE FAILED")
+
                 flash("Cloudinary photo deletion failed.")
 
                 return redirect(url_for(
@@ -985,8 +1079,8 @@ def setup_gallery(load, save, login_required):
                 ))
 
         gallery["photos"] = [
-            x for x in gallery.get("photos", [])
-            if x.get("id") != photo_id
+            item for item in gallery.get("photos", [])
+            if item.get("id") != photo_id
         ]
 
         save(db)
@@ -998,7 +1092,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # ---------------- CLIENT PHOTO DOWNLOAD ----------------
+    # =====================================================
+    # PUBLIC PHOTO DOWNLOAD
+    # =====================================================
 
     @gallery_bp.route(
         "/gallery/<token>/download/<photo_id>"
@@ -1036,7 +1132,9 @@ def setup_gallery(load, save, login_required):
 
         return redirect(download_url)
 
-    # ---------------- PUBLIC CLIENT GALLERY ----------------
+    # =====================================================
+    # PUBLIC CLIENT GALLERY
+    # =====================================================
 
     @gallery_bp.route("/gallery/<token>")
     def public_gallery(token):
@@ -1048,6 +1146,7 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         all_photos = gallery.get("photos", [])
+
         folders = get_folder_names(gallery)
 
         view = request.args.get("view", "all")
@@ -1070,6 +1169,7 @@ def setup_gallery(load, save, login_required):
             ]
 
         else:
+
             filtered_photos = list(all_photos)
 
         all_count = len(all_photos)
@@ -1080,10 +1180,12 @@ def setup_gallery(load, save, login_required):
         )
 
         folder_counts = {
+
             name: sum(
                 1 for photo in all_photos
                 if (photo.get("folder") or "").strip() == name
             )
+
             for name in folders
         }
 
@@ -1103,8 +1205,13 @@ def setup_gallery(load, save, login_required):
         )
 
         try:
-            page = int(request.args.get("page", 1))
+
+            page = int(
+                request.args.get("page", 1)
+            )
+
         except (TypeError, ValueError):
+
             page = 1
 
         page = max(1, min(page, total_pages))
@@ -1138,6 +1245,7 @@ def setup_gallery(load, save, login_required):
                 )
 
             else:
+
                 photo["download_url"] = ""
 
         page_gallery = dict(gallery)
@@ -1149,17 +1257,218 @@ def setup_gallery(load, save, login_required):
 
         return render_template(
             "gallery_public.html",
+
             gallery=page_gallery,
+
             page=page,
             total_pages=total_pages,
+
             all_count=all_count,
             highlight_count=highlight_count,
+
             view=view,
             folders=folders,
             folder_counts=folder_counts,
+
             selected_folder=selected_folder,
+
             download_enabled=download_enabled,
             screenshot_protection=screenshot_protection
         )
+
+    # =====================================================
+    # CANON CAMERA AUTO UPLOAD API
+    # =====================================================
+
+    @gallery_bp.route(
+        "/api/camera-upload/<token>",
+        methods=["POST"]
+    )
+    def camera_auto_upload(token):
+
+        # API KEY is stored in Render Environment.
+        api_key = os.environ.get(
+            "CAMERA_UPLOAD_API_KEY", ""
+        )
+
+        if not api_key:
+
+            return jsonify({
+                "success": False,
+                "message": "Camera API is not configured."
+            }), 503
+
+        authorization = request.headers.get(
+            "Authorization", ""
+        )
+
+        supplied_key = authorization
+
+        if supplied_key.startswith("Bearer "):
+            supplied_key = supplied_key[7:]
+
+        supplied_key = supplied_key.strip()
+
+        if not hmac.compare_digest(
+            supplied_key,
+            api_key
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "Unauthorized."
+            }), 401
+
+        db = load()
+
+        gallery = find_gallery_by_token(
+            db,
+            token
+        )
+
+        if not gallery:
+
+            return jsonify({
+                "success": False,
+                "message": "Gallery not found."
+            }), 404
+
+        current_photos = gallery.get(
+            "photos", []
+        )
+
+        if len(current_photos) >= MAX_GALLERY_PHOTOS:
+
+            return jsonify({
+                "success": False,
+                "message": "Gallery photo limit reached."
+            }), 400
+
+        photo_file = request.files.get("photo")
+
+        if not photo_file or not photo_file.filename:
+
+            return jsonify({
+                "success": False,
+                "message": "Photo file is missing."
+            }), 400
+
+        filename = Path(
+            photo_file.filename
+        ).name
+
+        extension = Path(filename).suffix.lower()
+
+        if extension not in ALLOWED_EXTENSIONS:
+
+            return jsonify({
+                "success": False,
+                "message": "Unsupported photo format."
+            }), 400
+
+        photo_bytes = photo_file.stream.read(
+            MAX_PHOTO_SIZE + 1
+        )
+
+        if not photo_bytes:
+
+            return jsonify({
+                "success": False,
+                "message": "Empty photo file."
+            }), 400
+
+        if len(photo_bytes) > MAX_PHOTO_SIZE:
+
+            return jsonify({
+                "success": False,
+                "message": "Photo must be under 20 MB."
+            }), 413
+
+        folder_name = request.form.get(
+            "folder", ""
+        ).strip()
+
+        if folder_name:
+
+            if folder_name not in get_folder_names(gallery):
+
+                return jsonify({
+                    "success": False,
+                    "message": "Invalid gallery folder."
+                }), 400
+
+        try:
+
+            result = cloudinary.uploader.upload(
+                io.BytesIO(photo_bytes),
+
+                folder=(
+                    "vinayak-photography/"
+                    + gallery["token"]
+                ),
+
+                resource_type="image",
+
+                overwrite=False,
+                unique_filename=True
+            )
+
+            photo_data = {
+
+                "id": uuid.uuid4().hex,
+
+                "name": filename,
+
+                "url": result["secure_url"],
+
+                "public_id": result["public_id"],
+
+                "folder": folder_name,
+
+                "highlight": False,
+
+                "uploaded": datetime.now().isoformat()
+            }
+
+            gallery.setdefault(
+                "photos", []
+            ).append(photo_data)
+
+            save(db)
+
+            logging.info(
+                "CANON CAMERA PHOTO UPLOADED: %s",
+                filename
+            )
+
+            return jsonify({
+
+                "success": True,
+
+                "message": "Photo uploaded successfully.",
+
+                "photo_id": photo_data["id"],
+
+                "filename": filename
+
+            }), 201
+
+        except Exception:
+
+            logging.exception(
+                "CANON CAMERA AUTO UPLOAD FAILED"
+            )
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "Photo upload failed."
+
+            }), 500
+
+    # =====================================================
+    # END
+    # =====================================================
 
     return gallery_bp
