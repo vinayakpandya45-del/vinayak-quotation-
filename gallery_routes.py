@@ -78,11 +78,14 @@ def setup_gallery(load, save, login_required):
 
         for name in gallery.get("folders", []):
             if isinstance(name, str) and name.strip():
-                if name.strip() not in names:
-                    names.append(name.strip())
+                name = name.strip()
+
+                if name not in names:
+                    names.append(name)
 
         for photo in gallery.get("photos", []):
-            name = photo.get("folder", "").strip()
+            name = (photo.get("folder") or "").strip()
+
             if name and name not in names:
                 names.append(name)
 
@@ -119,6 +122,13 @@ def setup_gallery(load, save, login_required):
         logo_id = gallery.get("watermark_logo_id")
 
         if not logo_id:
+            if download:
+                return original_url.replace(
+                    "/upload/",
+                    "/upload/f_jpg,fl_attachment/",
+                    1
+                )
+
             return original_url
 
         position = gallery.get(
@@ -209,12 +219,19 @@ def setup_gallery(load, save, login_required):
         if request.method == "POST":
 
             name = request.form.get("name", "").strip()
-            event_date = request.form.get("event_date", "").strip()
-            location = request.form.get("location", "").strip()
+            event_date = request.form.get(
+                "event_date", ""
+            ).strip()
+            location = request.form.get(
+                "location", ""
+            ).strip()
 
             if not name:
                 flash("Please enter event name.")
-                return redirect(url_for("gallery.gallery_new"))
+
+                return redirect(url_for(
+                    "gallery.gallery_new"
+                ))
 
             db = load()
             db.setdefault("galleries", [])
@@ -234,7 +251,6 @@ def setup_gallery(load, save, login_required):
                 "watermark_size": "medium",
                 "watermark_opacity": 75,
 
-                # CLIENT SETTINGS
                 "download_enabled": True,
                 "screenshot_protection": False,
 
@@ -353,6 +369,7 @@ def setup_gallery(load, save, login_required):
 
         if not name:
             flash("Please enter a valid folder name.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -360,8 +377,11 @@ def setup_gallery(load, save, login_required):
 
         folders = get_folder_names(gallery)
 
-        if name.casefold() in [x.casefold() for x in folders]:
+        if name.casefold() in [
+            x.casefold() for x in folders
+        ]:
             flash("This folder already exists.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -394,7 +414,10 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        old_name = request.form.get("old_name", "").strip()
+        old_name = request.form.get(
+            "old_name", ""
+        ).strip()
+
         new_name = clean_folder_name(
             request.form.get("new_name")
         )
@@ -403,14 +426,19 @@ def setup_gallery(load, save, login_required):
 
         if old_name not in folders or not new_name:
             flash("Invalid folder name.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
             ))
 
         if new_name.casefold() != old_name.casefold():
-            if new_name.casefold() in [x.casefold() for x in folders]:
+
+            if new_name.casefold() in [
+                x.casefold() for x in folders
+            ]:
                 flash("A folder with this name already exists.")
+
                 return redirect(url_for(
                     "gallery.gallery_detail",
                     gallery_id=gallery_id
@@ -422,7 +450,7 @@ def setup_gallery(load, save, login_required):
         ]
 
         for photo in gallery.get("photos", []):
-            if photo.get("folder", "").strip() == old_name:
+            if (photo.get("folder") or "").strip() == old_name:
                 photo["folder"] = new_name
 
         save(db)
@@ -449,18 +477,22 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        name = request.form.get("folder_name", "").strip()
+        name = request.form.get(
+            "folder_name", ""
+        ).strip()
+
         folders = get_folder_names(gallery)
 
         if name not in folders:
             flash("Folder not found.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
             ))
 
         for photo in gallery.get("photos", []):
-            if photo.get("folder", "").strip() == name:
+            if (photo.get("folder") or "").strip() == name:
                 photo["folder"] = ""
 
         gallery["folders"] = [
@@ -469,7 +501,9 @@ def setup_gallery(load, save, login_required):
 
         save(db)
 
-        flash("Folder deleted. Its photos have not been deleted.")
+        flash(
+            "Folder deleted. Its photos have not been deleted."
+        )
 
         return redirect(url_for(
             "gallery.gallery_detail",
@@ -492,11 +526,16 @@ def setup_gallery(load, save, login_required):
             abort(404)
 
         files = request.files.getlist("photos")
-        folder_name = request.form.get("folder", "").strip()
+
+        folder_name = request.form.get(
+            "folder", ""
+        ).strip()
+
         folders = get_folder_names(gallery)
 
         if folder_name and folder_name not in folders:
             flash("Please select a valid folder.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -509,6 +548,7 @@ def setup_gallery(load, save, login_required):
 
         if not selected_files:
             flash("Please select at least one photo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -516,6 +556,7 @@ def setup_gallery(load, save, login_required):
 
         if len(selected_files) > MAX_BATCH_PHOTOS:
             flash("You can upload maximum 5 photos at a time.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -527,6 +568,7 @@ def setup_gallery(load, save, login_required):
 
         if remaining <= 0 or len(selected_files) > remaining:
             flash("Gallery photo limit reached.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -580,7 +622,10 @@ def setup_gallery(load, save, login_required):
                     "uploaded": datetime.now().isoformat()
                 }
 
-                gallery.setdefault("photos", []).append(photo_data)
+                gallery.setdefault(
+                    "photos", []
+                ).append(photo_data)
+
                 uploaded += 1
 
             except Exception:
@@ -590,10 +635,16 @@ def setup_gallery(load, save, login_required):
 
         if uploaded:
             save(db)
-            flash(str(uploaded) + " photo(s) uploaded successfully.")
+            flash(
+                str(uploaded)
+                + " photo(s) uploaded successfully."
+            )
 
         if failed:
-            flash(str(failed) + " photo(s) could not be uploaded.")
+            flash(
+                str(failed)
+                + " photo(s) could not be uploaded."
+            )
 
         return redirect(url_for(
             "gallery.gallery_detail",
@@ -619,6 +670,7 @@ def setup_gallery(load, save, login_required):
 
         if not logo or not logo.filename:
             flash("Please select a Logo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -628,6 +680,7 @@ def setup_gallery(load, save, login_required):
 
         if extension != ".png":
             flash("Please upload a transparent PNG Logo.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -639,6 +692,7 @@ def setup_gallery(load, save, login_required):
 
         if size <= 0 or size > MAX_LOGO_SIZE:
             flash("Logo size must be under 5 MB.")
+
             return redirect(url_for(
                 "gallery.gallery_detail",
                 gallery_id=gallery_id
@@ -686,11 +740,18 @@ def setup_gallery(load, save, login_required):
         if not gallery:
             abort(404)
 
-        position = request.form.get("position", "bottom_right")
-        size = request.form.get("size", "medium")
+        position = request.form.get(
+            "position", "bottom_right"
+        )
+
+        size = request.form.get(
+            "size", "medium"
+        )
 
         try:
-            opacity = int(request.form.get("opacity", 75))
+            opacity = int(
+                request.form.get("opacity", 75)
+            )
         except (TypeError, ValueError):
             opacity = 75
 
@@ -733,11 +794,15 @@ def setup_gallery(load, save, login_required):
 
         if not gallery.get("watermark_logo_id"):
             flash("Please upload a Logo first.")
+
         else:
+
             gallery["watermark"] = not gallery.get(
                 "watermark", False
             )
+
             save(db)
+
             flash("Watermark setting updated.")
 
         return redirect(url_for(
@@ -793,6 +858,7 @@ def setup_gallery(load, save, login_required):
         try:
 
             for photo in gallery.get("photos", []):
+
                 public_id = photo.get("public_id")
 
                 if public_id:
@@ -816,11 +882,15 @@ def setup_gallery(load, save, login_required):
 
             save(db)
 
-            flash("Event and its photos deleted successfully.")
+            flash(
+                "Event and its photos deleted successfully."
+            )
 
         except Exception:
             logging.exception("EVENT DELETE FAILED")
-            flash("Event deletion failed. Please check Cloudinary.")
+            flash(
+                "Event deletion failed. Please check Cloudinary."
+            )
 
         return redirect(url_for("gallery.gallery_list"))
 
@@ -850,7 +920,9 @@ def setup_gallery(load, save, login_required):
         if not photo:
             abort(404)
 
-        photo["highlight"] = not photo.get("highlight", False)
+        photo["highlight"] = not photo.get(
+            "highlight", False
+        )
 
         save(db)
 
@@ -888,6 +960,7 @@ def setup_gallery(load, save, login_required):
         public_id = photo.get("public_id")
 
         if public_id:
+
             try:
 
                 result = cloudinary.uploader.destroy(
@@ -895,8 +968,12 @@ def setup_gallery(load, save, login_required):
                     resource_type="image"
                 )
 
-                if result.get("result") not in ("ok", "not found"):
-                    raise Exception("Cloudinary could not delete photo.")
+                if result.get("result") not in (
+                    "ok", "not found"
+                ):
+                    raise Exception(
+                        "Cloudinary could not delete photo."
+                    )
 
             except Exception:
                 logging.exception("PHOTO DELETE FAILED")
@@ -934,7 +1011,6 @@ def setup_gallery(load, save, login_required):
         if not gallery or gallery.get("status") != "Published":
             abort(404)
 
-        # Old galleries default to download enabled.
         if not gallery.get("download_enabled", True):
             abort(403)
 
@@ -979,16 +1055,20 @@ def setup_gallery(load, save, login_required):
         if view not in ("all", "highlights"):
             view = "all"
 
-        selected_folder = request.args.get("folder", "").strip()
+        selected_folder = request.args.get(
+            "folder", ""
+        ).strip()
 
         if selected_folder and selected_folder not in folders:
             selected_folder = ""
 
         if view == "highlights":
+
             filtered_photos = [
                 photo for photo in all_photos
                 if photo.get("highlight", False)
             ]
+
         else:
             filtered_photos = list(all_photos)
 
@@ -1002,15 +1082,17 @@ def setup_gallery(load, save, login_required):
         folder_counts = {
             name: sum(
                 1 for photo in all_photos
-                if photo.get("folder", "").strip() == name
+                if (photo.get("folder") or "").strip() == name
             )
             for name in folders
         }
 
         if selected_folder:
+
             filtered_photos = [
                 photo for photo in filtered_photos
-                if photo.get("folder", "").strip() == selected_folder
+                if (photo.get("folder") or "").strip()
+                == selected_folder
             ]
 
         total_photos = len(filtered_photos)
@@ -1035,6 +1117,10 @@ def setup_gallery(load, save, login_required):
             for photo in filtered_photos[start:end]
         ]
 
+        download_enabled = gallery.get(
+            "download_enabled", True
+        )
+
         for photo in page_photos:
 
             photo["display_url"] = watermark_url(
@@ -1043,22 +1129,19 @@ def setup_gallery(load, save, login_required):
                 download=False
             )
 
-            # Only create download link when enabled.
-            if gallery.get("download_enabled", True):
+            if download_enabled:
+
                 photo["download_url"] = url_for(
                     "gallery.public_gallery_download",
                     token=token,
                     photo_id=photo.get("id")
                 )
+
             else:
                 photo["download_url"] = ""
 
         page_gallery = dict(gallery)
         page_gallery["photos"] = page_photos
-
-        download_enabled = gallery.get(
-            "download_enabled", True
-        )
 
         screenshot_protection = gallery.get(
             "screenshot_protection", False
