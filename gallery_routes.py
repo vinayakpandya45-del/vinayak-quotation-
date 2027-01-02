@@ -5,21 +5,15 @@ import hmac
 import io
 import logging
 import math
+import urllib.request
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import cv2
 import cloudinary
 import cloudinary.uploader
-from face_engine import extract_face_embeddings, find_matching_embeddings
-from face_db import (
-    init_face_database,
-    save_photo_faces,
-    get_gallery_faces,
-    delete_photo_faces,
-    delete_gallery_faces
-)
+
 from flask import (
     Blueprint,
     render_template,
@@ -31,6 +25,20 @@ from flask import (
     jsonify
 )
 
+from face_engine import (
+    extract_face_embeddings,
+    find_matching_embeddings
+)
+
+from face_db import (
+    init_face_database,
+    save_photo_faces,
+    get_gallery_faces,
+    delete_photo_faces,
+    delete_gallery_faces
+)
+
+
 logging.basicConfig(level=logging.INFO)
 
 gallery_bp = Blueprint("gallery", __name__)
@@ -39,10 +47,13 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 MAX_PHOTO_SIZE = 20 * 1024 * 1024
 MAX_LOGO_SIZE = 5 * 1024 * 1024
+MAX_FACE_IMAGE_SIZE = 5 * 1024 * 1024
 
 MAX_BATCH_PHOTOS = 5
 MAX_GALLERY_PHOTOS = 5000
 PHOTOS_PER_PAGE = 50
+FACE_INDEX_BATCH = 5
+FACE_MATCH_THRESHOLD = 0.363
 
 POSITIONS = [
     "top_left", "top_center", "top_right",
@@ -63,9 +74,19 @@ def setup_gallery(load, save, login_required):
 
     cloudinary.config(secure=True)
 
-    # =====================================================
-    # FACE AI MODEL PATHS
-    # =====================================================
+    # ==========================================
+    # FACE DATABASE INITIALIZATION
+    # ==========================================
+
+    try:
+        init_face_database()
+        logging.info("FACE DATABASE READY")
+    except Exception:
+        logging.exception("FACE DATABASE INITIALIZATION FAILED")
+
+    # ==========================================
+    # FACE MODEL PATHS
+    # ==========================================
 
     BASE_DIR = Path(__file__).resolve().parent
     MODEL_DIR = BASE_DIR / "models"
@@ -78,9 +99,9 @@ def setup_gallery(load, save, login_required):
         MODEL_DIR / "face_recognition_sface_2021dec_int8.onnx"
     )
 
-    # =====================================================
+    # ==========================================
     # HELPERS
-    # =====================================================
+    # ==========================================
 
     def find_gallery(db, gallery_id):
 
@@ -133,9 +154,89 @@ def setup_gallery(load, save, login_required):
 
         return name
 
-    # =====================================================
+    # ==========================================
+    # FACE INDEX HELPER
+    # ==========================================
+
+    def index_photo_faces(gallery_token, photo_id, image_bytes):
+
+        try:
+
+            count = save_photo_faces(
+                gallery_token,
+                photo_id,
+                image_bytes
+            )
+
+            logging.info(
+                "FACE INDEX COMPLETE: photo=%s faces=%s",
+                photo_id,
+                count
+            )
+
+            return count
+
+        except Exception:
+
+            logging.exception(
+                "FACE INDEX FAILED FOR PHOTO: %s",
+                photo_id
+            )
+
+            return 0
+
+    def download_cloudinary_image(image_url):
+
+        """
+        Download an existing Cloudinary photo for indexing.
+        Only Cloudinary image URLs are accepted.
+        """
+
+        try:
+
+            parsed = urlparse(image_url or "")
+
+            if parsed.scheme != "https":
+                return None
+
+            if parsed.hostname != "res.cloudinary.com":
+                return None
+
+            req = urllib.request.Request(
+                image_url,
+                headers={
+                    "User-Agent": "VINAYAK-PHOTOGRAPHY-FaceIndexer"
+                }
+            )
+
+            with urllib.request.urlopen(
+                req,
+                timeout=20
+            ) as response:
+
+                image_bytes = response.read(
+                    MAX_PHOTO_SIZE + 1
+                )
+
+            if not image_bytes:
+                return None
+
+            if len(image_bytes) > MAX_PHOTO_SIZE:
+                return None
+
+            return image_bytes
+
+        except Exception:
+
+            logging.exception(
+                "CLOUDINARY IMAGE DOWNLOAD FAILED"
+            )
+
+            return None
+
+    # ==========================================
     # WATERMARK URL
-    # =====================================================
+    # ==========================================
 
     def watermark_url(photo, gallery, download=False):
 
@@ -224,9 +325,9 @@ def setup_gallery(load, save, login_required):
             1
         )
 
-    # =====================================================
+    # ==========================================
     # GALLERY LIST
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route("/galleries")
     @login_required
@@ -246,9 +347,9 @@ def setup_gallery(load, save, login_required):
             galleries=galleries
         )
 
-    # =====================================================
+    # ==========================================
     # CREATE GALLERY
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/new",
@@ -324,9 +425,9 @@ def setup_gallery(load, save, login_required):
 
         return render_template("gallery_new.html")
 
-    # =====================================================
+    # ==========================================
     # GALLERY DETAIL
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route("/galleries/<gallery_id>")
     @login_required
@@ -369,9 +470,9 @@ def setup_gallery(load, save, login_required):
             qr_image_url=qr_image_url
         )
 
-    # =====================================================
+    # ==========================================
     # CLIENT SETTINGS
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/client-settings",
@@ -403,9 +504,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # CREATE FOLDER
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/create",
@@ -458,9 +559,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # RENAME FOLDER
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/rename",
@@ -526,9 +627,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # DELETE FOLDER
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/folder/delete",
@@ -578,9 +679,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
-    # NORMAL PHOTO UPLOAD
-    # =====================================================
+    # ==========================================
+    # NORMAL PHOTO UPLOAD + FACE INDEX
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/upload",
@@ -680,8 +781,12 @@ def setup_gallery(load, save, login_required):
 
                 photo.stream.seek(0)
 
+                image_bytes = photo.stream.read(
+                    MAX_PHOTO_SIZE + 1
+                )
+
                 result = cloudinary.uploader.upload(
-                    photo.stream,
+                    io.BytesIO(image_bytes),
                     folder="vinayak-photography/" + gallery["token"],
                     resource_type="image",
                     overwrite=False,
@@ -707,6 +812,13 @@ def setup_gallery(load, save, login_required):
                 ).append(photo_data)
 
                 uploaded += 1
+
+                # Face indexing must not interrupt photo upload.
+                index_photo_faces(
+                    gallery["token"],
+                    photo_data["id"],
+                    image_bytes
+                )
 
             except Exception:
 
@@ -737,9 +849,105 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
+    # OLD PHOTO FACE INDEXING - 5 AT A TIME
+    # ==========================================
+
+    @gallery_bp.route(
+        "/galleries/<gallery_id>/face-index",
+        methods=["GET", "POST"]
+    )
+    @login_required
+    def gallery_face_index(gallery_id):
+
+        db = load()
+        gallery = find_gallery(db, gallery_id)
+
+        if not gallery:
+            abort(404)
+
+        try:
+            offset = int(
+                request.values.get("offset", 0)
+            )
+        except (TypeError, ValueError):
+            offset = 0
+
+        offset = max(0, offset)
+
+        photos = gallery.get("photos", [])
+
+        batch = photos[
+            offset:offset + FACE_INDEX_BATCH
+        ]
+
+        indexed = 0
+        skipped = 0
+
+        for photo in batch:
+
+            photo_id = photo.get("id")
+            image_url = photo.get("url")
+
+            if not photo_id or not image_url:
+                skipped += 1
+                continue
+
+            image_bytes = download_cloudinary_image(
+                image_url
+            )
+
+            if not image_bytes:
+                skipped += 1
+                continue
+
+            try:
+
+                index_photo_faces(
+                    gallery["token"],
+                    photo_id,
+                    image_bytes
+                )
+
+                indexed += 1
+
+            except Exception:
+
+                skipped += 1
+
+                logging.exception(
+                    "OLD PHOTO INDEX FAILED"
+                )
+
+        next_offset = offset + len(batch)
+
+        return jsonify({
+
+            "success": True,
+
+            "gallery": gallery.get("name"),
+
+            "processed": len(batch),
+
+            "indexed": indexed,
+
+            "skipped": skipped,
+
+            "total_photos": len(photos),
+
+            "next_offset": (
+                next_offset
+                if next_offset < len(photos)
+                else None
+            ),
+
+            "complete": next_offset >= len(photos)
+
+        })
+
+    # ==========================================
     # WATERMARK LOGO UPLOAD
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark/logo",
@@ -818,9 +1026,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # WATERMARK SETTINGS
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark/settings",
@@ -875,9 +1083,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # WATERMARK ON / OFF
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/watermark",
@@ -911,9 +1119,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # PUBLISH / UNPUBLISH
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/publish",
@@ -943,9 +1151,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # DELETE EVENT
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/delete",
@@ -989,6 +1197,13 @@ def setup_gallery(load, save, login_required):
 
             save(db)
 
+            try:
+                delete_gallery_faces(gallery["token"])
+            except Exception:
+                logging.exception(
+                    "EVENT FACE RECORD DELETE FAILED"
+                )
+
             flash(
                 "Event and its photos deleted successfully."
             )
@@ -1003,9 +1218,9 @@ def setup_gallery(load, save, login_required):
 
         return redirect(url_for("gallery.gallery_list"))
 
-    # =====================================================
+    # ==========================================
     # HIGHLIGHT PHOTO
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/highlight/<photo_id>",
@@ -1042,9 +1257,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # DELETE PHOTO
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/galleries/<gallery_id>/delete/<photo_id>",
@@ -1107,6 +1322,16 @@ def setup_gallery(load, save, login_required):
 
         save(db)
 
+        try:
+            delete_photo_faces(
+                gallery["token"],
+                photo_id
+            )
+        except Exception:
+            logging.exception(
+                "PHOTO FACE RECORD DELETE FAILED"
+            )
+
         flash("Photo deleted.")
 
         return redirect(url_for(
@@ -1114,9 +1339,9 @@ def setup_gallery(load, save, login_required):
             gallery_id=gallery_id
         ))
 
-    # =====================================================
+    # ==========================================
     # PUBLIC PHOTO DOWNLOAD
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/gallery/<token>/download/<photo_id>"
@@ -1154,9 +1379,9 @@ def setup_gallery(load, save, login_required):
 
         return redirect(download_url)
 
-    # =====================================================
+    # ==========================================
     # PUBLIC CLIENT GALLERY
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route("/gallery/<token>")
     def public_gallery(token):
@@ -1298,9 +1523,190 @@ def setup_gallery(load, save, login_required):
             screenshot_protection=screenshot_protection
         )
 
-    # =====================================================
-    # CANON CAMERA AUTO UPLOAD API
-    # =====================================================
+    # ==========================================
+    # PUBLIC FACE SEARCH API
+    # ==========================================
+
+    @gallery_bp.route(
+        "/api/face-search/<token>",
+        methods=["POST"]
+    )
+    def public_face_search(token):
+
+        db = load()
+
+        gallery = find_gallery_by_token(
+            db,
+            token
+        )
+
+        if not gallery or gallery.get("status") != "Published":
+
+            return jsonify({
+                "success": False,
+                "message": "Gallery not found."
+            }), 404
+
+        if request.content_length and (
+            request.content_length > MAX_FACE_IMAGE_SIZE + 1024 * 1024
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "Image is too large."
+            }), 413
+
+        face_file = (
+            request.files.get("frame")
+            or request.files.get("selfie")
+        )
+
+        if not face_file:
+
+            return jsonify({
+                "success": False,
+                "message": "Camera frame is missing."
+            }), 400
+
+        image_bytes = face_file.stream.read(
+            MAX_FACE_IMAGE_SIZE + 1
+        )
+
+        if not image_bytes:
+
+            return jsonify({
+                "success": False,
+                "message": "Empty camera frame."
+            }), 400
+
+        if len(image_bytes) > MAX_FACE_IMAGE_SIZE:
+
+            return jsonify({
+                "success": False,
+                "message": "Camera frame must be under 5 MB."
+            }), 413
+
+        try:
+
+            # Customer camera image is processed in memory only.
+            # It is not uploaded to Cloudinary or saved to disk.
+
+            customer_embeddings = extract_face_embeddings(
+                image_bytes,
+                max_faces=1
+            )
+
+            if not customer_embeddings:
+
+                return jsonify({
+                    "success": False,
+                    "message": "No clear face detected. Please face the camera."
+                }), 200
+
+            stored_embeddings = get_gallery_faces(
+                gallery["token"]
+            )
+
+            if not stored_embeddings:
+
+                return jsonify({
+                    "success": True,
+                    "message": "Photos are not indexed yet. Please try again later.",
+                    "matches": [],
+                    "indexing_required": True
+                }), 200
+
+            raw_matches = find_matching_embeddings(
+                customer_embeddings[0],
+                stored_embeddings,
+                threshold=FACE_MATCH_THRESHOLD
+            )
+
+            # Keep only the best score for each photo.
+            best_by_photo = {}
+
+            for match in raw_matches:
+
+                photo_id = match["photo_id"]
+                score = match["score"]
+
+                if (
+                    photo_id not in best_by_photo
+                    or score > best_by_photo[photo_id]
+                ):
+
+                    best_by_photo[photo_id] = score
+
+            photo_lookup = {
+                photo.get("id"): photo
+                for photo in gallery.get("photos", [])
+            }
+
+            matches = []
+
+            for photo_id, score in sorted(
+                best_by_photo.items(),
+                key=lambda item: item[1],
+                reverse=True
+            ):
+
+                photo = photo_lookup.get(photo_id)
+
+                if not photo:
+                    continue
+
+                display_url = watermark_url(
+                    photo,
+                    gallery,
+                    download=False
+                )
+
+                if not display_url:
+                    continue
+
+                matches.append({
+
+                    "id": photo_id,
+
+                    "name": photo.get(
+                        "name", "Event Photo"
+                    ),
+
+                    "url": display_url,
+
+                    "score": round(score, 3)
+
+                })
+
+            return jsonify({
+
+                "success": True,
+
+                "message": (
+                    "Matching photos found."
+                    if matches
+                    else "No matching photos found. Please try again."
+                ),
+
+                "matches": matches[:100]
+
+            }), 200
+
+        except Exception:
+
+            logging.exception("PUBLIC FACE SEARCH FAILED")
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "Face search temporarily unavailable."
+
+            }), 500
+
+    # ==========================================
+    # CANON CAMERA AUTO UPLOAD + FACE INDEX
+    # ==========================================
 
     @gallery_bp.route(
         "/api/camera-upload/<token>",
@@ -1457,6 +1863,13 @@ def setup_gallery(load, save, login_required):
 
             save(db)
 
+            # Index faces from original camera image bytes.
+            index_photo_faces(
+                gallery["token"],
+                photo_data["id"],
+                photo_bytes
+            )
+
             logging.info(
                 "CANON CAMERA PHOTO UPLOADED: %s",
                 filename
@@ -1488,9 +1901,9 @@ def setup_gallery(load, save, login_required):
 
             }), 500
 
-    # =====================================================
+    # ==========================================
     # AI FACE MODEL STATUS
-    # =====================================================
+    # ==========================================
 
     @gallery_bp.route(
         "/api/face-model-status",
@@ -1564,8 +1977,8 @@ def setup_gallery(load, save, login_required):
 
             }), 500
 
-    # =====================================================
+    # ==========================================
     # END
-    # =====================================================
+    # ==========================================
 
     return gallery_bp
