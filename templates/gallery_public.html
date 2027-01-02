@@ -8,9 +8,7 @@
 <title>{{ gallery.name }} - VINAYAK PHOTOGRAPHY</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -30,9 +28,7 @@ header h1 {
     font-size: 25px;
 }
 
-header p {
-    color: #bbb;
-}
+header p { color: #bbb; }
 
 .container {
     max-width: 1200px;
@@ -40,6 +36,84 @@ header p {
     padding: 20px;
 }
 
+/* SELFIE SEARCH */
+.face-search {
+    background: #1c1c1c;
+    border: 1px solid #b38b55;
+    border-radius: 12px;
+    padding: 22px 15px;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.face-search h2 {
+    color: #d4ad75;
+    margin: 0 0 10px;
+    font-size: 22px;
+}
+
+.face-search p {
+    color: #bbb;
+    font-size: 14px;
+}
+
+.face-search button {
+    background: #b38b55;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 8px 4px;
+}
+
+.face-search button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.face-search input { display: none; }
+
+#faceStatus {
+    color: #d4ad75;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+#faceResults {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+}
+
+.face-result {
+    background: #292929;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.face-result img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    display: block;
+}
+
+.face-result a {
+    color: white;
+    text-decoration: none;
+    display: block;
+}
+
+.face-result span {
+    display: block;
+    padding: 8px;
+    font-size: 12px;
+}
+
+/* PHOTO TABS */
 .tabs {
     display: flex;
     gap: 10px;
@@ -56,9 +130,7 @@ header p {
     font-size: 14px;
 }
 
-.tabs a.active {
-    background: #b38b55;
-}
+.tabs a.active { background: #b38b55; }
 
 .folder-heading {
     color: #bbb;
@@ -129,9 +201,7 @@ header p {
     font-size: 13px;
 }
 
-.actions a.download {
-    background: #b38b55;
-}
+.actions a.download { background: #b38b55; }
 
 .empty {
     text-align: center;
@@ -158,13 +228,8 @@ header p {
     text-decoration: none;
 }
 
-.pagination a.active {
-    background: #b38b55;
-}
-
-.pagination .disabled {
-    opacity: .4;
-}
+.pagination a.active { background: #b38b55; }
+.pagination .disabled { opacity: .4; }
 
 .page-info {
     text-align: center;
@@ -180,36 +245,23 @@ footer {
 }
 
 @media(max-width:600px) {
-
-    header {
-        padding: 24px 12px;
-    }
-
-    header h1 {
-        font-size: 21px;
-    }
-
-    .container {
-        padding: 12px;
-    }
+    header { padding: 24px 12px; }
+    header h1 { font-size: 21px; }
+    .container { padding: 12px; }
 
     .grid {
         grid-template-columns: repeat(2,minmax(0,1fr));
         gap: 8px;
     }
 
-    .photo img {
-        height: 160px;
-    }
+    .photo img { height: 160px; }
 
     .actions a {
         font-size: 12px;
         padding: 10px 3px;
     }
 
-    .tabs a {
-        padding: 10px 15px;
-    }
+    .tabs a { padding: 10px 15px; }
 }
 </style>
 </head>
@@ -221,7 +273,6 @@ footer {
 >
 
 <header>
-
     <h1>{{ gallery.name }}</h1>
 
     <p>
@@ -233,33 +284,59 @@ footer {
 
     <p>VINAYAK PHOTOGRAPHY</p>
     <p>The Wedding Storyteller</p>
-
 </header>
 
 <div class="container">
 
-    <!-- PHOTO TABS -->
+    <!-- AI SELFIE SEARCH -->
+    <section class="face-search">
 
+        <h2>Find My Photos</h2>
+
+        <p>
+            अपनी Selfie से इस Function में अपनी Photos खोजें।
+        </p>
+
+        <input
+            type="file"
+            id="selfieInput"
+            accept="image/jpeg,image/png,image/webp"
+            capture="user"
+        >
+
+        <button
+            type="button"
+            id="selfieButton"
+            onclick="document.getElementById('selfieInput').click()">
+            📸 Scan My Face
+        </button>
+
+        <div id="faceStatus" aria-live="polite"></div>
+
+        <div id="faceResults"></div>
+
+        <p style="font-size:12px;">
+            आपकी Selfie केवल फोटो खोजने के लिए प्रोसेस की जाएगी।
+        </p>
+
+    </section>
+
+    <!-- PHOTO TABS -->
     <div class="tabs">
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all', folder=selected_folder or '') }}"
            class="{{ 'active' if view == 'all' else '' }}">
-
             All Photos ({{ all_count }})
-
         </a>
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='highlights', folder=selected_folder or '') }}"
            class="{{ 'active' if view == 'highlights' else '' }}">
-
             Highlights ({{ highlight_count }})
-
         </a>
 
     </div>
 
     <!-- FOLDERS -->
-
     {% if folders %}
 
     <div class="folder-heading">
@@ -270,9 +347,7 @@ footer {
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view=view) }}"
            class="{{ 'active' if not selected_folder else '' }}">
-
             All Functions
-
         </a>
 
         {% for folder in folders %}
@@ -291,11 +366,9 @@ footer {
         {% endfor %}
 
     </div>
-
     {% endif %}
 
     <!-- PHOTOS -->
-
     <div class="grid">
 
         {% for photo in gallery.photos %}
@@ -321,18 +394,14 @@ footer {
                 <a href="{{ photo.display_url or photo.url }}"
                    target="_blank"
                    rel="noopener">
-
                     View
-
                 </a>
 
                 {% if download_enabled and photo.download_url %}
 
                 <a class="download"
                    href="{{ photo.download_url }}">
-
                     Download JPG
-
                 </a>
 
                 {% endif %}
@@ -344,11 +413,8 @@ footer {
         {% else %}
 
         <div class="empty">
-
             <h3>No Photos Available</h3>
-
             <p>Photos will appear here when uploaded.</p>
-
         </div>
 
         {% endfor %}
@@ -356,23 +422,16 @@ footer {
     </div>
 
     <!-- PAGINATION -->
-
     {% if total_pages > 1 %}
 
     <div class="pagination">
 
         {% if page > 1 %}
-
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page-1, view=view, folder=selected_folder or '') }}">
-
             Previous
-
         </a>
-
         {% else %}
-
         <span class="disabled">Previous</span>
-
         {% endif %}
 
         {% for p in range(1, total_pages + 1) %}
@@ -381,17 +440,13 @@ footer {
 
             <a class="active"
                href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
-
                 {{ p }}
-
             </a>
 
             {% elif p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
 
             <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=p, view=view, folder=selected_folder or '') }}">
-
                 {{ p }}
-
             </a>
 
             {% endif %}
@@ -399,17 +454,11 @@ footer {
         {% endfor %}
 
         {% if page < total_pages %}
-
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, page=page+1, view=view, folder=selected_folder or '') }}">
-
             Next
-
         </a>
-
         {% else %}
-
         <span class="disabled">Next</span>
-
         {% endif %}
 
     </div>
@@ -427,23 +476,19 @@ footer {
 </footer>
 
 {% if screenshot_protection %}
-
 <script>
 (function() {
 
-    // Discourage right-click menu.
     document.addEventListener("contextmenu", function(e) {
         e.preventDefault();
     });
 
-    // Discourage dragging images.
     document.addEventListener("dragstart", function(e) {
         if (e.target.tagName === "IMG") {
             e.preventDefault();
         }
     });
 
-    // Discourage common save and print keyboard shortcuts.
     document.addEventListener("keydown", function(e) {
 
         const key = e.key.toLowerCase();
@@ -468,8 +513,100 @@ img {
     -webkit-user-drag: none;
 }
 </style>
-
 {% endif %}
+
+<!-- AI FACE SEARCH REQUEST -->
+<script>
+(function() {
+
+    const input = document.getElementById("selfieInput");
+    const button = document.getElementById("selfieButton");
+    const status = document.getElementById("faceStatus");
+    const results = document.getElementById("faceResults");
+
+    input.addEventListener("change", async function() {
+
+        const file = input.files[0];
+
+        if (!file) return;
+
+        results.innerHTML = "";
+
+        if (file.size > 10 * 1024 * 1024) {
+            status.textContent = "Selfie 10 MB से छोटी होनी चाहिए।";
+            input.value = "";
+            return;
+        }
+
+        button.disabled = true;
+        status.textContent = "आपकी Selfie प्रोसेस हो रही है...";
+
+        const formData = new FormData();
+        formData.append("selfie", file);
+
+        try {
+
+            const response = await fetch(
+                "/api/face-search/{{ gallery.token }}",
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Face search failed");
+            }
+
+            if (!data.matches || data.matches.length === 0) {
+                status.textContent = "कोई Matching Photo नहीं मिली।";
+                return;
+            }
+
+            status.textContent =
+                data.matches.length + " Matching Photos मिलीं।";
+
+            data.matches.forEach(function(photo) {
+
+                const card = document.createElement("div");
+                card.className = "face-result";
+
+                const link = document.createElement("a");
+                link.href = photo.url;
+                link.target = "_blank";
+                link.rel = "noopener";
+
+                const img = document.createElement("img");
+                img.src = photo.url;
+                img.alt = photo.name || "Matching Photo";
+
+                const name = document.createElement("span");
+                name.textContent = photo.name || "View Photo";
+
+                link.appendChild(img);
+                link.appendChild(name);
+                card.appendChild(link);
+                results.appendChild(card);
+
+            });
+
+        } catch (error) {
+
+            status.textContent = error.message;
+
+        } finally {
+
+            button.disabled = false;
+            input.value = "";
+
+        }
+
+    });
+
+})();
+</script>
 
 <!-- CANON LIVE PHOTO AUTO REFRESH -->
 <script>
@@ -500,17 +637,14 @@ img {
             const parser = new DOMParser();
             const newPage = parser.parseFromString(html, "text/html");
 
-            // Update photo grid
             const oldGrid = document.querySelector(".grid");
             const newGrid = newPage.querySelector(".grid");
 
             if (oldGrid && newGrid &&
                 oldGrid.innerHTML !== newGrid.innerHTML) {
-
                 oldGrid.innerHTML = newGrid.innerHTML;
             }
 
-            // Update photo count tabs
             const oldTabs = document.querySelector(".tabs");
             const newTabs = newPage.querySelector(".tabs");
 
@@ -518,7 +652,6 @@ img {
                 oldTabs.innerHTML = newTabs.innerHTML;
             }
 
-            // Update function folders
             const oldFolders = document.querySelector(".folder-tabs");
             const newFolders = newPage.querySelector(".folder-tabs");
 
@@ -526,7 +659,6 @@ img {
                 oldFolders.innerHTML = newFolders.innerHTML;
             }
 
-            // Update pagination
             const oldPagination = document.querySelector(".pagination");
             const newPagination = newPage.querySelector(".pagination");
 
@@ -534,7 +666,6 @@ img {
                 oldPagination.innerHTML = newPagination.innerHTML;
             }
 
-            // Update page information
             const oldInfo = document.querySelector(".page-info");
             const newInfo = newPage.querySelector(".page-info");
 
@@ -549,13 +680,10 @@ img {
         }
     }
 
-    // Check for new photos every 5 seconds
     setInterval(refreshLiveGallery, 5000);
 
 })();
 </script>
-</body>
-</html>
 
 </body>
 </html>
