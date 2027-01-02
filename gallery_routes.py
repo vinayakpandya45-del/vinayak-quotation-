@@ -5,11 +5,11 @@ import hmac
 import io
 import logging
 import math
-
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
+import cv2
 import cloudinary
 import cloudinary.uploader
 
@@ -55,6 +55,21 @@ OPACITIES = [25, 50, 75, 100]
 def setup_gallery(load, save, login_required):
 
     cloudinary.config(secure=True)
+
+    # =====================================================
+    # FACE AI MODEL PATHS
+    # =====================================================
+
+    BASE_DIR = Path(__file__).resolve().parent
+    MODEL_DIR = BASE_DIR / "models"
+
+    YUNET_MODEL = (
+        MODEL_DIR / "face_detection_yunet_2023mar.onnx"
+    )
+
+    SFACE_MODEL = (
+        MODEL_DIR / "face_recognition_sface_2021dec_int8.onnx"
+    )
 
     # =====================================================
     # HELPERS
@@ -1286,7 +1301,6 @@ def setup_gallery(load, save, login_required):
     )
     def camera_auto_upload(token):
 
-        # API KEY is stored in Render Environment.
         api_key = os.environ.get(
             "CAMERA_UPLOAD_API_KEY", ""
         )
@@ -1464,6 +1478,82 @@ def setup_gallery(load, save, login_required):
                 "success": False,
 
                 "message": "Photo upload failed."
+
+            }), 500
+
+    # =====================================================
+    # AI FACE MODEL STATUS
+    # =====================================================
+
+    @gallery_bp.route(
+        "/api/face-model-status",
+        methods=["GET"]
+    )
+    @login_required
+    def face_model_status():
+
+        try:
+
+            if not YUNET_MODEL.exists():
+
+                return jsonify({
+                    "success": False,
+                    "message": "YuNet model file not found.",
+                    "path": str(YUNET_MODEL)
+                }), 500
+
+            if not SFACE_MODEL.exists():
+
+                return jsonify({
+                    "success": False,
+                    "message": "SFace model file not found.",
+                    "path": str(SFACE_MODEL)
+                }), 500
+
+            detector = cv2.FaceDetectorYN.create(
+                str(YUNET_MODEL),
+                "",
+                (320, 320)
+            )
+
+            recognizer = cv2.FaceRecognizerSF.create(
+                str(SFACE_MODEL),
+                ""
+            )
+
+            if detector is None or recognizer is None:
+
+                raise RuntimeError(
+                    "OpenCV could not initialize AI models."
+                )
+
+            return jsonify({
+
+                "success": True,
+
+                "message": "AI Face Models loaded successfully.",
+
+                "yunet": "Ready",
+
+                "sface": "Ready",
+
+                "opencv_version": cv2.__version__
+
+            }), 200
+
+        except Exception as error:
+
+            logging.exception(
+                "FACE MODEL INITIALIZATION FAILED"
+            )
+
+            return jsonify({
+
+                "success": False,
+
+                "message": "AI model initialization failed.",
+
+                "error": str(error)
 
             }), 500
 
