@@ -12,7 +12,14 @@ from urllib.parse import quote
 import cv2
 import cloudinary
 import cloudinary.uploader
-
+from face_engine import extract_face_embeddings, find_matching_embeddings
+from face_db import (
+    init_face_database,
+    save_photo_faces,
+    get_gallery_faces,
+    delete_photo_faces,
+    delete_gallery_faces
+)
 from flask import (
     Blueprint,
     render_template,
