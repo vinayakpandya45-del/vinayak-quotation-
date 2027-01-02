@@ -36,7 +36,8 @@ header p { color: #bbb; }
     padding: 20px;
 }
 
-/* SELFIE SEARCH */
+/* LIVE FACE SEARCH */
+
 .face-search {
     background: #1c1c1c;
     border: 1px solid #b38b55;
@@ -73,12 +74,29 @@ header p { color: #bbb; }
     cursor: wait;
 }
 
-.face-search input { display: none; }
+#cameraBox {
+    display: none;
+    max-width: 380px;
+    margin: 18px auto;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #b38b55;
+}
+
+#faceVideo {
+    display: block;
+    width: 100%;
+    max-height: 380px;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
 
 #faceStatus {
     color: #d4ad75;
     margin-top: 12px;
     font-size: 14px;
+    min-height: 20px;
 }
 
 #faceResults {
@@ -113,7 +131,12 @@ header p { color: #bbb; }
     font-size: 12px;
 }
 
+.face-result .score {
+    color: #d4ad75;
+}
+
 /* PHOTO TABS */
+
 .tabs {
     display: flex;
     gap: 10px;
@@ -288,40 +311,54 @@ footer {
 
 <div class="container">
 
-    <!-- AI SELFIE SEARCH -->
+    <!-- AUTOMATIC FACE SCAN -->
+
     <section class="face-search">
 
         <h2>Find My Photos</h2>
 
         <p>
-            अपनी Selfie से इस Function में अपनी Photos खोजें।
+            कैमरे के सामने अपना चेहरा रखें।
+            आपकी Event Photos अपने आप खोजी जाएँगी।
         </p>
 
-        <input
-            type="file"
-            id="selfieInput"
-            accept="image/jpeg,image/png,image/webp"
-            capture="user"
-        >
+        <div id="cameraBox">
+            <video
+                id="faceVideo"
+                autoplay
+                muted
+                playsinline>
+            </video>
+        </div>
 
         <button
             type="button"
-            id="selfieButton"
-            onclick="document.getElementById('selfieInput').click()">
-            📸 Scan My Face
+            id="startCamera">
+            📸 Start Face Scan
         </button>
 
-        <div id="faceStatus" aria-live="polite"></div>
+        <button
+            type="button"
+            id="stopCamera"
+            style="display:none;">
+            Stop Camera
+        </button>
+
+        <div id="faceStatus" aria-live="polite">
+            कैमरा शुरू करने के लिए बटन दबाएँ।
+        </div>
 
         <div id="faceResults"></div>
 
         <p style="font-size:12px;">
-            आपकी Selfie केवल फोटो खोजने के लिए प्रोसेस की जाएगी।
+            आपकी कैमरा तस्वीर केवल Matching के लिए प्रोसेस होगी।
+            इसे स्थायी रूप से सेव नहीं किया जाएगा।
         </p>
 
     </section>
 
     <!-- PHOTO TABS -->
+
     <div class="tabs">
 
         <a href="{{ url_for('gallery.public_gallery', token=gallery.token, view='all', folder=selected_folder or '') }}"
@@ -337,6 +374,7 @@ footer {
     </div>
 
     <!-- FOLDERS -->
+
     {% if folders %}
 
     <div class="folder-heading">
@@ -369,6 +407,7 @@ footer {
     {% endif %}
 
     <!-- PHOTOS -->
+
     <div class="grid">
 
         {% for photo in gallery.photos %}
@@ -422,6 +461,7 @@ footer {
     </div>
 
     <!-- PAGINATION -->
+
     {% if total_pages > 1 %}
 
     <div class="pagination">
@@ -515,39 +555,163 @@ img {
 </style>
 {% endif %}
 
-<!-- AI FACE SEARCH REQUEST -->
+<!-- LIVE FACE CAMERA -->
+
 <script>
 (function() {
 
-    const input = document.getElementById("selfieInput");
-    const button = document.getElementById("selfieButton");
+    const video = document.getElementById("faceVideo");
+    const cameraBox = document.getElementById("cameraBox");
+
+    const startButton = document.getElementById("startCamera");
+    const stopButton = document.getElementById("stopCamera");
+
     const status = document.getElementById("faceStatus");
     const results = document.getElementById("faceResults");
 
-    input.addEventListener("change", async function() {
+    const canvas = document.createElement("canvas");
 
-        const file = input.files[0];
+    const galleryToken = "{{ gallery.token }}";
 
-        if (!file) return;
+    let cameraStream = null;
+    let scanTimer = null;
+    let busy = false;
+    let stopped = true;
+    let matched = false;
+
+    function showStatus(message) {
+        status.textContent = message;
+    }
+
+    function stopCamera() {
+
+        stopped = true;
+
+        if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
+        }
+
+        if (cameraStream) {
+
+            cameraStream.getTracks().forEach(function(track) {
+                track.stop();
+            });
+
+            cameraStream = null;
+        }
+
+        video.srcObject = null;
+
+        cameraBox.style.display = "none";
+
+        startButton.style.display = "inline-block";
+        stopButton.style.display = "none";
+
+        busy = false;
+    }
+
+    function showMatches(matches) {
 
         results.innerHTML = "";
 
-        if (file.size > 10 * 1024 * 1024) {
-            status.textContent = "Selfie 10 MB से छोटी होनी चाहिए।";
-            input.value = "";
+        matches.forEach(function(photo) {
+
+            const card = document.createElement("div");
+            card.className = "face-result";
+
+            const link = document.createElement("a");
+            link.href = photo.url;
+            link.target = "_blank";
+            link.rel = "noopener";
+
+            const img = document.createElement("img");
+            img.src = photo.url;
+            img.alt = photo.name || "Matching Photo";
+
+            const name = document.createElement("span");
+            name.textContent = photo.name || "Matching Photo";
+
+            const score = document.createElement("span");
+            score.className = "score";
+            score.textContent = "Face Match: " +
+                Math.round(photo.score * 100) + "%";
+
+            link.appendChild(img);
+            link.appendChild(name);
+            link.appendChild(score);
+
+            card.appendChild(link);
+
+            results.appendChild(card);
+
+        });
+
+    }
+
+    async function scanFace() {
+
+        if (
+            stopped ||
+            busy ||
+            document.hidden ||
+            !video.videoWidth ||
+            !video.videoHeight
+        ) {
             return;
         }
 
-        button.disabled = true;
-        status.textContent = "आपकी Selfie प्रोसेस हो रही है...";
-
-        const formData = new FormData();
-        formData.append("selfie", file);
+        busy = true;
 
         try {
 
+            const maxWidth = 640;
+
+            const scale = Math.min(
+                1,
+                maxWidth / video.videoWidth
+            );
+
+            canvas.width = Math.round(
+                video.videoWidth * scale
+            );
+
+            canvas.height = Math.round(
+                video.videoHeight * scale
+            );
+
+            const context = canvas.getContext("2d");
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            const blob = await new Promise(function(resolve) {
+
+                canvas.toBlob(
+                    resolve,
+                    "image/jpeg",
+                    0.80
+                );
+
+            });
+
+            if (!blob || stopped) return;
+
+            const formData = new FormData();
+
+            formData.append(
+                "frame",
+                blob,
+                "camera-frame.jpg"
+            );
+
             const response = await fetch(
-                "/api/face-search/{{ gallery.token }}",
+                "/api/face-search/" + encodeURIComponent(galleryToken),
                 {
                     method: "POST",
                     body: formData
@@ -556,59 +720,224 @@ img {
 
             const data = await response.json();
 
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Face search failed");
+            if (!response.ok) {
+
+                throw new Error(
+                    data.message || "Face search failed."
+                );
             }
 
-            if (!data.matches || data.matches.length === 0) {
-                status.textContent = "कोई Matching Photo नहीं मिली।";
+            if (stopped) return;
+
+            if (data.indexing_required) {
+
+                showStatus(
+                    "इस Event की Photos अभी Index नहीं हुई हैं।"
+                );
+
+                stopCamera();
                 return;
             }
 
-            status.textContent =
-                data.matches.length + " Matching Photos मिलीं।";
+            if (!data.success) {
 
-            data.matches.forEach(function(photo) {
+                showStatus(
+                    data.message || "Face scan failed."
+                );
 
-                const card = document.createElement("div");
-                card.className = "face-result";
+                return;
+            }
 
-                const link = document.createElement("a");
-                link.href = photo.url;
-                link.target = "_blank";
-                link.rel = "noopener";
+            if (data.matches && data.matches.length > 0) {
 
-                const img = document.createElement("img");
-                img.src = photo.url;
-                img.alt = photo.name || "Matching Photo";
+                matched = true;
 
-                const name = document.createElement("span");
-                name.textContent = photo.name || "View Photo";
+                showMatches(data.matches);
 
-                link.appendChild(img);
-                link.appendChild(name);
-                card.appendChild(link);
-                results.appendChild(card);
+                showStatus(
+                    data.matches.length +
+                    " Matching Photos मिल गईं!"
+                );
 
-            });
+                stopCamera();
+
+                return;
+            }
+
+            showStatus(
+                "चेहरा स्कैन हो रहा है... कैमरे की तरफ देखें।"
+            );
 
         } catch (error) {
 
-            status.textContent = error.message;
+            console.error("Face scan error:", error);
+
+            showStatus(
+                error.message || "Face scan में समस्या आई।"
+            );
 
         } finally {
 
-            button.disabled = false;
-            input.value = "";
+            busy = false;
 
         }
 
-    });
+    }
+
+    async function startCamera() {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            showStatus(
+                "आपका Browser Camera Support नहीं करता। HTTPS पर खोलें।"
+            );
+
+            return;
+        }
+
+        if (cameraStream) return;
+
+        matched = false;
+        stopped = false;
+
+        results.innerHTML = "";
+
+        startButton.disabled = true;
+
+        showStatus(
+            "Camera Permission का इंतजार है..."
+        );
+
+        try {
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    facingMode: "user",
+                    width: {
+                        ideal: 640
+                    },
+                    height: {
+                        ideal: 480
+                    }
+                },
+
+                audio: false
+
+            });
+
+            if (stopped) {
+
+                cameraStream.getTracks().forEach(function(track) {
+                    track.stop();
+                });
+
+                cameraStream = null;
+
+                return;
+            }
+
+            video.srcObject = cameraStream;
+
+            await video.play();
+
+            cameraBox.style.display = "block";
+
+            startButton.style.display = "none";
+            stopButton.style.display = "inline-block";
+
+            showStatus(
+                "Camera चालू है। अब आपका चेहरा स्कैन हो रहा है..."
+            );
+
+            scanTimer = setInterval(
+                scanFace,
+                2500
+            );
+
+            scanFace();
+
+        } catch (error) {
+
+            console.error("Camera error:", error);
+
+            stopped = true;
+
+            if (error.name === "NotAllowedError") {
+
+                showStatus(
+                    "Camera Permission नहीं मिली। Browser Settings में Camera Allow करें।"
+                );
+
+            } else if (error.name === "NotFoundError") {
+
+                showStatus(
+                    "इस Device में Camera नहीं मिला।"
+                );
+
+            } else {
+
+                showStatus(
+                    "Camera शुरू नहीं हुआ। दोबारा कोशिश करें।"
+                );
+
+            }
+
+            stopCamera();
+
+        } finally {
+
+            startButton.disabled = false;
+
+        }
+
+    }
+
+    startButton.addEventListener(
+        "click",
+        startCamera
+    );
+
+    stopButton.addEventListener(
+        "click",
+        function() {
+
+            stopCamera();
+
+            showStatus(
+                "Camera बंद कर दिया गया है।"
+            );
+
+        }
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        function() {
+
+            if (document.hidden) {
+
+                if (cameraStream) {
+
+                    stopCamera();
+
+                    showStatus(
+                        "Camera बंद किया गया। दोबारा Scan दबाएँ।"
+                    );
+
+                }
+
+            }
+
+        }
+    );
 
 })();
 </script>
 
 <!-- CANON LIVE PHOTO AUTO REFRESH -->
+
 <script>
 (function () {
 
